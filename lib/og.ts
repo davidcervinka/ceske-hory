@@ -30,7 +30,7 @@ export function plural(n: number, one: string, few: string, many: string): strin
 export function headline(s: Status, now: number): { title: string; sub: string | null } {
   const { date, minutes } = prague(now), r = s.resort, pistes = r.pistes.filter((p) => p.difficulty !== 'detska');
   const i = r.plan.findIndex((d) => d.date === date), today = r.plan[i], tomorrow = i >= 0 ? r.plan[i + 1] : undefined;
-  if (pistes.every((p) => p.open === null)) return { title: 'Deštné živě', sub: 'Stav sjezdovek se teď nepodařilo načíst' };
+  if (pistes.every((p) => p.open === null)) return { title: 'Jak se dnes lyžuje', sub: 'Stav sjezdovek se teď nepodařilo načíst' };
   const n = pistes.filter((p) => p.open).length, short = (h: string) => h.replace(/^0/, '');
   const count = `${r.pistes.filter((p) => p.open).length} z ${r.pistes.length} sjezdovek v provozu`;
   const next = tomorrow?.day.some((k) => k.startsWith('sjezdovka')) ? `Zítra se jezdí od ${short(r.hoursDay.from)}` : null;

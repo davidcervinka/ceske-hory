@@ -5,7 +5,7 @@ import { readStream } from './tls.ts';
 
 const BASE = 'https://bezkyorlickehory.cz';
 const STREAM = 'https://skicentrumdestne.cz:8046';
-const UA = { 'user-agent': 'Mozilla/5.0 (compatible; destne-zive/1.0)' };
+const UA = { 'user-agent': 'Mozilla/5.0 (compatible; ceske-hory/1.0)' };
 
 const AREAS: Record<string, string> = {
   DST: 'Deštné', OZ: 'Orlické Záhoří', ZIEL: 'Zieleniec', RCK: 'Říčky', Ricky1: 'Říčky', Ricky2: 'Říčky',

@@ -1,9 +1,10 @@
 {
-  "name": "destne-zive",
+  "name": "ceske-hory",
   "private": true,
   "version": "0.1.0",
-  "description": "Živé lyžařské a běžecké podmínky v Deštném v Orlických horách na 3D mapě",
-  "repository": "github:davidcervinka/destne-zive",
+  "description": "Živé lyžařské a běžecké podmínky v českých horách na 3D mapě",
+  "license": "MIT",
+  "repository": "github:davidcervinka/ceske-hory",
   "type": "module",
   "engines": {
     "node": ">=22.18"

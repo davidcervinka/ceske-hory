@@ -50,7 +50,7 @@ export async function openShare(scene: SceneApi | null) {
   // na telefonu je hlavní systémové sdílení; volá se přímo z klepnutí, jinak ho Safari odmítne
   const touch = matchMedia('(pointer: coarse)').matches && !!navigator.share; let file: File | null = null;
   const send = 'share' in navigator && h('button', { class: `act${touch ? ' main' : ''}`, onclick: () => {
-    const data = file && navigator.canShare?.({ files: [file] }) ? { files: [file], text: `${text}\n${link()}` } : { title: 'Deštné živě', text, url: link() };
+    const data = file && navigator.canShare?.({ files: [file] }) ? { files: [file], text: `${text}\n${link()}` } : { title: 'Deštné | České hory', text, url: link() };
     navigator.share(data).catch((e: Error) => { if (e.name !== 'AbortError') toast('Sdílení se nepovedlo, zkopírujte odkaz'); });
   } }, icon('share'), 'Poslat přes…');
   const prev = h('div', { class: 'prev' }), input = h('input', { readonly: true, id: 'share-link', 'aria-label': 'Odkaz ke sdílení', value: link(), onfocus: () => input.select() });

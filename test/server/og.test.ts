@@ -24,7 +24,7 @@ it('titulek podle provozu a hodin', () => {
   expect(headline(make(two), at('17:00'))).toEqual({ title: 'Dnes už je zavřeno', sub: 'Zítra se jezdí od 8:30' });
   expect(headline(make([]), at('10:00')).title).toBe('Dnes se nejezdí');
 });
-it('neznámý stav nevydává za zavřeno', () => expect(headline(make(null), at('10:00')).title).toBe('Deštné živě'));
+it('neznámý stav nevydává za zavřeno', () => expect(headline(make(null), at('10:00')).title).toBe('Jak se dnes lyžuje'));
 it('česká čísla', () => {
   expect(temp(-2.5)).toBe('−2,5 °C'); expect(temp(2)).toBe('2,0 °C'); expect(temp(null)).toBe('bez dat');
   expect([1, 3, 5].map((n) => plural(n, 'sjezdovka', 'sjezdovky', 'sjezdovek'))).toEqual(['sjezdovka', 'sjezdovky', 'sjezdovek']);

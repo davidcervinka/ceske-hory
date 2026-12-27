@@ -1,6 +1,8 @@
-# Deštné živě
+# České hory
 
-Jak se dnes lyžuje v Deštném v Orlických horách: skutečná hora ve 3D, živé počasí, otevřené sjezdovky, webkamery a upravené běžecké stopy na jedné stránce.
+Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovky, webkamery a upravené běžecké stopy na jedné stránce.
+
+Prvním střediskem je **Deštné v Orlických horách**. Další česká střediska budou přibývat.
 
 ![Areál ve dne, sněží a mrzne](docs/nahled-den.jpg)
 
@@ -22,8 +24,8 @@ Stránka je neoficiální. Rozhodující je vždycky to, co hlásí [areál](htt
 Potřebujete [Node.js](https://nodejs.org) 22.18 nebo novější (vyvíjeno a testováno na verzi 26) a [pnpm](https://pnpm.io).
 
 ```sh
-git clone https://github.com/davidcervinka/destne-zive.git
-cd destne-zive
+git clone https://github.com/davidcervinka/ceske-hory.git
+cd ceske-hory
 pnpm install
 pnpm dev          # http://localhost:5190
 ```
@@ -54,7 +56,7 @@ Jak jednotlivé části zapadají do sebe, popisuje [docs/ARCHITEKTURA.md](docs/
 
 ## Jak pomoct
 
-Chybu nebo nápad napište do [Issues](https://github.com/davidcervinka/destne-zive/issues). Úpravy posílejte jako pull request; než ho pošlete, ať projde `pnpm typecheck` a `pnpm test`.
+Chybu nebo nápad napište do [Issues](https://github.com/davidcervinka/ceske-hory/issues). Úpravy posílejte jako pull request; než ho pošlete, ať projde `pnpm typecheck` a `pnpm test`.
 
 Tři pravidla, na kterých stránka stojí:
 
@@ -63,6 +65,16 @@ Tři pravidla, na kterých stránka stojí:
 3. **K cizím serverům šetrně.** Všechno jde přes mezipaměť v `lib/cache.ts`, návštěvníci zdroje přímo nezatěžují.
 
 Kde by se pomoc hodila: vyzkoušení na různých telefonech a lepší záběr hřebene na mobilu, kde se stopy po stranách ořezávají.
+
+## Další střediska
+
+Zatím je všechno psané pro jedno středisko. Pro každé další bude potřeba:
+
+- **mapa:** střed a výřez v `scripts/geo.py`, tratě a vleky v `scripts/network.py`; skripty pak vyrobí `public/data/`,
+- **provoz a kamery:** čtečka webu areálu, vzorem je `lib/destne.ts` a `lib/kamery.ts`,
+- **počasí:** nejbližší stanice v `lib/chmu.ts` a výšky pro předpověď v `lib/predpoved.ts`.
+
+Než přibude druhé, musí se tyhle věci přesunout do nastavení pro jednotlivá střediska a stránka dostane jejich výběr. Kdo zná svoje hory a ví, odkud brát spolehlivá data, ať se ozve v Issues.
 
 ## Odkud jsou data
 
@@ -77,4 +89,8 @@ Kde by se pomoc hodila: vyzkoušení na různých telefonech a lepší záběr h
 | [ČÚZK](https://ags.cuzk.gov.cz) | výškopis DMR 5G a DMP 1G (CC BY 4.0) |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | lesy, domy, cesty, tratě (ODbL) |
 
-Snímky z webkamer, zprávy a příspěvky patří jejich autorům. Stránka je jen zobrazuje s odkazem na zdroj a v repozitáři nejsou. Písma Anybody a Instrument Sans mají licenci SIL OFL.
+## Licence
+
+Kód je pod licencí [MIT](LICENSE): můžete ho používat a upravovat, jen zachovejte uvedení autora.
+
+Na podklady se MIT nevztahuje. Data v `public/data/` vycházejí z OpenStreetMap (ODbL) a ČÚZK (CC BY 4.0). Písma Anybody a Instrument Sans mají licenci SIL OFL, její texty jsou v `lib/fonts/`. Snímky z webkamer, zprávy a příspěvky patří jejich autorům; stránka je jen zobrazuje s odkazem na zdroj a v repozitáři nejsou.

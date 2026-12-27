@@ -72,4 +72,4 @@ createServer(async (req, res) => {
     if (!res.headersSent) res.writeHead(e instanceof URIError ? 400 : 500, { 'content-type': 'text/plain; charset=utf-8' });
     res.end('Něco se pokazilo.');
   }
-}).listen(PORT, () => console.log(`Deštné živě běží na http://localhost:${PORT}`));
+}).listen(PORT, () => console.log(`České hory běží na http://localhost:${PORT}`));

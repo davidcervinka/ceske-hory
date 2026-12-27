@@ -29,7 +29,7 @@ export async function cached<T>(key: string, ttl: number, load: () => Promise<T>
 }
 export function clearCache(): void { store.clear(); }
 
-const UA = 'Mozilla/5.0 (compatible; destne-zive/1.0)';
+const UA = 'Mozilla/5.0 (compatible; ceske-hory/1.0)';
 export async function get(url: string, timeout = 8000): Promise<Response> {
   try { return await fetch(url, { headers: { 'user-agent': UA, 'accept-language': 'cs' }, signal: AbortSignal.timeout(timeout) }); }
   catch (e) { throw new Error(`${new URL(url).host} neodpovídá (${(e as Error).name})`); }
