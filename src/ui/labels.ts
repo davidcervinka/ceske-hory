@@ -46,7 +46,7 @@ export function initLabels(scene: SceneApi) {
 
   /* překryvy se přepočítají 6× za sekundu; kdo už je vidět, má malou výhodu, takže nic neproblikává */
   let last = 0, blocks: DOMRect[] = [];
-  const obstacles = () => { blocks = [...document.querySelectorAll<HTMLElement>('#hero, #rail, #panel, #band, #legend, #top > *, .viewsel')].filter(e => !e.hidden && getComputedStyle(e).opacity !== '0').map(e => e.getBoundingClientRect()).filter(r => r.width > 0); };
+  const obstacles = () => { blocks = [...document.querySelectorAll<HTMLElement>('#hero, #rail, #panel, #band, #legend, #zoom, #top > *, .viewsel')].filter(e => !e.hidden && getComputedStyle(e).opacity !== '0').map(e => e.getBoundingClientRect()).filter(r => r.width > 0); };
   setInterval(obstacles, 700); on(['panel', 'layer'], () => setTimeout(obstacles, 380));
   const solve = () => {
     const m = narrow.matches, list = [...items.values()];

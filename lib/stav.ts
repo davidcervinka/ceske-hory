@@ -4,6 +4,8 @@ import { prague, toMinutes } from './cas.ts';
 import { DESTNE, mergeResort, parseHome, parseHours, parseMap, parseSeats } from './destne.ts';
 import { parseSerlich, SERLICH } from './serlich.ts';
 import { loadStations } from './chmu.ts';
+import { loadSnapshot } from './kamery.ts';
+import { fogFrom } from './mlha.ts';
 
 const MIN = 60_000;
 type Try<T> = { ok: true; r: Cached<T> } | { ok: false; error: string };
@@ -11,6 +13,9 @@ const attempt = <T>(p: Promise<Cached<T>>): Promise<Try<T>> => p.then((r) => ({ 
 const val = <T>(t: Try<T>): T | null => (t.ok ? t.r.value : null);
 const err = (t: Try<unknown>): string | undefined => (t.ok ? t.r.error : t.error);
 const at = (t: Try<unknown>): number | null => (t.ok ? t.r.fetchedAt : null);
+
+/** kamery na sjezdovkách a jejich výška z terénu ČÚZK; Šerlišský mlýn je za hřebenem a o mlze tady nic neříká */
+const FOG_CAMERAS: [string, number][] = [['7', 648], ['4', 650], ['0', 663], ['6', 751], ['1', 872]];
 
 export async function loadStatus(now = Date.now()): Promise<Status> {
   const { date, minutes } = prague(now);
@@ -38,10 +43,12 @@ export async function loadStatus(now = Date.now()): Promise<Status> {
     { id: 'serlich', name: 'Skiareál Šerlišský mlýn', url: SERLICH, ok: !serlichErr, fetchedAt: at(serlich), dataAt: at(serlich), ...(serlichErr ? { error: serlichErr } : {}) },
     { id: 'chmu', name: 'ČHMÚ, automatické stanice', url: 'https://opendata.chmi.cz', ok: chmu.ok, fetchedAt: chmu.fetchedAt, dataAt: chmu.dataAt, ...(chmu.error ? { error: chmu.error } : {}) },
   ];
+  const wet = chmu.stations.filter((s) => s.at !== null && s.humidity !== null && now - s.at < 3 * 60 * MIN).map((s) => s.humidity!);
+  const fog = await fogFrom(FOG_CAMERAS.map(([id, elevation]) => ({ id, elevation, load: () => loadSnapshot(id, 400) })), wet.length ? Math.max(...wet) : null, now);
   return {
     generatedAt: now,
     resort: { hoursDay, hoursEvening: val(night) ?? { from: '18:00', to: '21:00' }, message: homeToday?.message ?? null, pistes: merged.pistes, lifts, plan: merged.plan },
     serlich: val(serlich) ?? { open: null, hours: null, liftsText: null, groomingText: null },
-    stations: chmu.stations, sources,
+    stations: chmu.stations, fog, sources,
   };
 }

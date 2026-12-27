@@ -44,8 +44,12 @@ export interface Status {
   };
   serlich: { open: boolean | null; hours: Hours | null; liftsText: string | null; groomingText: string | null };
   stations: StationReading[];
+  /** co je teď vidět na kamerách; chybí v noci a když kamery mlčí */
+  fog?: CameraFog | null;
   sources: SourceInfo[];
 }
+/** seřazeno podle výšky kamery (m n. m.) */
+export interface CameraFog { at: number; seen: { id: string; elevation: number; foggy: boolean }[] }
 
 export type PrecipKind = 'snih' | 'dest' | 'smisene';
 export interface HourPoint {
@@ -93,6 +97,8 @@ export interface SceneState {
   windKmh: number; gustKmh: number; windDir: number;   // směr odkud, stupně
   cloud: number; cloudLow: number;                     // 0..1
   visibility: number | null;                           // m
+  /** mlha od výšky base (m n. m.) nahoru, density 0..1 */
+  fog: { base: number; density: number };
   snowDepth: { elevation: number; cm: number }[];      // seřazeno vzestupně podle výšky
   freshSnowCm: number;                                 // posledních 24 h nahoře, pro ojínění stromů
   open: Record<string, boolean>;                       // sjezdovky i vleky podle id v daném čase

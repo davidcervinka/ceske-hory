@@ -20,7 +20,7 @@ export function moment(t: number, now: number): string {
 export const lastOnMap = (n: Nordic) => n.sections.reduce<number | null>((m, s) => (s.groomedAt != null && !s.closed && (m == null || s.groomedAt > m) ? s.groomedAt : m), null);
 export const groomerState = (g: Groomer, now: number) => (g.active ? 'jede právě teď' : `stojí, poslední signál ${moment(g.seenAt, now)}`);
 
-export function nordicLead(n: Nordic | null, summit: StationReading | null, now: number): { title: string; reasons: string[] } {
+export function nordicLead(n: Nordic | null, summit: StationReading | null, now: number, fog: string | null = null): { title: string; reasons: string[] } {
   const reasons: string[] = [];
   let title = 'Stopy: data teď nejsou';
   if (n) {
@@ -34,6 +34,7 @@ export function nordicLead(n: Nordic | null, summit: StationReading | null, now:
     if (closed) reasons.push(`${closed} ${plural(closed, 'úsek je uzavřený', 'úseky jsou uzavřené', 'úseků je uzavřených')}.`);
   }
   if (summit?.at != null && now - summit.at < 6 * HOUR && summit.temp != null && summit.temp > 1) reasons.push(`Na Velké Deštné je ${temp(summit.temp)}, stopa bude měkká.`);
+  if (fog) reasons.unshift(fog);
   return { title, reasons };
 }
 export const trailAge = (s: { closed: boolean; groomedAt: number | null }, now: number): TrailAge => (s.closed ? 'zavreno' : s.groomedAt == null ? 'nevim' : now - s.groomedAt <= 24 * HOUR ? 'den' : now - s.groomedAt <= 72 * HOUR ? 'tri' : 'starsi');
