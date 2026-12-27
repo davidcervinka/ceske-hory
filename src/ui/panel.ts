@@ -49,19 +49,27 @@ function rows() {
   const lift = (l: LiftInfo) => item(l, 'lift', [l.seats && l.seats > 1 ? `${l.seats}místná` : '', m(l.lengthM), l.perHour && `${num(l.perHour)} osob za hodinu`].filter(Boolean).join(', '), op.open[l.id], night(l.id));
   return { piste, lift };
 }
+/** přepínač „Jen otevřené“; prohlížeč si ho pamatuje pro všechna střediska */
+const ONLY = 'jen-otevrene'; let only = false, redraw = () => {}; try { only = localStorage.getItem(ONLY) === '1'; } catch { /* soukromé okno */ }
+const setOnly = (x: boolean) => { only = x; try { localStorage.setItem(ONLY, x ? '1' : '0'); } catch { /* nevadí */ } redraw(); };
 function ride() {
   const s = S.status; if (!s) return [h('p', { class: 'warn' }, 'Provoz areálu se teď nedaří načíst. Podívejte se přímo na ', out(R.web.url, R.web.host), '.')];
   const { piste, lift } = rows(), op = view().op, src = s.sources.find(x => x.id === 'areal'), ser = s.serlich, sOpen = op.open['serlich:vlek'];
   const running = <T extends { id: string }>(l: T[]) => l.slice().sort((a, b) => +(op.open[b.id] === true) - +(op.open[a.id] === true));   // v dlouhém seznamu nejdřív to, co jede
+  const every = [...s.resort.pistes, ...s.resort.lifts, ...(ser ? [{ id: 'serlich:vlek' }] : [])], closed = every.filter(i => op.open[i.id] === false), can = closed.length > 0 && every.some(i => op.open[i.id]), hide = can && only, hidden = hide ? closed.filter(i => i.id !== S.selected).length : 0;
+  // vybraná zůstává vidět, i když je zavřená; u neznámého stavu taky nic neskrýváme
+  const seen = <T extends { id: string }>(l: T[]) => (hide ? l.filter(i => op.open[i.id] !== false || i.id === S.selected) : l), part = (t: string, items: HTMLElement[]) => (items.length ? [h('h3', null, t), ...items] : []);
   const x = split(s.resort), areas = [...new Set([...x.pistes, ...x.lifts].map(i => i.area ?? ''))];   // velké středisko dělíme po částech
   return [
     ...lead(), src && !src.ok && h('p', { class: 'warn' }, 'Web areálu neodpovídá. Tohle je poslední známý stav', src.fetchedAt ? ` (${ago(src.fetchedAt, now())}).` : '.'),
     s.resort.message && dayKey(S.t) === dayKey(now()) && h('p', { class: 'say' }, `„${s.resort.message.replace(/["„“”]/g, '')}“ `, out(R.web.news, R.web.host)),
-    ...(areas.length > 1 ? areas.flatMap(a => [h('h3', null, a || 'Ostatní'), ...running(x.lifts.filter(l => (l.area ?? '') === a)).map(lift), ...running(x.pistes.filter(p => (p.area ?? '') === a)).map(piste)])
-      : [h('h3', null, 'Sjezdovky'), ...x.pistes.map(piste), h('h3', null, 'Lanovky a vleky'), ...x.lifts.map(lift)]),
-    x.kidPistes.length > 0 && h('h3', null, 'Dětské hřiště'), ...x.kidPistes.map(piste), ...x.kidLifts.map(lift),
-    ...(ser ? [h('h3', null, 'Šerlišský mlýn'), h('p', { class: 'note' }, 'Menší areál 3 km severně, samostatný skipas.'),
+    can && h('label', { class: 'only' }, 'Jen otevřené', h('input', { type: 'checkbox', role: 'switch', 'data-id': ONLY, checked: only, onchange: () => setOnly(!only) })),
+    ...(areas.length > 1 ? areas.flatMap(a => part(a || 'Ostatní', [...running(seen(x.lifts.filter(l => (l.area ?? '') === a))).map(lift), ...running(seen(x.pistes.filter(p => (p.area ?? '') === a))).map(piste)]))
+      : [...part('Sjezdovky', seen(x.pistes).map(piste)), ...part('Lanovky a vleky', seen(x.lifts).map(lift))]),
+    ...part('Dětské hřiště', [...seen(x.kidPistes).map(piste), ...seen(x.kidLifts).map(lift)]),
+    ...(ser && seen([{ id: 'serlich:vlek' }]).length ? [h('h3', null, 'Šerlišský mlýn'), h('p', { class: 'note' }, 'Menší areál 3 km severně, samostatný skipas.'),
     item({ id: 'serlich:sjezdovka', code: 'Š', name: 'Šerlišský mlýn', lengthM: null, lit: false, difficulty: 'modra', open: null }, 'modra', [ser.hours && `${ser.hours.from.replace(/^0/, '')}–${ser.hours.to}`, sOpen && ser.liftsText?.split('·').pop()?.trim()].filter(Boolean).join(', ') || 'plán na tento den neznáme', sOpen)] : []),
+    hidden > 0 && h('p', { class: 'note hid' }, `Zavřených skryto: ${hidden}. `, h('button', { onclick: () => { setOnly(false); const b = $('pbody'); b.scrollTop = 0; b.querySelector<HTMLElement>(`[data-id="${ONLY}"]`)?.focus({ preventScroll: true }); } }, 'Ukázat všechno')),
   ];
 }
 /** vysvětlivky; v mapě jen to, co na ní opravdu je */
@@ -70,7 +78,7 @@ const openNews = new Set<string>();
 /** zpráva je cizí text: vkládá se jen jako text, nikdy jako HTML */
 function news(x: NordicNews) {
   const [short, cut] = clip(x.text), full = openNews.has(x.id), body = h('p', null, full ? x.text.trim() : short);
-  const more: HTMLElement | false = cut && !full && h('button', { class: 'more', onclick: () => { openNews.add(x.id); body.textContent = x.text.trim(); (more as HTMLElement).remove(); } }, 'Číst celé');
+  const more: HTMLElement | false = cut && !full && h('button', { class: 'whole', onclick: () => { openNews.add(x.id); body.textContent = x.text.trim(); (more as HTMLElement).remove(); } }, 'Číst celé');
   return h('article', { class: `news${now() - x.at > 72 * HOUR ? ' old' : ''}` }, h('header', null, h('b', null, x.source === 'Facebook' ? 'Běžky Deštné, Facebook' : x.source), h('time', { datetime: new Date(x.at).toISOString() }, moment(x.at, now()))), body, h('footer', null, more, h('a', { href: /^https:\/\//.test(x.url) ? x.url : '#', target: '_blank', rel: 'noopener nofollow' }, 'Původní zpráva')));
 }
 const fact = (v: string, t: string) => h('div', null, h('b', null, v), h('span', null, t));
@@ -184,6 +192,7 @@ export function initPanel() {
     if (f) body.querySelector<HTMLElement>(`[data-id="${CSS.escape(f)}"]`)?.focus({ preventScroll: true });
     if (p === 'kamery') setTimeout(refreshCameras, 60);
   };
+  redraw = () => draw(true);
   const drawRail = () => {
     const s = S.status, op = view().op, x = (p: { id: string; code: string }, kind: string) => mark({ code: p.code, kind, open: op.open[p.id] ?? null });
     const cards: HTMLElement[] = [];
@@ -200,6 +209,7 @@ export function initPanel() {
   on(['data', 'time', 'layer'], () => { const k = `${S.layer}|${S.cameras.length}|${JSON.stringify(view().op.open)}|${view().op.phase}`; if (k !== railSig) { railSig = k; drawRail(); setTimeout(refreshCameras, 60); } });
   on(['data', 'time', 'nordic'], () => draw()); on(['panel', 'layer'], () => { draw(true); drawTabs(); }); on(['fold'], drawTabs);
   on(['select'], () => {
+    if (only && shown === 'jizda' && S.selected && !body.querySelector(`[data-id="${CSS.escape(S.selected)}"]`)) draw(true);   // zavřená sjezdovka vybraná na mapě
     for (const x of body.querySelectorAll<HTMLElement>('.item')) { const s = x.dataset.id === S.selected; x.toggleAttribute('aria-current', s); if (s) { x.setAttribute('aria-current', 'true'); x.scrollIntoView({ block: 'nearest' }); } }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.panel && !document.querySelector('dialog[open]')) setPanel(null); });

@@ -188,3 +188,9 @@ h3 + .news { border-top: 0; padding-top: 4px; }
 #load span { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); font-size: 14px; font-weight: 600; color: var(--ink); background: #fff; padding: 9px 15px; border-radius: 20px; white-space: nowrap; }
 #nomap { position: fixed; z-index: 3; left: 50%; bottom: calc(var(--band, 240px) + 84px); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 40px); display: grid; justify-items: center; gap: 10px; padding: 12px 16px; border-radius: 16px; background: #fff; text-align: center; }
 #nomap button { height: 44px; padding: 0 18px; border-radius: 22px; background: var(--ink); color: #fff; font-weight: 600; } .nogl #labels { display: none; }
+/* seznam sjezdovek: jen otevřené */
+.only { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 10px 0 -8px; font-weight: 600; cursor: pointer; }
+.only input { appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: #8492a8; cursor: pointer; transition: background .15s; } .only input::before { content: ''; display: block; width: 22px; height: 22px; margin: 3px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.only input:checked { background: var(--ink); } .only input:checked::before { transform: translateX(18px); } .only input:focus-visible { border-radius: 14px; }
+.hid { margin-top: 16px; } .hid button { min-height: 44px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+@media (forced-colors: active) { .only input { appearance: auto; -webkit-appearance: auto; } .only input::before { content: none; } }
