@@ -142,11 +142,11 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
     const on = <K extends keyof HTMLElementEventMap>(t: K, f: (e: HTMLElementEventMap[K]) => void) => { const o = { passive: true }; canvas.addEventListener(t, f, o); off.push(() => canvas.removeEventListener(t, f)); };
     const xy = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] as const; };
     on('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; dirty = 60; });
-    on('pointerup', e => { if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6 && performance.now() - down.t < 500) pickCb?.(hit(...xy(e), e.pointerType === 'touch' ? 24 : 13)); down = null; });
+    on('pointerup', e => { if (down && (e.pointerType === 'touch' ? !world!.rig.dragged : Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) && performance.now() - down.t < 500) pickCb?.(hit(...xy(e), e.pointerType === 'touch' ? 24 : 13)); down = null; });
     on('pointermove', e => {
       dirty = Math.max(dirty, 30); if (e.pointerType !== 'mouse' || e.buttons) return; if (!moveQ) requestAnimationFrame(() => { if (moveQ && !dead) { const h = hit(...xy(moveQ), 11); if (h !== hovered) { hovered = h; canvas.style.cursor = h ? 'pointer' : 'grab'; paint(); } } moveQ = null; }); moveQ = e;
     });
-    on('pointerleave', () => { hovered = null; paint(); }); on('wheel', () => { dirty = 60; }); canvas.style.cursor = 'grab'; canvas.style.touchAction = 'none';
+    on('pointerleave', () => { hovered = null; paint(); }); on('wheel', () => { dirty = 60; }); canvas.style.cursor = 'grab';
   }
   canvas.addEventListener('webglcontextlost', e => e.preventDefault());
   const setView = (v: ViewId, animate = true) => { pendingView = { v, animate }; if (world) { world.rig.go(world.rig.fitted(v), animate && !still.matches); dirty = 5; } };
@@ -177,7 +177,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
       renderer.render(scene, cam); out.getContext('2d')!.drawImage(canvas, 0, 0); resize(); renderer.render(scene, cam); return out;
     },
     stats: () => ({ fps: 1000 / avg, ms: avg, calls: lastDraw.calls, triangles: lastDraw.triangles, trees: world?.forest.drawn ?? 0, dpr, quality, loadMs }),
-    dispose: () => { dead = true; cancelAnimationFrame(raf); ro.disconnect(); off.forEach(f => f()); world?.rig.controls.dispose(); world?.shadow.dispose(); scene.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); for (const x of Array.isArray(m.material) ? m.material : [m.material]) x?.dispose?.(); }); renderer.dispose(); },
+    dispose: () => { dead = true; cancelAnimationFrame(raf); ro.disconnect(); off.forEach(f => f()); world?.rig.dispose(); world?.shadow.dispose(); scene.traverse(o => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); for (const x of Array.isArray(m.material) ? m.material : [m.material]) x?.dispose?.(); }); renderer.dispose(); },
   };
 }
 

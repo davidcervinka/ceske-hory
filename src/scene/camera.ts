@@ -7,7 +7,9 @@ import { BASE_Y } from './terrain.ts';
 import type { Shot } from '../strediska/typy.ts';
 export type { Shot } from '../strediska/typy.ts';
 
-const RAD = Math.PI / 180;
+const RAD = Math.PI / 180, LOW = 6, HIGH = 78;   // náklon ve stupních: nikdy pod desku, nikdy přes hlavu
+/* Dotyk: tah přes celou šířku displeje = TURN stupňů, dojezd po puštění přidá nejvýš FLICK · GLIDE */
+const TURN = 100, FLICK = 130, GLIDE = .16, SLOP = 8;
 
 export class Rig {
   readonly camera = new THREE.PerspectiveCamera(32, 1, 24, 26000); readonly controls: OrbitControls;
@@ -17,13 +19,73 @@ export class Rig {
   private push = { x: 0, y: 0, zoom: 0 }; private vel = { x: 0, y: 0, zoom: 0 };
   private v = new THREE.Vector3(); private q = new THREE.Vector3();
   private views: Record<string, Shot>;
+  private fingers = new Map<number, { x: number; y: number; x0: number; y0: number }>(); private grip: { x: number; y: number; r: number } | null = null; private live = false; private last = 0; private off = new AbortController();
+  private slide = { az: 0, pitch: 0, x: 0, z: 0 };
+  /** poslední dotyk už byl tah nebo víc prstů, takže to není klepnutí */
+  dragged = false;
   constructor(el: HTMLElement, g: Ground, views: Record<string, Shot>) {
-    this.g = g; this.views = views; const c = this.controls = new OrbitControls(this.camera, el);
+    this.g = g; this.views = views; this.bindTouch(el);
+    // OrbitControls dostane jen myš a pero; tenhle posluchač musí být zapsaný dřív než jeho vlastní
+    el.addEventListener('pointerdown', e => { c.enabled = e.pointerType !== 'touch'; }, { capture: true, signal: this.off.signal });
+    const c = this.controls = new OrbitControls(this.camera, el); el.addEventListener('pointerdown', () => { c.enabled = true; }, { signal: this.off.signal });
     c.enableDamping = true; c.dampingFactor = .07; c.rotateSpeed = .55; c.zoomSpeed = .8; c.panSpeed = .9; c.screenSpacePanning = false; c.zoomToCursor = true;
-    c.minDistance = 240; c.maxDistance = 21000; c.minPolarAngle = 12 * RAD; c.maxPolarAngle = 84 * RAD;
-    c.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
-    c.addEventListener('start', () => { this.fly = null; });
+    c.minDistance = 240; c.maxDistance = 21000; c.minPolarAngle = (90 - HIGH) * RAD; c.maxPolarAngle = (90 - LOW) * RAD;
+    c.addEventListener('start', () => { this.fly = null; this.halt(); });
   }
+  /* ---------- dotyk ----------
+     Vlastní, protože OrbitControls si po jediném ztraceném pointerup nechá v seznamu prst, který tam není, a od té chvíle na dotyk nereaguje;
+     hýbe jím i cizí prst na tlačítku a tlumení počítá na snímky, takže na pomalém telefonu mapa za prstem zaostává.
+     Jeden prst otáčí a naklání, dva a víc posouvají a přibližují. Prst z cedulky sem posílá labels.ts. */
+  private bindTouch(el: HTMLElement): void {
+    const o = { signal: this.off.signal, passive: true }, hold = () => { for (const id of this.fingers.keys()) try { el.setPointerCapture(id); } catch { /* prst už je pryč */ } };
+    const drop = () => { this.fingers.clear(); this.regrip(); this.halt(); };
+    el.style.touchAction = 'none'; for (const k of ['-webkit-user-select', 'user-select', '-webkit-touch-callout']) el.style.setProperty(k, 'none');
+    el.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'touch') return; if (e.isPrimary) drop();   // první prst na displeji: co tu zbylo, se už nikdy nezvedne
+      this.follow(e.timeStamp); this.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: 0, y0: 0 }); this.halt(); this.regrip(); this.dragged = this.fingers.size > 1; if (this.dragged) hold();
+    }, o);
+    document.addEventListener('pointermove', e => {
+      const f = this.fingers.get(e.pointerId); if (!f) return; f.x = e.clientX; f.y = e.clientY;
+      // tah začíná až po pár pixelech, do té doby to může být klepnutí; kamerou hýbe follow() jednou za snímek, to už mají novou polohu všechny prsty
+      const n = this.fingers.size; if (this.live || Math.hypot(f.x - f.x0, f.y - f.y0) < (n > 1 ? SLOP / 2 : SLOP)) return; this.live = this.dragged = true; this.fly = null; this.last = e.timeStamp; this.grip = n > 1 ? null : this.grasp(); hold();
+    }, o);
+    const up = (e: PointerEvent) => { if (!this.fingers.has(e.pointerId)) return; this.follow(e.timeStamp); this.fingers.delete(e.pointerId); this.regrip(); if (this.fingers.size) return; if (e.type === 'pointercancel' || matchMedia('(prefers-reduced-motion: reduce)').matches) this.halt(); else this.fade(e.timeStamp); };
+    document.addEventListener('pointerup', up, o); document.addEventListener('pointercancel', up, o);
+    document.addEventListener('touchend', e => { if (!e.touches.length && this.fingers.size) drop(); }, o); document.addEventListener('visibilitychange', drop, o); addEventListener('blur', drop, o);
+    // iOS: druhý prst mimo mapu by jinak roztáhl stránku; a stránku zvětšenou v panelu musí jít na mapě dvěma prsty zase zmenšit
+    const vv = window.visualViewport, zoomed = () => !!vv && vv.scale > 1.02; document.addEventListener('gesturestart', e => { if (this.fingers.size && !zoomed()) e.preventDefault(); }, { signal: this.off.signal, passive: false });
+    vv?.addEventListener('resize', () => { el.style.touchAction = zoomed() ? 'pinch-zoom' : 'none'; }, o);
+  }
+  private halt(): void { this.slide = { az: 0, pitch: 0, x: 0, z: 0 }; }
+  /** střed prstů a jejich průměrná vzdálenost od něj */
+  private grasp(): { x: number; y: number; r: number } { const F = [...this.fingers.values()], n = F.length || 1; let x = 0, y = 0, r = 0; for (const f of F) { x += f.x / n; y += f.y / n; } for (const f of F) r += Math.hypot(f.x - x, f.y - y) / n; return { x, y, r: Math.max(r, 12) }; }
+  /** po každé změně počtu prstů začínáme od jejich nové polohy, takže nic neposkočí */
+  private regrip(): void { for (const f of this.fingers.values()) { f.x0 = f.x; f.y0 = f.y; } this.grip = null; this.live = false; }
+  private fade(t: number): void { const k = Math.exp(-Math.max(t - this.last, 0) / 50), V = this.slide; this.last = t; V.az *= k; V.pitch *= k; V.x *= k; V.z *= k; }
+  private follow(t: number): void {
+    if (!this.live) return; const a = this.grip, b = this.grip = this.grasp(); if (!a || (a.x === b.x && a.y === b.y && a.r === b.r)) return;
+    const dx = b.x - a.x, dy = b.y - a.y, V = this.slide, T = .05; this.fade(t);
+    if (this.fingers.size < 2) { const az = dx * TURN / this.w, pitch = dy * TURN / Math.min(this.w, this.h); this.nudge(az, pitch, 0, 0); V.az = clamp(V.az + az / T, -FLICK, FLICK); V.pitch = clamp(V.pitch + pitch / T, -FLICK, FLICK); return; }
+    // zem pod prsty jde s nimi; u obzoru by metry na pixel rostly nade všechny meze, proto spodní mez sklonu
+    const s = this.shot(), A = s.az * RAD, P = s.pitch * RAD, ca = Math.cos(A), sa = Math.sin(A), px = 2 * Math.tan(this.camera.fov * RAD / 2) / this.h, m = px * s.dist, r = dx * m, f = dy * m / Math.max(Math.sin(P), .3), x = ca * r - sa * f, z = sa * r + ca * f;
+    const k = clamp(s.dist * a.r / b.r, this.controls.minDistance, this.controls.maxDistance) / s.dist, u = (b.x - this.w / 2 - (this.pad.left - this.pad.right) / 2) * px, v = (b.y - this.h / 2 - (this.pad.top - this.pad.bottom) / 2) * px;
+    // místo na zemi mezi prsty, měřeno od cíle: k němu přibližujeme
+    const q = s.dist * Math.sin(P) / Math.max(Math.sin(P) + v * Math.cos(P), Math.sin(P) * .4), R = q * u, F = q * (Math.cos(P) - v * Math.sin(P)) - s.dist * Math.cos(P);
+    this.nudge(0, 0, x + (-ca * R - sa * F) * (1 - k), z + (-sa * R + ca * F) * (1 - k), k);
+    const cap = s.dist * 1.4; V.x = clamp(V.x + x / T, -cap, cap); V.z = clamp(V.z + z / T, -cap, cap); V.az = V.pitch = 0;
+  }
+  /** pootočí kameru kolem cíle o stupně, posune ji i s cílem o metry a znásobí odstup */
+  private nudge(az: number, pitch: number, x: number, z: number, k = 1): void {
+    const t = this.controls.target, o = this.v.subVectors(this.camera.position, t), d = o.length() * k, A = Math.atan2(o.x, -o.z) + az * RAD, P = clamp(Math.asin(clamp(o.y * k / d, -1, 1)) + pitch * RAD, LOW * RAD, HIGH * RAD);
+    // čím dál jsme, tím blíž středu desky se posun zastaví, jinak by hora utekla z displeje; kdo už je za mezí, neposkočí
+    const L = this.g.half * clamp(1.1 - .19 * d / this.g.half, .3, .95), lim = (v: number, to: number) => clamp(to, Math.min(-L, v), Math.max(L, v)); t.x = lim(t.x, t.x + x); t.z = lim(t.z, t.z + z); this.camera.position.set(t.x + Math.sin(A) * Math.cos(P) * d, t.y + Math.sin(P) * d, t.z - Math.cos(A) * Math.cos(P) * d); this.camera.lookAt(t);
+  }
+  /** dojezd po puštění prstu */
+  private coast(dt: number): void {
+    const V = this.slide; if (this.fingers.size || !(V.az || V.pitch || V.x || V.z)) return; this.nudge(V.az * dt, V.pitch * dt, V.x * dt, V.z * dt);
+    const k = Math.exp(-dt / GLIDE); V.az *= k; V.pitch *= k; V.x *= k; V.z *= k; if (Math.abs(V.az) + Math.abs(V.pitch) < .5 && Math.abs(V.x) + Math.abs(V.z) < this.distance * .004) this.halt();
+  }
+  dispose(): void { this.off.abort(); this.controls.dispose(); }
   /** užší displej: odstoupíme, aby se záběr vešel na šířku */
   private fit(d: number): number { const a = this.w / this.h; return d * (a < 1.25 ? Math.pow(1.25 / a, .62) : 1); }
   resize(w: number, h: number): void { this.w = Math.max(w, 1); this.h = Math.max(h, 1); this.camera.aspect = this.w / this.h; this.camera.fov = this.w / this.h < .8 ? 40 : 32; this.applyPad(); }
@@ -58,7 +120,7 @@ export class Rig {
     }
     this.pad = pad; this.applyPad(); this.apply(keep); return o;
   }
-  drive(x: number, y: number, zoom: number): void { this.push = { x, y, zoom }; if (x || y || zoom) this.fly = null; }
+  drive(x: number, y: number, zoom: number): void { this.push = { x, y, zoom }; if (x || y || zoom) { this.fly = null; this.halt(); } }
   /** posun z klávesnice: rychlost podle odstupu, rozjezd i dojezd měkký */
   private walk(dt: number): boolean {
     const V = this.vel, P = this.push; for (const k of ['x', 'y', 'zoom'] as const) { V[k] = damp(V[k], P[k], .11, dt); if (!P[k] && Math.abs(V[k]) < .004) V[k] = 0; }
@@ -67,12 +129,13 @@ export class Rig {
     o.setLength(clamp(this.distance * Math.exp(-V.zoom * 1.5 * dt), this.controls.minDistance, this.controls.maxDistance)); tg.x += dx; tg.z += dz; c.copy(tg).add(o); return true;
   }
   go(to: Shot, animate: boolean, dur = 1.9): void {
+    this.halt();
     if (!animate) { this.fly = null; this.apply(to); this.controls.update(); return; }
     const from = this.shot(), d = Math.hypot(to.x - from.x, to.z - from.z); let az = to.az; while (az - from.az > 180) az -= 360; while (az - from.az < -180) az += 360;
     this.fly = { from, to: { ...to, az }, t: 0, dur, hop: Math.max(0, d - Math.min(from.dist, to.dist) * .4) * .35 };
   }
   update(dt: number): boolean {
-    let moved = false; const p = this.pad, t = this.padT;
+    let moved = false; const p = this.pad, t = this.padT; this.follow(performance.now());
     for (const k of ['top', 'right', 'bottom', 'left'] as const) if (Math.abs(p[k] - t[k]) > .3) { p[k] = damp(p[k], t[k], .16, dt); moved = true; }
     if (moved) this.applyPad();
     const f = this.fly;
@@ -82,7 +145,7 @@ export class Rig {
       this.apply({ x: m(f.from.x, f.to.x), z: m(f.from.z, f.to.z), lift: m(f.from.lift, f.to.lift), dist, az: m(f.from.az, f.to.az), pitch: m(f.from.pitch, f.to.pitch) + Math.sin(Math.PI * e) * Math.min(f.hop / 120, 7) });
       if (f.t >= 1) this.fly = null; moved = true;
     } else {
-      if (this.walk(dt)) moved = true;
+      this.coast(dt); if (this.walk(dt)) moved = true;
       const c = this.controls, tg = c.target, L = this.g.half * .98, cx = clamp(tg.x, -L, L), cz = clamp(tg.z, -L, L), dx = cx - tg.x, dz = cz - tg.z, base = this.g.at(cx, cz);
       // cíl držíme poblízku terénu, jinak by se při posunu kamera vznášela
       const D = this.distance, wy = clamp(tg.y, base - Math.max(100, D * .09), base + Math.max(60, D * .04)), dy = damp(tg.y, wy, .25, dt) - tg.y; tg.set(cx, tg.y + dy, cz); this.camera.position.x += dx; this.camera.position.y += dy; this.camera.position.z += dz;

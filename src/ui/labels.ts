@@ -45,6 +45,13 @@ export function initLabels(scene: SceneApi) {
   on(['data', 'layer', 'select', 'nordic'], build);
   let sig = ''; on(['time'], () => { const o = view().op, k = `${JSON.stringify(o.open)}|${!S.live && S.t > now()}`; if (k !== sig) { sig = k; build(); } });
 
+  /* prst, který začne na cedulce, vede mapu jako kdekoli jinde: stisk předáme plátnu. Když z něj scéna udělá tah, převezme si ho (gotpointercapture) a cedulka se neotevře. */
+  const canvas = $('scene'); let finger = false, taken = false; for (const k of ['touch-action', '-webkit-user-select', 'user-select', '-webkit-touch-callout']) root.style.setProperty(k, 'none');
+  root.addEventListener('pointerdown', e => { taken = false; finger = e.pointerType === 'touch'; if (finger) canvas.dispatchEvent(new PointerEvent('pointerdown', e)); });
+  canvas.addEventListener('gotpointercapture', () => { taken = true; }); visualViewport?.addEventListener('resize', () => { root.style.touchAction = canvas.style.touchAction; });   // zvětšená stránka, viz scene/camera.ts
+  root.addEventListener('click', e => { if (taken && e.detail) { e.preventDefault(); e.stopPropagation(); } }, true);   // detail 0 = klávesnice
+  for (const t of ['contextmenu', 'dragstart']) root.addEventListener(t, e => { if (finger) e.preventDefault(); });   // podržený odkaz by gesto ukradl nabídkou
+
   /* překryvy se přepočítají 6× za sekundu; kdo už je vidět, má malou výhodu, takže nic neproblikává */
   let last = 0, blocks: DOMRect[] = [];
   const obstacles = () => { blocks = [...document.querySelectorAll<HTMLElement>('#hero, #rail, #panel, #band, #legend, #zoom, #top > *, .viewsel')].filter(e => !e.hidden && getComputedStyle(e).opacity !== '0').map(e => e.getBoundingClientRect()).filter(r => r.width > 0); };
