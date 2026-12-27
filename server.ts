@@ -41,7 +41,7 @@ async function api(name: string, url: URL, req: IncomingMessage, res: ServerResp
   res.writeHead(r.status, { 'content-length': body.length }).end(req.method === 'HEAD' ? undefined : body);
 }
 
-async function file(pathname: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
+async function file({ pathname, searchParams }: URL, req: IncomingMessage, res: ServerResponse): Promise<void> {
   let path = normalize(join(ROOT, decodeURIComponent(pathname)));
   if (path !== ROOT && !path.startsWith(ROOT + sep)) { res.writeHead(403).end(); return; }
   let info = await stat(path).catch(() => null);
@@ -50,7 +50,7 @@ async function file(pathname: string, req: IncomingMessage, res: ServerResponse)
   const ext = extname(path), etag = `"${info.size.toString(36)}-${Math.floor(info.mtimeMs).toString(36)}"`;
   res.setHeader('content-type', TYPES[ext] ?? 'application/octet-stream');
   res.setHeader('etag', etag);
-  res.setHeader('cache-control', pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : ext === '.html' ? 'no-cache' : 'public, max-age=3600');
+  res.setHeader('cache-control', pathname.startsWith('/assets/') || (pathname.startsWith('/data/') && searchParams.has('v')) ? 'public, max-age=31536000, immutable' : ext === '.html' ? 'no-cache' : 'public, max-age=3600');
   if (PACK.has(ext)) res.setHeader('vary', 'accept-encoding');
   if (req.headers['if-none-match'] === etag) { res.writeHead(304).end(); return; }
   const data = await readFile(path);
@@ -66,7 +66,7 @@ createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost'), name = url.pathname.match(/^\/api\/([a-z]+)$/)?.[1];
     res.setHeader('x-content-type-options', 'nosniff');
     if (name && existsSync(new URL(`./lib/api/${name}.ts`, import.meta.url))) await api(name, url, req, res);
-    else await file(url.pathname, req, res);
+    else await file(url, req, res);
   } catch (e) {
     console.error(req.url, e);
     if (!res.headersSent) res.writeHead(e instanceof URIError ? 400 : 500, { 'content-type': 'text/plain; charset=utf-8' });

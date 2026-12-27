@@ -16,7 +16,7 @@ describe.each(Object.keys(STREDISKA) as Slug[])('%s', (slug) => {
     const t = read<TerrainMeta>(slug, 'teren.json'); expect(t.size).toBe(r.size); expect(t.center.lat).toBeCloseTo(r.center.lat, 4); expect(t.center.lon).toBeCloseTo(r.center.lon, 4);
     for (const l of Object.values(r.levels)) { expect(l.elevation).toBeGreaterThanOrEqual(t.hMin - 5); expect(l.elevation).toBeLessThanOrEqual(t.hMax + 5); }
     expect(r.levels.vrchol.elevation).toBeGreaterThanOrEqual(r.levels.nahore.elevation); expect(r.levels.nahore.elevation).toBeGreaterThan(r.levels.dole.elevation);
-    for (const f of ['vyska.bin', 'stromy.bin', 'budovy.json', 'maska1.webp', 'maska2.webp']) expect(existsSync(`public/data/${slug}/${f}`), f).toBe(true);
+    for (const f of ['vysky.bin', 'stromy-1.bin', 'stromy-2.bin', 'stromy-3.bin', 'budovy.json', 'maska1.webp', 'maska2.webp']) expect(existsSync(`public/data/${slug}/${f}`), f).toBe(true);
   });
   it('pohledy míří na desku', () => {
     expect(r.views.map((v) => v.id)).toEqual(expect.arrayContaining(['areal', 'celek'])); expect(new Set(r.views.map((v) => v.id)).size).toBe(r.views.length);

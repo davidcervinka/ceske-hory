@@ -5,6 +5,7 @@ import { stateAt, type View } from '../logic/state.ts';
 import { staticTrails, tourTrails } from '../logic/trasy.ts';
 import { bestDays, type Best } from '../logic/nejlepsi.ts';
 import { dayVerdict, type Verdict } from '../logic/verdict.ts';
+import { dataUrl } from '../data-url.ts';
 import { byPath } from '../strediska/index.ts';
 import { narrow } from './dom.ts';
 
@@ -92,11 +93,12 @@ export function setLayer(l: Layer, openPanel = true) {
   if (openPanel) setPanel(l !== 'sjezdovky' ? l : S.panel === 'bezky' || S.panel === 'skialp' ? 'jizda' : S.panel);
 }
 
-async function get<T>(url: string): Promise<T> {
-  const r = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(25_000) });
+async function get<T>(url: string, cache: RequestCache = 'no-store'): Promise<T> {
+  const r = await fetch(url, { cache, signal: AbortSignal.timeout(25_000) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json() as Promise<T>;
 }
+const data = <T>(file: string) => get<T>(dataUrl(R.slug, file), 'default');
 const last = { stav: 0, predpoved: 0, bezky: 0, rolby: 0 };
 const MIN = 60_000;
 /** stáhne, co už je staré; po chybě zkusí znovu za minutu */
@@ -124,8 +126,8 @@ async function pollGroomers() {
 /** trasy, které se nemění: stáhnou se jednou, až je někdo chce vidět */
 export async function loadTrails() {
   try {
-    if (S.layer === 'bezky' && !liveTrails && !S.nordic) S.nordic = staticTrails(await get<TrackFile>(`/data/${R.slug}/bezky.json`));
-    else if (S.layer === 'skialp' && !S.tours) S.tours = (await get<{ tours: TourLine[] }>(`/data/${R.slug}/skialp.json`)).tours;
+    if (S.layer === 'bezky' && !liveTrails && !S.nordic) S.nordic = staticTrails(await data<TrackFile>('bezky.json'));
+    else if (S.layer === 'skialp' && !S.tours) S.tours = (await data<{ tours: TourLine[] }>('skialp.json')).tours;
     else return;
     S.errors.bezky = null;
   } catch (e) { S.errors.bezky = String(e); }
@@ -135,7 +137,7 @@ export async function loadTrails() {
 export const trails = (): Nordic | null => (S.layer === 'skialp' ? S.tours && tourTrails(S.tours, S.selected) : S.nordic);
 export async function loadNetwork() {
   if (STUB) { S.net = (await import('./fixture.ts')).fixtureNetwork; return; }
-  S.net = await get<Network>(`/data/${R.slug}/sit.json`).catch(() => null);
+  S.net = await data<Network>('sit.json').catch(() => null);
 }
 export function startClock() {
   setInterval(() => { if (document.hidden) return; if (S.live) { S.t = now(); emit('time'); } void refresh(); }, 20_000);

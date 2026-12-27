@@ -75,13 +75,13 @@ for L in net['lamps']:
 lamp*=1-.75*np.clip(density*1.4,0,1)
 
 def webp(name,chs):
-    b=io.BytesIO(); Image.fromarray((np.stack([np.clip(x,0,1) for x in chs],-1)*255+.5).astype('uint8')).save(b,'WEBP',quality=90,method=5); write(name,b.getvalue())
+    b=io.BytesIO(); Image.fromarray((np.stack([np.clip(x,0,1) for x in chs],-1)*255+.5).astype('uint8')).save(b,'WEBP',quality=75,method=6); write(name,b.getvalue())
 webp('maska1.webp',[piste,density,lamp]); webp('maska2.webp',[road,water,ao])
 
 # ---------- výšky ----------
 n=641; g=ndi.gaussian_filter(dtm,1.3); v=np.linspace(-HALF,HALF,n); XX,ZZ=np.meshgrid(v,v)
 hh=sample(g,np.c_[XX.ravel(),ZZ.ravel()]).reshape(n,n); lo,hi=float(np.floor(hh.min())),float(np.ceil(hh.max()))
-write('vyska.bin',np.round((hh-lo)/(hi-lo)*65535).astype('<u2').tobytes())
+write('vysky.bin',pack_heights(hh-lo))
 
 # ---------- stromy: vrcholy korun ----------
 jit=can+rng.random(can.shape)*.4*(can>0); top=(jit==ndi.maximum_filter(jit,3))&(can>3.2); r,co=np.where(top)
@@ -93,9 +93,8 @@ from forest import luminance
 L_=luminance()[r,co]; hgt=can[r,co]; elev=dtm[r,co]
 wood=ndi.binary_dilation(poly_mask(lambda t:t.get('landuse')=='forest' or t.get('natural')=='wood'),iterations=2)[r,co]
 kind=known[r,co]&(elev<M.LISTNACE_DO)&((L_>84)|(~wood&(L_>66)&(rng.random(len(r))<.75)))
-rec=np.zeros(K,dtype=[('x','<u2'),('z','<u2'),('h','u1'),('k','u1')])
-rec['x']=np.clip((x[sel]+HALF)/geo.SIZE*65535,0,65535); rec['z']=np.clip((z[sel]+HALF)/geo.SIZE*65535,0,65535); rec['h']=np.clip(hgt[sel]*5,0,255); rec['k']=kind[sel]
-write('stromy.bin',rec.tobytes()); print('  korun nalezeno %d, vybráno %d, listnáčů %d, medián výšky %.1f m'%(len(r),K,kind[sel].sum(),np.median(hgt[sel])))
+for i,(a,b) in enumerate(zip(DILY,DILY[1:])): p=sel[int(K*a):int(K*b)]; write(f'stromy-{i+1}.bin',pack_trees(x[p],z[p],hgt[p],kind[p]))
+print('  korun nalezeno %d, vybráno %d, listnáčů %d, medián výšky %.1f m'%(len(r),K,kind[sel].sum(),np.median(hgt[sel])))
 
 # ---------- budovy ----------
 def rect(p):

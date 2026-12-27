@@ -9,14 +9,14 @@ def mix(a,col,s=1):
     global rgb; a=np.clip(a*s,0,1)[...,None]; rgb=rgb*(1-a)+np.array(col)*a
 mix(k['road'],[190,170,140]); mix(k['water'],[60,130,220]); mix(k['piste'],[255,255,255]); mix(k['lamp'],[255,214,90],.6)
 rgb*=(.55+.45*k['ao'])[...,None]
-t=np.frombuffer(open(f'{OUT}/stromy.bin','rb').read(),dtype=[('x','<u2'),('z','<u2'),('h','u1'),('k','u1')])
+t=np.concatenate([np.c_[unpack_trees(open(f'{OUT}/stromy-{i}.bin','rb').read())] for i in(1,2,3)])
 C={'modra':(37,99,217),'cervena':(222,47,42),'cerna':(21,24,31),'detska':(30,158,98)}
 def draw(x0,z0,w,size,name,labels=True):
     q=size/w; a,b=int((x0+HALF)/STEP),int((z0+HALF)/STEP); n=int(w/STEP)
     im=Image.fromarray(np.clip(rgb[b:b+n,a:a+n],0,255).astype('uint8')).resize((size,size),Image.LANCZOS); d=ImageDraw.Draw(im); T=lambda p:((p[0]-x0)*q,(p[1]-z0)*q)
     for r in t:
-        x,z=T((r['x']/65535*geo.SIZE-HALF,r['z']/65535*geo.SIZE-HALF)); s=max(.7,r['h']/5*.13*q)
-        if -5<x<size+5 and -5<z<size+5: d.ellipse([x-s,z-s,x+s,z+s],fill=(28,78,52) if r['k']==0 else (150,120,80))
+        x,z=T(r[:2]); s=max(.7,r[2]*.13*q)
+        if -5<x<size+5 and -5<z<size+5: d.ellipse([x-s,z-s,x+s,z+s],fill=(28,78,52) if r[3]==0 else (150,120,80))
     for x,z,bw,bd,ang,h,ty in bud:
         ux=np.array([np.cos(ang),-np.sin(ang)])*bw/2; uz=np.array([np.sin(ang),np.cos(ang)])*bd/2; c=np.array([x,z]); d.polygon([T(c+ux+uz),T(c+ux-uz),T(c-ux-uz),T(c-ux+uz)],fill=[(170,70,50),(240,150,0),(110,110,120)][ty])
     for p in net['pistes']:

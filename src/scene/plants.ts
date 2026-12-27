@@ -1,17 +1,20 @@
 import * as THREE from 'three';
 import { material, type Uniforms } from './common.ts';
 import type { Ground, House, SceneData } from './data.ts';
+import { treePart } from './format.ts';
 
 const TREE = 1.56, CELLS = 10;
 
-/** x, y, z, výška; druh se drží zvlášť */
-export function decodeTrees(d: Uint8Array, g: Ground): { conifer: Float32Array; leaf: Float32Array } {
-  const n = Math.floor(d.length / 6), v = new DataView(d.buffer, d.byteOffset); const con: number[] = [], lea: number[] = [];
-  for (let i = 0; i < n; i++) {
-    const x = v.getUint16(i * 6, true) / 65535 * g.size - g.half, z = v.getUint16(i * 6 + 2, true) / 65535 * g.size - g.half;
-    if (!g.inside(x, z, 9)) continue;
-    // mladý les trochu zvětšíme, jinak by paseky z dálky vypadaly holé
-    const h = Math.min(Math.max(7.5 + d[i * 6 + 4]! * .2 * .78, 9), 33) * TREE; (d[i * 6 + 5] ? lea : con).push(x, g.at(x, z) - 1, z, h);
+/** x, y, z, výška; druh se drží zvlášť. Díly zůstávají za sebou, od nejdůležitějšího. */
+export function decodeTrees(parts: Uint8Array[], g: Ground): { conifer: Float32Array; leaf: Float32Array } {
+  const con: number[] = [], lea: number[] = [];
+  for (const b of parts) {
+    const t = treePart(b, g.size);
+    for (let i = 0; i < t.n; i++) {
+      const x = t.x[i]!, z = t.z[i]!; if (!g.inside(x, z, 9)) continue;
+      // mladý les trochu zvětšíme, jinak by paseky z dálky vypadaly holé
+      (t.leaf[i] ? lea : con).push(x, g.at(x, z) - 1, z, Math.min(Math.max(7.5 + t.h[i]! * .78, 9), 33) * TREE);
+    }
   }
   return { conifer: new Float32Array(con), leaf: new Float32Array(lea) };
 }

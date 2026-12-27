@@ -36,6 +36,8 @@ await writeFile(`${OUT}/config.json`, JSON.stringify({
     { src: '/(.*)', headers: { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' }, continue: true },
     { src: '/assets/(.*)', headers: cache('public, max-age=31536000, immutable'), continue: true },
     { src: '/data/(.*)', headers: cache('public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400'), continue: true },
+    // s otiskem obsahu v adrese (src/data-url.ts) se soubor nikdy nezmění
+    { src: '/data/(.*)', has: [{ type: 'query', key: 'v' }], headers: cache('public, max-age=31536000, immutable'), continue: true },
     { src: '^/api/([a-z]+)$', dest: '/api?jmeno=$1' },
     { src: '^/destne/?$', status: 308, headers: { location: '/' } },
     ...places.map(p => ({ src: `^/${p}/?$`, dest: `/${p}/index.html` })),

@@ -13,6 +13,22 @@ def write(name,data):
     """atomický zápis do public/data"""
     p=os.path.join(OUT,name); fd,t=tempfile.mkstemp(dir=OUT,prefix='.tmp-'); os.write(fd,data) if len(data)<1<<30 else None
     os.close(fd); os.chmod(t,0o644); os.replace(t,p); print(f'  {name}: {len(data)/1024:.0f} kB')
+def pack_heights(h):
+    """výšky v metrech nad hMin -> po 5 cm, rozdíl proti rovině sousedů, zvlášť dolní a horní bajty; po brotli čtvrtina proti holým u16"""
+    q=np.round(h/.05).astype(np.int64); d=np.diff(np.diff(np.pad(q,((1,0),(1,0))),axis=0),axis=1); z=(d<<1)^(d>>63); assert z.max()<65536
+    return (z&255).astype('u1').tobytes()+(z>>8).astype('u1').tobytes()
+DILY=(0,.34,.6,1)                                              # stejné podíly jako TIERS.trees v src/scene/index.ts: slabší zařízení stáhne jen první díly
+def pack_trees(x,z,h,k):
+    """jeden díl: počty v 128 pásech od severu (u16), z v pásu, výška po půl metru <<1 | listnáč, rozestupy v x (255 = přičti 255 a čti dál); x, z na 14 bitů"""
+    x,z=(np.clip((v+HALF)/geo.SIZE*16384,0,16383).astype(np.int64) for v in(x,z)); o=np.lexsort((x,z>>7)); x,z,h,k=x[o],z[o],h[o],k[o]; r=z>>7
+    dx=np.where(np.r_[True,r[1:]!=r[:-1]],x,x-np.r_[0,x[:-1]]); xs=bytearray()
+    for v in dx.tolist(): xs+=b'\xff'*(v//255)+bytes((v%255,))
+    return np.bincount(r,minlength=128).astype('<u2').tobytes()+(z&127).astype('u1').tobytes()+(np.clip(np.round(h*2),0,127).astype(np.int64)*2+k).astype('u1').tobytes()+bytes(xs)
+def unpack_trees(b):
+    rows=np.frombuffer(b,'<u2',128); n=int(rows.sum()); r=np.repeat(np.arange(128),rows); z=r*128+np.frombuffer(b,'u1',n,256); hk=np.frombuffer(b,'u1',n,256+n); xs=np.frombuffer(b,'u1',-1,256+2*n)
+    end=np.flatnonzero(xs<255); assert len(end)==n; acc=np.cumsum(xs.astype(np.int64))[end]; first=np.r_[0,np.cumsum(rows)][r]; x=acc-np.where(first>0,acc[first-1],0)
+    m=lambda v:(v+.5)/16384*geo.SIZE-HALF
+    return m(x),m(z),(hk>>1)*.5,hk&1
 def write_json(name,obj): write(name,json.dumps(obj,ensure_ascii=False,separators=(',',':')).encode())
 
 def _mosaic(svc):

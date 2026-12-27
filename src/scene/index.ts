@@ -12,15 +12,16 @@ import { createNordicLayer, type NordicLayer } from './bezky.ts';
 import { Rig, type Shot } from './camera.ts';
 
 export type Quality = 'high' | 'mid' | 'low';
-/** base = složka s daty střediska, views = pohledy podle src/strediska */
-export interface SceneOptions { base: string; views: Record<string, Shot>; quality?: Quality; intro?: boolean; onLost?: () => void }
+/** url = adresa souboru s daty střediska, views = pohledy podle src/strediska */
+export interface SceneOptions { url: (file: string) => string; views: Record<string, Shot>; quality?: Quality; intro?: boolean; onLost?: () => void }
 export interface SceneStats { fps: number; ms: number; calls: number; triangles: number; trees: number; dpr: number; quality: Quality; loadMs: number }
 export interface SceneHandle extends SceneApi { stats(): SceneStats }
 
+/** trees = podíl stromů, parts = kolik dílů (scripts/common.py DILY) k tomu stačí stáhnout */
 const TIERS = {
-  high: { dpr: 2, trees: 1, stride: 1, shadow: 2048, slab: 34000, near: 9000, skiers: 140 },
-  mid: { dpr: 1.5, trees: .6, stride: 1, shadow: 2048, slab: 20000, near: 5600, skiers: 110 },
-  low: { dpr: 1.5, trees: .34, stride: 2, shadow: 1024, slab: 11000, near: 3200, skiers: 70 },
+  high: { dpr: 2, trees: 1, parts: 3, stride: 1, shadow: 2048, slab: 34000, near: 9000, skiers: 140 },
+  mid: { dpr: 1.5, trees: .6, parts: 2, stride: 1, shadow: 2048, slab: 20000, near: 5600, skiers: 110 },
+  low: { dpr: 1.5, trees: .34, parts: 1, stride: 2, shadow: 1024, slab: 11000, near: 3200, skiers: 70 },
 } as const;
 const HOUR = 3600e3, TEAL = new THREE.Color(.05, .60, .56), ORANGE = new THREE.Color(.95, .52, .10), RED = new THREE.Color(.89, .19, .17);
 
@@ -43,13 +44,12 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
   const cur = { time: 0, precip: 0, line: 0, wx: 0, wz: 0, gust: 0, cloud: 0, low: 0, vis: 30000, fogAt: 0, fogK: 0, fresh: 0, depth: [0, 1, 2, 3].map(() => [0, 0] as [number, number]), lamps: 0, dim: 1, init: false };
 
   let shade: () => ShadowField;
-  const ready = loadData(opts.base, p => progress.forEach(f => f(p * .9))).then(async d => {
+  const ready = loadData(opts.url, tier.parts, p => progress.forEach(f => f(p * .9))).then(async d => {
     if (dead) return; await new Promise(r => setTimeout(r));
     const g = d.ground, U = makeUniforms(g, d.mask1, d.mask2), trees = decodeTrees(d.trees, g), rig = new Rig(canvas, g, opts.views), all = new Float32Array(trees.conifer.length + trees.leaf.length);
     all.set(trees.conifer); all.set(trees.leaf, trees.conifer.length); resize(U, rig);
     shade = () => new ShadowField(renderer, U, all, decodeHouses(d.houses, g), tier.shadow); const shadow = shade(), forest = new Forest(U, trees, g), pistes = new Pistes(U, d.net, g), lifts = new Lifts(U, d.net, g), skiers = new Skiers(U, d.net, tier.skiers);
     const rain = new Precipitation(U, tier.slab, tier.near, g.toY(g.hMax)), clouds = new Clouds(U), darts = new WindDarts(U, quality === 'low' ? 70 : 110), nordic = createNordicLayer(U, g), lamps = buildLamps(U, d);
-    forest.setFraction(treeK);
     scene.add(buildTerrain(U, g, tier.stride), forest.group, new Village(U, d).group, pistes.group, lifts.group, skiers.mesh, rain.group, clouds.mesh, darts.mesh, landmark(U, d), lamps.group, nordic.group);
     world = { d, U, rig, shadow, forest, pistes, lifts, skiers, rain, clouds, darts, nordic, lampSize: lamps.size };
     if (pendingPad) rig.padding(pendingPad, true); if (nordicData) nordic.setData(nordicData); nordic.setActive(layer !== 'sjezdovky');
@@ -123,7 +123,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
     const now = performance.now(), ms = now - last, busy = !calm || dirty > 0; if (!busy && ms < 26) return; last = now; if (still.matches && dirty <= 0) { if (world.rig.update(ms / 1000)) dirty = 3; else return; } dirty--;
     step(Math.min(ms / 1000, .1)); if (busy && ms < 2000) avg += (Math.min(ms, 250) - avg) * (1 - Math.exp(-ms / 330));   // delší pauza = uspaná karta, ne pomalá grafika
     // pomalé zařízení: ubereme nejdřív rozlišení, pak stromy
-    began ||= now; if (busy && now - began > 3000) { slow = avg > limit ? slow + ms : 0; if (slow > 1500) { slow = 0; avg = 17; if (maxDpr > 1.05) { maxDpr = Math.max(1, maxDpr - .35); resize(); } else if (treeK > .22) world.forest.setFraction(treeK *= .7); } }
+    began ||= now; if (busy && now - began > 3000) { slow = avg > limit ? slow + ms : 0; if (slow > 1500) { slow = 0; avg = 17; if (maxDpr > 1.05) { maxDpr = Math.max(1, maxDpr - .35); resize(); } else if (treeK > .22) world.forest.setFraction((treeK *= .7) / tier.trees); } }
   }
 
   /* ---------- výběr myší ---------- */

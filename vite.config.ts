@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
-import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { loadEnv } from './lib/env.ts';
 import { byPath, STREDISKA, type Stredisko } from './src/strediska/index.ts';
 
@@ -39,4 +40,6 @@ function pages(): Plugin {
     },
   };
 }
-export default defineConfig({ plugins: [api(), pages()], build: { target: ['es2022', 'safari15.4'], rollupOptions: { input: { main: 'index.html' } } } });
+/** Otisk obsahu public/data/<slug>: jde do adres souborů, ty se pak smí ukládat natrvalo (src/data-url.ts). */
+const print = (slug: string) => { const h = createHash('sha256'), dir = `public/data/${slug}`; for (const f of readdirSync(dir).sort()) h.update(f).update(readFileSync(`${dir}/${f}`)); return h.digest('hex').slice(0, 8); };
+export default defineConfig({ define: { __DATA__: JSON.stringify(Object.fromEntries(Object.keys(STREDISKA).map(s => [s, print(s)]))) }, plugins: [api(), pages()], build: { target: ['es2022', 'safari15.4'], rollupOptions: { input: { main: 'index.html' } } } });

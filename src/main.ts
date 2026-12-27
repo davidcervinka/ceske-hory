@@ -1,5 +1,6 @@
 import './styles/main.css';
 import './styles/telefon.css';
+import { dataUrl } from './data-url.ts';
 import type { SceneOptions } from './scene/index.ts';
 import type { SceneApi, ViewId } from './shared/types.ts';
 import { trailAge } from './logic/nordic.ts';
@@ -63,7 +64,7 @@ async function start() {
     const probe = document.createElement('canvas').getContext('webgl2'); if (!probe) return noGl('WebGL2 není k dispozici');
     probe.getExtension('WEBGL_lose_context')?.loseContext();
     const mod = Object.values(import.meta.glob<{ createScene(c: HTMLCanvasElement, o: SceneOptions): SceneApi }>('./scene/index.ts'))[0]; if (!mod) return noGl('scéna chybí');
-    scene = (await mod()).createScene(canvas, { onLost: () => sorry('Telefon mapu na pozadí vypnul.', true), base: `/data/${R.slug}/`, views: { ...Object.fromEntries(R.views.map(v => [v.id, v.shot])), ...(R.nordic && { hreben: R.nordic.view }), ...(R.tours && { trasy: R.tours.view }) } });
+    scene = (await mod()).createScene(canvas, { onLost: () => sorry('Telefon mapu na pozadí vypnul.', true), url: f => dataUrl(R.slug, f), views: { ...Object.fromEntries(R.views.map(v => [v.id, v.shot])), ...(R.nordic && { hreben: R.nordic.view }), ...(R.tours && { trasy: R.tours.view }) } });
   }
   const s = scene, bar = $('load').firstElementChild as HTMLElement;
   s.onProgress(p => { bar.style.width = `${Math.round(p * 100)}%`; $('load').setAttribute('aria-valuenow', String(Math.round(p * 100))); });

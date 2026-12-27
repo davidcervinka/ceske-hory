@@ -19,9 +19,12 @@ Plochý tisk jako československý lyžařský plakát ze 70. let, ale s živou 
 Deska 5120 × 5120 m, střed 50.3080 N 16.3715 E, UTM 33N (scripts/geo.py). Lokální metry: **x = východ, z = jih**, počátek = střed. y = (výška − hMin) × 1,6. Sjezdovky padají na SEVER, výchozí kamera se tedy dívá ze severu na jih (svah čelem k nám).
 
 ## public/data (vyrábí scripts/)
-- teren.json: TerrainMeta. vyska.bin: Uint16 LE, n×n (n = 641, krok 8 m), řádky od severu k jihu, sloupce od západu k východu; výška = hMin + v/65535·(hMax−hMin).
+Soubory čte `src/scene/format.ts`, zapisuje `scripts/common.py` (pack_heights, pack_trees); obojí drží pohromadě `test/mapa.test.ts`. Binární soubory jsou uspořádané tak, aby je hosting dobře zkomprimoval (brotli): telefon stáhne celou mapu do 1 MB.
+Adresa nese otisk obsahu složky (`?v=…`, `src/data-url.ts`), prohlížeč si proto mapu nechá natrvalo a po změně dat stáhne hned novou. Ve vývoji se otisk počítá při startu Vite, po novém `bake.py` ho restartuj.
+- teren.json: TerrainMeta.
+- vysky.bin: n×n výšek (n = 641, krok 8 m), řádky od severu k jihu, sloupce od západu k východu, výška = hMin + 5 cm · q. Uložená je odchylka q od roviny sousedů (vlevo + nahoře − šikmo), znaménko v nejnižším bitu, nejdřív všechny dolní bajty, pak všechny horní.
 - maska1.webp 2048²: R upravená sjezdovka, G hustota lesa (měkká), B světelné kaluže lamp. maska2.webp 2048²: R silnice a cesty, G voda, B otevřenost oblohy (AO, 255 = volno). Levý horní roh = SZ. Bez alfy.
-- stromy.bin: záznam 6 B: u16 x, u16 z (0–65535 přes desku), u8 výška po 0,2 m, u8 druh (0 jehličnan, 1 listnáč). Náhodné pořadí, takže libovolný prefix je rovnoměrný vzorek; hustší kolem areálu. Do 90 000.
+- stromy-1.bin, -2, -3: 34, 26 a 40 % stromů (`DILY` ve scripts/common.py = `TIERS` ve scéně). Slabší telefon stáhne jen první díl, běžný první dva, počítač všechny. V každém dílu: počty ve 128 pásech od severu (u16), z v pásu (u8), výška po půl metru << 1 | listnáč (u8), rozestupy v x (255 = přičti 255 a čti dál); x, z na 14 bitů přes desku. Každý díl je rovnoměrný vzorek celku, hustší kolem areálu. Celkem do 90 000.
 - budovy.json: pole [x, z, šířka, hloubka, úhel rad kolem y, výška okapu m, typ] (0 dům, 1 stanice/areál, 2 velká plochá střecha).
 - sit.json: Network. Id sjezdovek a vleků = klíče z destne.cz/mapa ('sjezdovka:1', 'vlek:11'). Šerlišský mlýn: 'serlich:sjezdovka', 'serlich:vlek'; kamera 'serlich'. Čáry vleků zdola nahoru, sjezdovek shora dolů.
 - bezky.json: { tracks: [{ name, difficulty, grooming, line: XZ[] }] } z OpenStreetMap. Stránka ho zatím nepoužívá, stopy bere živě z bezkyorlickehory.cz (`lib/bezky.ts`).
