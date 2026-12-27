@@ -31,4 +31,6 @@ export interface Areal {
   load(now: number): Promise<ResortData>;
   stations: StationDef[];
   cameras: CameraDef[];
+  /** stránka Horské služby s lavinovou předpovědí pro tohle pohoří */
+  avalanche?: string;
 }

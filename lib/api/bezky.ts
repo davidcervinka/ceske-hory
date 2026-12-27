@@ -10,7 +10,7 @@ const msg = (r: PromiseRejectedResult) => (r.reason instanceof Error ? r.reason.
 
 /** Stopy, rolby a zprávy dohromady; každý zdroj může spadnout sám za sebe. */
 export async function GET(request: Request): Promise<Response> {
-  const slug = slugOf(request); if (!slug || !STREDISKA[slug].nordic) return json({ error: 'Běžecké stopy tu nesledujeme.' }, 0, 404);
+  const slug = slugOf(request); if (!slug || !STREDISKA[slug].nordic || STREDISKA[slug].nordic.report) return json({ error: 'Běžecké stopy tu nesledujeme.' }, 0, 404);
   const local = slug === 'destne';   // stránka Běžky Deštné píše jen o svém okolí
   const [sec, news, grm, fb] = await Promise.allSettled([
     cached(`bezky:useky:${slug}`, 120_000, () => fetchSections(slug)),

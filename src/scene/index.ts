@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Nordic, SceneApi, SceneState, ViewId, XZ } from '../shared/types.ts';
+import type { Layer, Nordic, SceneApi, SceneState, ViewId, XZ } from '../shared/types.ts';
 import { clamp, damp, Kit, makeUniforms, propMaterial, smooth, type Uniforms } from './common.ts';
 import { loadData, type SceneData } from './data.ts';
 import { computeSky, newSky, SkyDome } from './sky.ts';
@@ -38,7 +38,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
   const scene = new THREE.Scene(), dome = new SkyDome(), sky = newSky(); scene.add(dome.mesh);
   const progress: ((p: number) => void)[] = [], frames = new Set<() => void>(), tones: ((t: 'light' | 'dark') => void)[] = []; let pickCb: ((id: string | null) => void) | null = null;
   let W = 1, H = 1, dpr = 1, maxDpr = Math.min(tier.dpr, devicePixelRatio || 1), treeK: number = tier.trees, raf = 0, dead = false, dirty = 3, toneNow: 'light' | 'dark' = 'light', loadMs = 0;
-  let want: SceneState | null = null, nordicData: Nordic | null = null, layer: 'sjezdovky' | 'bezky' = 'sjezdovky', selected: string | null = null, hovered: string | null = null;
+  let want: SceneState | null = null, nordicData: Nordic | null = null, layer: Layer = 'sjezdovky', tourPick: { id: string; pts: XZ[] }[] = [], selected: string | null = null, hovered: string | null = null;
   let pendingView: { v: ViewId; animate: boolean } | null = null, pendingCam: string | null = null, pendingPad: Parameters<SceneApi['setPadding']>[0] | null = null, world: World | null = null;
   const cur = { time: 0, precip: 0, line: 0, wx: 0, wz: 0, gust: 0, cloud: 0, low: 0, vis: 30000, fogAt: 0, fogK: 0, fresh: 0, depth: [0, 1, 2, 3].map(() => [0, 0] as [number, number]), lamps: 0, dim: 1, init: false };
 
@@ -51,7 +51,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
     forest.setFraction(treeK);
     scene.add(buildTerrain(U, g, tier.stride), forest.group, new Village(U, d).group, pistes.group, lifts.group, skiers.mesh, rain.group, clouds.mesh, darts.mesh, landmark(U, d), lamps.group, nordic.group);
     world = { d, U, rig, shadow, forest, pistes, lifts, skiers, rain, clouds, darts, nordic, lampSize: lamps.size };
-    if (pendingPad) rig.padding(pendingPad, true); if (nordicData) nordic.setData(nordicData); nordic.setActive(layer === 'bezky');
+    if (pendingPad) rig.padding(pendingPad, true); if (nordicData) nordic.setData(nordicData); nordic.setActive(layer !== 'sjezdovky');
     const cam = pendingCam ? rig.decode(pendingCam) : null, first = cam ?? rig.fitted(pendingView?.v ?? 'areal');
     if (cam || opts.intro === false || still.matches || (pendingView && !pendingView.animate)) rig.go(first, false);
     else { rig.go({ ...first, dist: Math.min(first.dist * 1.9, 12000), az: first.az - 34, pitch: first.pitch + 9 }, false); rig.go(first, true, 4.2); }
@@ -133,6 +133,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
         if (!Number.isNaN(px)) { const dx = p.x - px, dy = p.y - py, t = clamp(((x - px) * dx + (y - py) * dy) / (dx * dx + dy * dy || 1), 0, 1), d = Math.hypot(px + dx * t - x, py + dy * t - y); if (d < lim && d - bonus < bd) { bd = d - bonus; best = id; } } px = p.x; py = p.y;
       }
     };
+    if (layer === 'skialp') { for (const t of tourPick) seg(t.id, t.pts, 2, 0, radius); return best; }
     const soft = layer === 'bezky' ? .35 : 1; for (const p of w.pistes.pick) seg(p.id, p.pts, 2, 0, radius * soft); for (const l of w.lifts.pick) seg(l.id, l.pts, l.lift, 1, radius * soft); return best;
   }
   function paint(): void { if (!world) return; for (const i of world.pistes.items) i.hi = i.id === selected || i.id === hovered ? 1 : 0; for (const l of world.lifts.items) l.hiT = l.id === selected || l.id === hovered ? 1 : 0; dirty = Math.max(dirty, 40); }
@@ -154,7 +155,9 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
     drive: (x, y, zoom) => { world?.rig.drive(x, y, zoom); dirty = Math.max(dirty, 30); },
     ready, onProgress: cb => { progress.push(cb); }, setState: s => { want = s; applyState(); }, setView,
     focus: id => {
-      if (id === 'bezky') return setView('hreben'); if (!world) return; const { net } = world.d, rig = world.rig, cat = id.startsWith('rolba:') ? world.nordic.position(id.slice(6)) : null, at = cat ?? (id.startsWith('kamera:') ? net.cameras.find(c => c.id === id.slice(7))?.at : null); let s: Shot;
+      if (!world) return; const tour = tourPick.filter(t => t.id === id).flatMap(t => t.pts);
+      if (tour.length) { const mid = (k: 0 | 1) => (Math.min(...tour.map(p => p[k])) + Math.max(...tour.map(p => p[k]))) / 2; world.rig.go(world.rig.line({ x: mid(0), z: mid(1), lift: 0, dist: 6000, az: opts.views.trasy?.az ?? 0, pitch: 42 }, tour), !still.matches, 1.6); dirty = 5; return; }
+      const { net } = world.d, rig = world.rig, cat = id.startsWith('rolba:') ? world.nordic.position(id.slice(6)) : null, at = cat ?? (id.startsWith('kamera:') ? net.cameras.find(c => c.id === id.slice(7))?.at : null); let s: Shot;
       if (at) s = { x: at[0], z: at[1], lift: 24, dist: cat ? 900 : 620, az: cat ? -60 : -13, pitch: 26 };
       else {
         const pts = net.pistes.find(p => p.id === id)?.lines.flat() ?? net.lifts.find(l => l.id === id)?.line.slice().reverse(); if (!pts?.length) return; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, z] of pts) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); }
@@ -167,7 +170,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
     project: (at, lift = 0) => world ? world.rig.project(at, lift) : { x: 0, y: 0, visible: false, distance: 0 },
     onFrame: cb => { frames.add(cb); return () => { frames.delete(cb); }; }, onPick: cb => { pickCb = cb; }, tone: () => toneNow, onTone: cb => { tones.push(cb); },
     getCamera: () => world ? world.rig.code() : pendingCam ?? '', setCamera: code => { pendingCam = code; const s = world?.rig.decode(code); if (s) { world!.rig.go(s, false); dirty = 5; } },
-    setNordic: d => { nordicData = d; world?.nordic.setData(d); dirty = Math.max(dirty, 5); }, setLayer: l => { layer = l; world?.nordic.setActive(l === 'bezky'); dirty = Math.max(dirty, 90); },
+    setNordic: d => { nordicData = d; tourPick = (d?.sections ?? []).filter(s => typeof s.id === 'string').map(s => ({ id: String(s.id), pts: s.line.map(([x, z]): XZ => [x, z]) })); world?.nordic.setData(d); dirty = Math.max(dirty, 5); }, setLayer: l => { layer = l; world?.nordic.setActive(l !== 'sjezdovky'); dirty = Math.max(dirty, 90); },
     capture: async (w, h) => {
       await ready; const { rig, U } = world!, cam = rig.camera, out = document.createElement('canvas'), css = Math.max(1, Math.min(w, h) / 640); out.width = w; out.height = h;
       renderer.setPixelRatio(1); renderer.setSize(w, h, false); cam.clearViewOffset(); cam.aspect = w / h; cam.fov = w / h < .9 ? 40 : 32; cam.updateProjectionMatrix(); setPx(U, rig, w / css, h / css, css);

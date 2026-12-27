@@ -37,16 +37,24 @@ export class Rig {
     const x = clamp(s.x, -this.g.half, this.g.half), z = clamp(s.z, -this.g.half, this.g.half), t = this.controls.target.set(x, this.g.at(x, z) + s.lift, z), a = s.az * RAD, p = s.pitch * RAD;
     this.camera.position.set(t.x + Math.sin(a) * Math.cos(p) * s.dist, t.y + Math.sin(p) * s.dist, t.z - Math.cos(a) * Math.cos(p) * s.dist); this.camera.lookAt(t);
   }
-  fitted(v: ViewId): Shot { const s = this.views[v] ?? Object.values(this.views)[0]; return v === 'celek' ? this.whole(s) : { ...s, dist: Math.min(this.fit(s.dist), 12400) }; }
+  fitted(v: ViewId): Shot { const s = this.views[v] ?? Object.values(this.views)[0]; return v === 'celek' || v === 'trasy' ? this.whole(s) : { ...s, dist: Math.min(this.fit(s.dist), 12400) }; }
   /** celá deska i s hranami do volné plochy displeje */
   private whole(s: Shot): Shot {
-    const keep = this.shot(), pad = this.pad, H = this.g.half, tall = this.w / this.h < .8, face = Math.round(s.az / 90) * 90, o: Shot = { ...s, az: tall ? face + Math.sign(s.az - face) * 14 : s.az, pitch: tall ? 34 : s.pitch }, v = this.v; this.pad = this.padT; this.applyPad();
-    const aw = this.w - this.pad.left - this.pad.right - (tall ? 12 : 56), ah = this.h - this.pad.top - this.pad.bottom - 40, px = 2 * Math.tan(this.camera.fov * RAD / 2) / this.h;
+    const H = this.g.half, pts: [number, number, number][] = [];
+    for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const x = (i / 4 - 1) * H, z = (j / 4 - 1) * H; pts.push([x, this.g.at(x, z), z]); if (i % 8 === 0 || j % 8 === 0) pts.push([x, BASE_Y, z]); }
+    return this.around(s, pts, 3000);
+  }
+  /** čára na terénu (třeba celá trasa) do volné plochy displeje */
+  line(s: Shot, line: XZ[]): Shot { const n = Math.max(1, Math.floor(line.length / 80)); return this.around(s, line.filter((_, i) => i % n === 0).map(([x, z]) => [x, this.g.at(x, z), z]), 1800, 2.3); }
+  /** left: o kolik víc ustoupit textu vlevo než u běžných pohledů */
+  private around(s: Shot, pts: [number, number, number][], near: number, left = 1): Shot {
+    const keep = this.shot(), pad = this.pad, tall = this.w / this.h < .8, face = Math.round(s.az / 90) * 90, o: Shot = { ...s, az: tall ? face + Math.sign(s.az - face) * 14 : s.az, pitch: tall ? 34 : s.pitch }, v = this.v; this.pad = this.padT; this.applyPad(); const from = this.pad.left * left;
+    const aw = this.w - from - this.pad.right - (tall ? 12 : 56), ah = this.h - this.pad.top - this.pad.bottom - 40, px = 2 * Math.tan(this.camera.fov * RAD / 2) / this.h;
     for (let k = 0; k < 9; k++) {
       this.apply(o); this.camera.updateMatrixWorld(); let l = 1e9, r = -1e9, t = 1e9, b = -1e9;
-      for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const x = (i / 4 - 1) * H, z = (j / 4 - 1) * H, rim = i % 8 === 0 || j % 8 === 0; for (const y of rim ? [this.g.at(x, z), BASE_Y] : [this.g.at(x, z)]) { v.set(x, y, z).project(this.camera); const X = (v.x + 1) / 2 * this.w, Y = (1 - v.y) / 2 * this.h; l = Math.min(l, X); r = Math.max(r, X); t = Math.min(t, Y); b = Math.max(b, Y); } }
-      const cx = (l + r) / 2 - (this.pad.left + this.w - this.pad.right) / 2, cy = (t + b) / 2 - (this.pad.top + this.h - this.pad.bottom) / 2 - ah * .04, m = px * o.dist, a = o.az * RAD;
-      o.x -= Math.cos(a) * cx * m; o.z -= Math.sin(a) * cx * m; o.lift -= cy * m / Math.cos(o.pitch * RAD); o.dist = clamp(o.dist * (1 + (Math.max((r - l) / aw, (b - t) / ah) - 1) * .9), 3000, 20500);
+      for (const [x, y, z] of pts) { v.set(x, y, z).project(this.camera); const X = (v.x + 1) / 2 * this.w, Y = (1 - v.y) / 2 * this.h; l = Math.min(l, X); r = Math.max(r, X); t = Math.min(t, Y); b = Math.max(b, Y); }
+      const cx = (l + r) / 2 - (from + this.w - this.pad.right) / 2, cy = (t + b) / 2 - (this.pad.top + this.h - this.pad.bottom) / 2 - ah * .04, m = px * o.dist, a = o.az * RAD;
+      o.x -= Math.cos(a) * cx * m; o.z -= Math.sin(a) * cx * m; o.lift -= cy * m / Math.cos(o.pitch * RAD); o.dist = clamp(o.dist * (1 + (Math.max((r - l) / aw, (b - t) / ah) - 1) * .9), near, 20500);
     }
     this.pad = pad; this.applyPad(); this.apply(keep); return o;
   }

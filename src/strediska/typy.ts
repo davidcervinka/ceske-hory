@@ -26,7 +26,19 @@ export interface Stredisko {
   /** pohledy v horní liště v pořadí, první je výchozí; 'areal' a 'celek' jsou povinné */
   views: { id: string; name: string; shot: Shot }[];
   /** vrstva Běžky; null = středisko ji zatím nemá */
-  nordic: { view: Shot; name: string } | null;
+  nordic: {
+    view: Shot; name: string;
+    /** úpravu stop živě neznáme: trasy jsou z bezky.json a čerstvost ukazuje tenhle web */
+    report?: { name: string; url: string };
+    tips?: { name: string; note: string; url: string }[];
+  } | null;
+  /** vrstva Skialp: čáry jsou ve skialp.json se stejnými id */
+  tours?: {
+    view: Shot; name: string;
+    items: { id: string; name: string; via: string; warn?: string; url: string; gpx?: string }[];
+    /** pravidla, která musí skialpinista znát, s odkazem na zdroj */
+    rules: { text: string; url: string; label: string }[];
+  };
   /** co ukazuje web areálu, do okna O datech */
   sourceNote: string;
 }

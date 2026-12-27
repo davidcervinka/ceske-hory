@@ -1,13 +1,18 @@
 import type { Status } from '../src/shared/types.ts';
 import type { Slug } from '../src/strediska/typy.ts';
 import { loadStations } from './chmu.ts';
+import { cached } from './cache.ts';
 import { loadSnapshot } from './kamery.ts';
+import { isValid, loadAvalanche } from './laviny.ts';
 import { fogFrom } from './mlha.ts';
+import { at, attempt, err, val } from './pokus.ts';
 import { AREALY } from './strediska/index.ts';
 
 export async function loadStatus(slug: Slug, now = Date.now()): Promise<Status> {
   const areal = AREALY[slug];
-  const [r, chmu] = await Promise.all([areal.load(now), loadStations(areal.stations, now)]);
+  const page = areal.avalanche;
+  const [r, chmu, snow] = await Promise.all([areal.load(now), loadStations(areal.stations, now), page ? attempt(cached(`laviny:${page}`, 20 * 60_000, () => loadAvalanche(page))) : null]);
+  const bulletin = snow && val(snow), avalanche = bulletin && isValid(bulletin, now) ? bulletin : null, late = snow && (err(snow) ?? (avalanche ? undefined : 'předpověď je starší než 30 hodin'));
   // vlastní čidla areálu doplní místa, kde ČHMÚ nemá stanici nebo teď mlčí
   const stations = chmu.stations.filter((s) => s.at !== null || !r.stations?.some((o) => o.id === s.id));
   for (const s of r.stations ?? []) if (!stations.some((x) => x.id === s.id)) stations.push(s);
@@ -15,7 +20,8 @@ export async function loadStatus(slug: Slug, now = Date.now()): Promise<Status> 
   const cams = areal.cameras.filter((c) => c.allowed && c.snapshot && c.fogAt !== undefined);
   const fog = await fogFrom(cams.map((c) => ({ id: c.id, elevation: c.fogAt!, load: () => loadSnapshot(slug, c.id, 400) })), wet.length ? Math.max(...wet) : null, now);
   return {
-    generatedAt: now, resort: r.resort, serlich: r.serlich ?? null, stations, fog,
-    sources: [...r.sources, ...(areal.stations.length ? [{ id: 'chmu' as const, name: 'ČHMÚ, automatické stanice', url: 'https://opendata.chmi.cz', ok: chmu.ok, fetchedAt: chmu.fetchedAt, dataAt: chmu.dataAt, ...(chmu.error ? { error: chmu.error } : {}) }] : [])],
+    generatedAt: now, resort: r.resort, serlich: r.serlich ?? null, stations, fog, ...(page ? { avalanche } : {}),
+    sources: [...r.sources, ...(areal.stations.length ? [{ id: 'chmu' as const, name: 'ČHMÚ, automatické stanice', url: 'https://opendata.chmi.cz', ok: chmu.ok, fetchedAt: chmu.fetchedAt, dataAt: chmu.dataAt, ...(chmu.error ? { error: chmu.error } : {}) }] : []),
+      ...(snow && page ? [{ id: 'horska' as const, name: 'Horská služba, lavinová předpověď', url: page, ok: !!avalanche, fetchedAt: at(snow), dataAt: bulletin?.issuedAt ?? null, ...(late ? { error: late } : {}) }] : [])],
   };
 }

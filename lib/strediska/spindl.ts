@@ -145,6 +145,7 @@ const cam = (id: string, name: string, slug = id): CameraDef => ({ id, name, pla
 
 export const spindl: Areal = {
   load,
+  avalanche: 'https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose',
   stations: [
     { id: 'vrchol', name: 'Labská bouda', elevation: 1320, wsi: '0-203-0-11640', rainWsi: '0-203-0-11640' },
     // 6 km západně, výškou odpovídá horním stanicím lanovek

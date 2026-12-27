@@ -1,7 +1,8 @@
 /** Jediný stav stránky. Data se obnovují sama, všechno ostatní se z něj jen vykresluje. */
-import type { CameraInfo, Forecast, Groomer, Network, Nordic, Status } from '../shared/types.ts';
+import type { CameraInfo, Forecast, Groomer, Layer, Network, Nordic, Status, TourLine, TrackFile } from '../shared/types.ts';
 import { HOUR, addDays, dayKey, pragueTime } from '../logic/format.ts';
 import { stateAt, type View } from '../logic/state.ts';
+import { staticTrails, tourTrails } from '../logic/trasy.ts';
 import { bestDays, type Best } from '../logic/nejlepsi.ts';
 import { dayVerdict, type Verdict } from '../logic/verdict.ts';
 import { byPath } from '../strediska/index.ts';
@@ -12,10 +13,14 @@ export const R = byPath(location.pathname);
 /** adresa našeho /api; Deštné je výchozí a parametr nepotřebuje */
 export const api = (path: string) => `/api/${path}${R.slug === 'destne' ? '' : `${path.includes('?') ? '&' : '?'}misto=${R.slug}`}`;
 export type Topic = 'data' | 'time' | 'select' | 'panel' | 'play' | 'layer' | 'nordic';
-export type Layer = 'sjezdovky' | 'bezky';
-export type PanelId = 'jizda' | 'bezky' | 'kamery';
+export type { Layer };
+export type PanelId = 'jizda' | 'bezky' | 'skialp' | 'kamery';
+/** co tohle středisko umí ukázat */
+export const LAYERS: Layer[] = ['sjezdovky', ...(R.nordic ? ['bezky' as const] : []), ...(R.tours ? ['skialp' as const] : [])];
+/** úprava stop se dá sledovat živě; jinde jsou jen trasy na mapě */
+const liveTrails = !!R.nordic && !R.nordic.report;
 export const S = {
-  status: null as Status | null, forecast: null as Forecast | null, cameras: [] as CameraInfo[], net: null as Network | null, nordic: null as Nordic | null,
+  status: null as Status | null, forecast: null as Forecast | null, cameras: [] as CameraInfo[], net: null as Network | null, nordic: null as Nordic | null, tours: null as TourLine[] | null,
   errors: { stav: null as string | null, predpoved: null as string | null, bezky: null as string | null },
   t: Date.now(), live: true, playing: false, selected: null as string | null, panel: null as PanelId | null, layer: 'sjezdovky' as Layer,
 };
@@ -69,13 +74,13 @@ export function setPanel(p: PanelId | null) {
   if (S.panel === p) return;
   S.panel = p; emit('panel');
   // obsah panelu a mapa mluví o tomtéž
-  if (p === 'bezky') setLayer('bezky', false); else if (p === 'jizda') setLayer('sjezdovky', false);
+  if (p === 'bezky' || p === 'skialp') setLayer(p, false); else if (p === 'jizda') setLayer('sjezdovky', false);
 }
 export function setLayer(l: Layer, openPanel = true) {
-  if (S.layer === l || (l === 'bezky' && !R.nordic)) return;
+  if (S.layer === l || !LAYERS.includes(l)) return;
   S.layer = l; S.selected = null; emit('layer', 'select');
-  if (l === 'bezky') void refresh();
-  if (openPanel) setPanel(l === 'bezky' ? 'bezky' : S.panel === 'bezky' ? 'jizda' : S.panel);
+  if (l === 'bezky' && liveTrails) void refresh(); else void loadTrails();
+  if (openPanel) setPanel(l !== 'sjezdovky' ? l : S.panel === 'bezky' || S.panel === 'skialp' ? 'jizda' : S.panel);
 }
 
 async function get<T>(url: string): Promise<T> {
@@ -98,15 +103,27 @@ export async function refresh(force = false) {
   }
   await Promise.all([
     poll<Status>('stav', 5 * MIN, force, s => (S.status = s), 'data'), poll<Forecast>('predpoved', 15 * MIN, force, f => (S.forecast = f), 'data'),
-    R.nordic && (S.layer === 'bezky' || !S.nordic) ? poll<Nordic>('bezky', 2 * MIN, force, x => (S.nordic = x), 'nordic') : null,
+    liveTrails && (S.layer === 'bezky' || !S.nordic) ? poll<Nordic>('bezky', 2 * MIN, force, x => (S.nordic = x), 'nordic') : null,
     S.cameras.length ? null : get<CameraInfo[]>(api('kamery')).then(c => { S.cameras = c; version++; emit('data'); }, () => {}),
   ]);
 }
 async function pollGroomers() {
-  if (STUB || document.hidden || S.layer !== 'bezky' || !S.nordic) return;
+  if (STUB || document.hidden || S.layer !== 'bezky' || !S.nordic || !liveTrails) return;
   const g = await get<Groomer[] | { error: string }>(api('rolby')).catch(() => null);
   if (Array.isArray(g) && S.nordic) { S.nordic = { ...S.nordic, groomers: g }; emit('nordic'); }
 }
+/** trasy, které se nemění: stáhnou se jednou, až je někdo chce vidět */
+export async function loadTrails() {
+  try {
+    if (S.layer === 'bezky' && !liveTrails && !S.nordic) S.nordic = staticTrails(await get<TrackFile>(`/data/${R.slug}/bezky.json`));
+    else if (S.layer === 'skialp' && !S.tours) S.tours = (await get<{ tours: TourLine[] }>(`/data/${R.slug}/skialp.json`)).tours;
+    else return;
+    S.errors.bezky = null;
+  } catch (e) { S.errors.bezky = String(e); }
+  version++; emit('nordic');
+}
+/** čáry pro scénu podle zapnuté vrstvy */
+export const trails = (): Nordic | null => (S.layer === 'skialp' ? S.tours && tourTrails(S.tours, S.selected) : S.nordic);
 export async function loadNetwork() {
   if (STUB) { S.net = (await import('./fixture.ts')).fixtureNetwork; return; }
   S.net = await get<Network>(`/data/${R.slug}/sit.json`).catch(() => null);
@@ -120,7 +137,7 @@ export function startClock() {
 /* odkaz: jen to, co se liší od „teď“ */
 export function readUrl() {
   const q = new URLSearchParams(location.search), d = q.get('den'), hh = q.get('h'), okDay = !!d && /^\d{4}-\d\d-\d\d$/.test(d);
-  if (q.get('vrstva') === 'bezky' && R.nordic) S.layer = 'bezky';
+  const l = LAYERS.find(x => x === q.get('vrstva')); if (l) S.layer = l;
   if (okDay || hh) {
     const x = hh == null ? 10 : Number(hh.replace(',', '.'));
     const t = pragueTime(okDay ? d! : dayKey(now()), Number.isFinite(x) ? Math.max(0, Math.min(23.75, x)) : 10);
@@ -130,7 +147,7 @@ export function readUrl() {
 }
 export function linkFor(camera: string | null, base = (import.meta.env.VITE_SITE_URL as string | undefined) || location.origin): string {
   const q: string[] = [];
-  if (S.layer === 'bezky') q.push('vrstva=bezky');
+  if (S.layer !== 'sjezdovky') q.push(`vrstva=${S.layer}`);
   if (!S.live) {
     const d = day(); if (d !== dayKey(now())) q.push(`den=${d}`);
     q.push(`h=${+((S.t - pragueTime(d, 0)) / HOUR).toFixed(2)}`);

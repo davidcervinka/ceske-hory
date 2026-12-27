@@ -10,7 +10,7 @@ import { initKeys, initZoom } from './ui/klavesy.ts';
 import { initLabels } from './ui/labels.ts';
 import { connectPanel, initPanel, legend } from './ui/panel.ts';
 import { openShare } from './ui/share.ts';
-import { R, S, STUB, emit, linkFor, loadNetwork, on, readUrl, refresh, select, setLayer, setPanel, startClock, view, type Layer } from './ui/store.ts';
+import { LAYERS, R, S, STUB, emit, linkFor, loadNetwork, loadTrails, on, readUrl, refresh, select, setLayer, setPanel, startClock, trails, view, type Layer } from './ui/store.ts';
 import { initPlaces } from './ui/strediska.ts';
 import { initTimeline } from './ui/timeline.ts';
 
@@ -19,19 +19,19 @@ const urlCamera = readUrl();
 let scene: SceneApi | null = null, current: ViewId | null = null;
 
 /* ---------- horní lišta ---------- */
-const VIEWS: Record<Layer, [ViewId, string][]> = { sjezdovky: R.views.map(v => [v.id, v.name]), bezky: [['hreben', R.nordic?.name ?? ''], ...R.views.slice(1).map((v): [ViewId, string] => [v.id, v.name])] };
+const NAMES: Record<Layer, string> = { sjezdovky: 'Sjezdovky', bezky: 'Běžky', skialp: 'Skialp' }, rest = () => R.views.slice(1).map((v): [ViewId, string] => [v.id, v.name]);
+const VIEWS: Record<Layer, [ViewId, string][]> = { sjezdovky: R.views.map(v => [v.id, v.name]), bezky: [['hreben', R.nordic?.name ?? ''], ...rest()], skialp: [['trasy', R.tours?.name ?? ''], ...rest()] };
 const home = () => VIEWS[S.layer][0][0];
 function go(v: ViewId, animate = !reduced.matches) { current = v; scene?.setView(v, animate); if (S.selected) select(null); drawTop(); }
-const layers = h('div', { class: 'seg layers', role: 'group', 'aria-label': 'Co ukázat' }), views = h('div', { class: 'seg views', role: 'group', 'aria-label': 'Pohled' });
+const layers = h('div', { class: `seg layers${LAYERS.length > 2 ? ' tri' : ''}`, role: 'group', 'aria-label': 'Co ukázat' }), views = h('div', { class: 'seg views', role: 'group', 'aria-label': 'Pohled' });
 const pickView = h('select', { class: 'viewsel', id: 'pohled', 'aria-label': 'Pohled', onchange: () => go(pickView.value as ViewId) });
-$('top').append(layers, views, h('button', { class: 'act', 'aria-label': 'O datech', onclick: openAbout }, icon('info'), h('span', null, 'O datech')), h('button', { class: 'act main', 'aria-label': 'Sdílet', onclick: () => void openShare(scene) }, icon('share'), h('span', null, 'Sdílet')));
-document.body.append(pickView);
-const leg = h('div', { id: 'legend', hidden: true }, h('b', null, 'Rolba projela')); document.body.append(leg);
+$('top').append(layers, views, pickView, h('button', { class: 'act', 'aria-label': 'O datech', onclick: openAbout }, icon('info'), h('span', null, 'O datech')), h('button', { class: 'act main', 'aria-label': 'Sdílet', onclick: () => void openShare(scene) }, icon('share'), h('span', null, 'Sdílet')));
+const leg = h('div', { id: 'legend', hidden: true }, h('b', null, R.nordic?.report ? 'Běžecké trasy' : 'Rolba projela')); document.body.append(leg);
 on(['nordic', 'layer'], () => { leg.lastElementChild!.tagName === 'UL' && leg.lastElementChild!.remove(); leg.append(legend(new Set(S.nordic?.sections.map(x => trailAge(x, Date.now()))))); });
 function drawTop() {
-  layers.hidden = !R.nordic; fill(layers, ([['sjezdovky', 'Sjezdovky'], ['bezky', 'Běžky']] as const).map(([l, t]) => h('button', { 'aria-pressed': String(S.layer === l), onclick: () => setLayer(l, !narrow.matches) }, t)));
+  layers.hidden = LAYERS.length < 2; fill(layers, LAYERS.map(l => h('button', { 'aria-pressed': String(S.layer === l), onclick: () => setLayer(l, !narrow.matches) }, NAMES[l])));
   fill(views, VIEWS[S.layer].map(([v, t]) => h('button', { 'aria-pressed': String(current === v), onclick: () => go(v) }, t)));
-  fill(pickView, current ? null : h('option', { value: '', selected: true }, 'Vlastní pohled'), VIEWS[S.layer].map(([v, t]) => h('option', { value: v, selected: current === v }, t)));
+  fill(pickView, current ? null : h('option', { value: '', selected: true }, LAYERS.length > 2 ? 'Vlastní' : 'Vlastní pohled'), VIEWS[S.layer].map(([v, t]) => h('option', { value: v, selected: current === v }, t)));
   leg.hidden = S.layer !== 'bezky'; root.dataset.layer = S.layer;
 }
 on(['layer'], () => { scene?.setLayer(S.layer); go(home()); });
@@ -39,8 +39,8 @@ on(['layer'], () => { scene?.setLayer(S.layer); go(home()); });
 /* ---------- moduly ---------- */
 initPlaces(); initHero(); initTimeline(); initPanel(); drawTop();
 startClock(); startCameras();
-if (S.layer === 'bezky' && !narrow.matches) setPanel('bezky');
-void refresh(true);
+if (S.layer !== 'sjezdovky' && !narrow.matches) setPanel(S.layer);
+void refresh(true); void loadTrails();
 
 /* ---------- scéna ---------- */
 function padding() {
@@ -50,7 +50,7 @@ function padding() {
   const top = m ? Math.min($('hero').getBoundingClientRect().bottom, innerHeight * 0.42) : 70;
   scene?.setPadding({ top, right: m ? 0 : panel.hidden ? Math.round($('rail').offsetWidth * 0.5) : panel.offsetWidth, bottom: m && !panel.hidden ? panel.offsetHeight + 52 : band, left });
 }
-const noGl = (why: unknown) => { console.info('3D se nespustilo:', why); root.classList.add('nogl'); $('scene').hidden = true; if (!narrow.matches && !S.panel) setPanel(S.layer === 'bezky' ? 'bezky' : 'jizda'); };
+const noGl = (why: unknown) => { console.info('3D se nespustilo:', why); root.classList.add('nogl'); $('scene').hidden = true; if (!narrow.matches && !S.panel) setPanel(S.layer === 'sjezdovky' ? 'jizda' : S.layer); };
 async function start() {
   const canvas = $<HTMLCanvasElement>('scene');
   if (STUB) scene = (await import('./ui/stub-scene.ts')).createStubScene(canvas);
@@ -58,7 +58,7 @@ async function start() {
     const probe = document.createElement('canvas').getContext('webgl2'); if (!probe) return noGl('WebGL2 není k dispozici');
     probe.getExtension('WEBGL_lose_context')?.loseContext();
     const mod = Object.values(import.meta.glob<{ createScene(c: HTMLCanvasElement, o: SceneOptions): SceneApi }>('./scene/index.ts'))[0]; if (!mod) return noGl('scéna chybí');
-    scene = (await mod()).createScene(canvas, { base: `/data/${R.slug}/`, views: { ...Object.fromEntries(R.views.map(v => [v.id, v.shot])), ...(R.nordic && { hreben: R.nordic.view }) } });
+    scene = (await mod()).createScene(canvas, { base: `/data/${R.slug}/`, views: { ...Object.fromEntries(R.views.map(v => [v.id, v.shot])), ...(R.nordic && { hreben: R.nordic.view }), ...(R.tours && { trasy: R.tours.view }) } });
   }
   const s = scene, bar = $('load').firstElementChild as HTMLElement;
   s.onProgress(p => { bar.style.width = `${Math.round(p * 100)}%`; $('load').setAttribute('aria-valuenow', String(Math.round(p * 100))); });
@@ -67,8 +67,11 @@ async function start() {
   tone(s.tone());
   const push = () => s.setState(view().scene);
   let raf = 0; const soon = () => { raf ||= requestAnimationFrame(() => { raf = 0; push(); }); };
-  on(['data', 'time'], soon); on(['nordic'], () => s.setNordic(S.nordic));
-  push(); s.setNordic(S.nordic); s.setLayer(S.layer); padding();
+  on(['data', 'time'], soon); 
+  // na sjezdovkách zůstane, co bylo: trasy tam jen dohasínají
+  const paths = () => { if (S.layer !== 'sjezdovky' || !R.tours) s.setNordic(trails()); };
+  on(['nordic', 'layer'], paths); on(['select'], () => { if (S.layer === 'skialp') paths(); });
+  push(); s.setNordic(trails()); s.setLayer(S.layer); padding();
   if (urlCamera) { s.setCamera(urlCamera); current = null; } else { current = home(); s.setView(current, false); }
   drawTop();
   connectPanel({ hover: id => s.highlight(id ?? S.selected), focus: id => { current = null; s.focus(id); drawTop(); } });

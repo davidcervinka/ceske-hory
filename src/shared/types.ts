@@ -1,7 +1,9 @@
 /** Sdílený kontrakt mezi serverem, scénou a UI. Mění ho jen integrátor. Větry v km/h, výšky v m n. m., čas v ms (epoch), pokud není uvedeno jinak. */
 
 /** areal = web střediska, serlich = menší soused Deštného */
-export type SourceId = 'areal' | 'serlich' | 'chmu' | 'openmeteo';
+export type SourceId = 'areal' | 'serlich' | 'chmu' | 'openmeteo' | 'horska';
+/** co zrovna ukazuje mapa */
+export type Layer = 'sjezdovky' | 'bezky' | 'skialp';
 export interface SourceInfo {
   id: SourceId; name: string; url: string;
   ok: boolean;
@@ -67,7 +69,18 @@ export interface Status {
   stations: StationReading[];
   /** co je teď vidět na kamerách; chybí v noci a když kamery mlčí */
   fog?: CameraFog | null;
+  /** lavinová předpověď, jen v horách, kde ji Horská služba vydává; null = teď ji nemáme nebo je stará */
+  avalanche?: Avalanche | null;
   sources: SourceInfo[];
+}
+export interface Avalanche {
+  level: 1 | 2 | 3 | 4 | 5; name: string;
+  /** během dne nebo podle výšky se stupeň liší; level je ten vyšší */
+  varies: boolean;
+  issuedAt: number;
+  /** „Mokrý sníh nad 1200 m n. m.“, „Navátý sníh“ */
+  problems: string[];
+  url: string;
 }
 /** seřazeno podle výšky kamery (m n. m.) */
 export interface CameraFog { at: number; seen: { id: string; elevation: number; foggy: boolean }[] }
@@ -159,7 +172,7 @@ export interface SceneApi {
   /** běžecké stopy a rolby; null = vrstva bez dat */
   setNordic(data: Nordic | null): void;
   /** zapnutá vrstva Běžky zvýrazní stopy a rolby a ztlumí sjezdovky */
-  setLayer(layer: 'sjezdovky' | 'bezky'): void;
+  setLayer(layer: Layer): void;
   /** vyrenderuje čistou scénu bez UI */
   capture(width: number, height: number): Promise<HTMLCanvasElement>;
   dispose(): void;
@@ -167,13 +180,22 @@ export interface SceneApi {
 
 /* ---------- běžky (etapa 2) ---------- */
 export interface NordicSection {
-  id: number; area: string; closed: boolean;
+  /** u stop číslo úseku, u skialpové trasy její id („skialp:2“) */
+  id: number | string; area: string; closed: boolean;
   /** medián posledních průjezdů rolby po úseku */
   groomedAt: number | null;
   lengthKm: number;
   /** jen část uvnitř desky: [x, z, poslední průjezd v minutách od epochy nebo 0] */
   line: [number, number, number][];
+  /** trasa bez živých dat: jen druh, podle něj se kreslí */
+  kind?: TrailKind;
 }
+/** upravovaná a neupravovaná běžecká trasa, skialpová trasa (vybraná / ostatní, když je jedna vybraná) */
+export type TrailKind = 'trasa' | 'volna' | 'skialp' | 'skialp-bok';
+/** public/data/<slug>/bezky.json */
+export interface TrackFile { tracks: { name: string | null; difficulty: string | null; grooming: string | null; line: XZ[] }[] }
+/** public/data/<slug>/skialp.json; délka a převýšení celé trasy, čáry jen uvnitř desky */
+export interface TourLine { id: string; code: string; lengthKm: number; upM: number; topM: number; whole: boolean; lines: XZ[][]; label: XZ }
 export interface Groomer { id: string; name: string; kind: 'rolba' | 'skutr' | 'ctyrkolka'; at: XZ | null; heading: number; seenAt: number; active: boolean }
 export interface NordicNews { id: string; text: string; at: number; source: 'bezkyorlickehory.cz' | 'Facebook'; url: string }
 export interface Nordic {

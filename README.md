@@ -109,6 +109,8 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Ski centrum Říčky](https://skiricky.cz) | otevřené sjezdovky a vleky, sníh na tratích, teploty u lanovky |
 | [Skiareál Špindlerův Mlýn](https://www.skiareal.cz) | otevřené sjezdovky a lanovky, sníh na tratích |
 | [ČHMÚ](https://opendata.chmi.cz) | naměřená teplota, sníh a vítr |
+| [Horská služba](https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose) | stupeň lavinového nebezpečí v Krkonoších (CC BY-SA 4.0) |
+| [Správa KRNAP](https://www.krnap.cz/navstevnici/zimni-aktivity/skialpy/trasy-pro-skialpinisty/popis-tras/) a [krkonose.eu](https://www.krkonose.eu) | skialpové trasy ve Špindlu |
 | [Open-Meteo](https://open-meteo.com) | předpověď (CC BY 4.0) |
 | [Běžky v Orlických horách](https://bezkyorlickehory.cz) | průjezdy a poloha roleb, zprávy |
 | [Běžky Deštné](https://www.facebook.com/bezky.destne) | příspěvky na Facebooku |
@@ -119,4 +121,4 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 
 Kód je pod licencí [MIT](LICENSE): můžete ho používat a upravovat, jen zachovejte uvedení autora.
 
-Na podklady se MIT nevztahuje. Data v `public/data/` vycházejí z OpenStreetMap (ODbL) a ČÚZK (CC BY 4.0). Písma Anybody a Instrument Sans mají licenci SIL OFL, její texty jsou v `lib/fonts/`. Snímky z webkamer, zprávy a příspěvky patří jejich autorům; stránka je jen zobrazuje s odkazem na zdroj a v repozitáři nejsou.
+Na podklady se MIT nevztahuje. Data v `public/data/` vycházejí z OpenStreetMap (ODbL) a ČÚZK (CC BY 4.0). Skialpové trasy ve Špindlu vycházejí z popisu a záznamů GPS Správy KRNAP a krkonose.eu, lavinová předpověď je od Horské služby (CC BY-SA 4.0). Písma Anybody a Instrument Sans mají licenci SIL OFL, její texty jsou v `lib/fonts/`. Snímky z webkamer, zprávy a příspěvky patří jejich autorům; stránka je jen zobrazuje s odkazem na zdroj a v repozitáři nejsou.

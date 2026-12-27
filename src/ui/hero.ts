@@ -1,5 +1,6 @@
 import { ago, capital, clock, cm, dayKey, dayMonth, degrees1, nb, onDay, time, weekday, weekdayShort } from '../logic/format.ts';
-import { nordicLead } from '../logic/nordic.ts';
+import { nordicLead, softNote } from '../logic/nordic.ts';
+import { tourLead, trailsTitle } from '../logic/trasy.ts';
 import { fogNow, type LevelView } from '../logic/state.ts';
 import { $, fill, h, rate } from './dom.ts';
 import { openAbout } from './about.ts';
@@ -14,16 +15,20 @@ function level(cls: string, name: string, v: LevelView) {
 export function problems(): string[] {
   const out: string[] = [], s = S.status;
   if (S.errors.stav && !s) out.push('Provoz areálu a měření se teď nedaří načíst.');
-  for (const x of s?.sources ?? []) if (!x.ok) out.push({ areal: 'Web areálu neodpovídá, provoz ukazuju podle posledních známých údajů.', serlich: 'Web Šerlišského mlýna teď neodpovídá.', chmu: 'Stanice ČHMÚ teď neposílají data.', openmeteo: 'Předpověď teď není dostupná.' }[x.id]);
+  for (const x of s?.sources ?? []) if (!x.ok && (x.id !== 'horska' || S.layer === 'skialp')) out.push({ areal: 'Web areálu neodpovídá, provoz ukazuju podle posledních známých údajů.', serlich: 'Web Šerlišského mlýna teď neodpovídá.', chmu: 'Stanice ČHMÚ teď neposílají data.', openmeteo: 'Předpověď teď není dostupná.', horska: 'Lavinovou předpověď Horské služby se teď nedaří načíst.' }[x.id]);
   if ((S.errors.predpoved && !S.forecast) || S.forecast?.source.ok === false) out.push(S.forecast ? 'Předpověď je starší, novou se nedaří stáhnout.' : 'Předpověď počasí se teď nedaří načíst.');
-  if (S.layer === 'bezky' && ((S.errors.bezky && !S.nordic) || S.nordic?.sources.find(x => x.id === 'bezky')?.ok === false)) out.unshift('Údaje o stopách teď vázne, web běžek neodpovídá.');
+  if (S.errors.bezky && ((S.layer === 'skialp' && !S.tours) || (S.layer === 'bezky' && R.nordic?.report && !S.nordic))) out.unshift('Trasy se teď nedaří načíst.');
+  else if (S.layer === 'bezky' && ((S.errors.bezky && !S.nordic) || S.nordic?.sources.find(x => x.id === 'bezky')?.ok === false)) out.unshift('Údaje o stopách teď vázne, web běžek neodpovídá.');
   return out;
 }
 /** „na Velké Deštné“, nebo „na stanici Labská bouda“ */
 export const atStation = (st: { name: string }) => (st.name === R.summit.name ? R.summit.at : `na stanici ${st.name}`);
 /** titulek a řádky pro právě zapnutou vrstvu, používá je i sdílený obrázek */
 export function headline(): { title: string; best: string | null; reasons: string[] } {
-  if (S.layer === 'bezky') { const st = S.status?.stations.find(s => s.id === 'vrchol') ?? null; return { ...nordicLead(S.nordic, st, now(), fogNow(now(), S.status, S.forecast), st ? capital(atStation(st)) : ''), best: null }; }
+  if (S.layer === 'skialp') return { ...tourLead(S.status?.avalanche, now(), day(), fogNow(now(), S.status, S.forecast)), best: null };
+  if (S.layer === 'bezky') { const st = S.status?.stations.find(s => s.id === 'vrchol') ?? null, fog = fogNow(now(), S.status, S.forecast), where = st ? capital(atStation(st)) : '', report = R.nordic?.report;
+    if (report) return { title: S.nordic ? trailsTitle(S.nordic) : 'Běžecké trasy se teď nedaří načíst', reasons: [fog, `Kdy tudy naposledy jela rolba, ukazují ${report.name}.`, softNote(st, now(), where)].filter(x => x != null), best: null };
+    return { ...nordicLead(S.nordic, st, now(), fog, where), best: null }; }
   const d = day(), v = verdict(d);
   const title = d === dayKey(now()) || v.title.toLowerCase().includes(onDay(d, now()).toLowerCase()) ? v.title : `${capital(weekday(d))} ${dayMonth(d)}: ${v.title}`;
   return { title, reasons: v.reasons, best: v.window && `Nejlíp to vychází mezi ${clock(v.window.from)} a ${clock(v.window.to)}.` };
@@ -39,7 +44,8 @@ export function initHero() {
     if (!S.status && !S.forecast) { if (S.errors.stav && S.errors.predpoved) { $('title').textContent = 'Data teď nedorazila'; fill($('reasons'), h('li', null, 'Zkouším to znovu. Provoz mezitím najdete na ', h('a', { href: R.web.url, target: '_blank', rel: 'noopener' }, R.web.host), '.')); $('hero').classList.add('nodata'); } return; }
     $('hero').classList.remove('nodata');
     const w = view(), ski = S.layer === 'sjezdovky';
-    if (!ski && !S.nordic && !S.errors.bezky) { $('title').textContent = 'Zjišťuju, kudy jela rolba…'; fill($('reasons')); }
+    const wait = S.layer === 'bezky' && !S.nordic && !S.errors.bezky ? (R.nordic?.report ? 'Načítám běžecké trasy…' : 'Zjišťuju, kudy jela rolba…') : S.layer === 'skialp' && !S.status && !S.errors.stav ? 'Zjišťuju lavinový stupeň…' : '';
+    if (wait) { key = ''; $('title').textContent = wait; fill($('reasons')); }
     else {
       const x = headline(), k = JSON.stringify(x);
       if (k !== key) { key = k; $('title').textContent = nb(x.title); fill($('reasons'), x.best && h('li', { class: 'best' }, nb(x.best)), x.reasons.map(r => h('li', null, nb(r)))); }

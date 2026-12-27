@@ -10,7 +10,7 @@ export function createStubScene(canvas: HTMLCanvasElement): SceneApi {
     for (let k = 0; k < 3; k++) { g.fillStyle = (n ? ['#23345c', '#2d4170', '#3a5084'] : ['#b9cbe0', '#d3e0ee', '#f3f7fb'])[k]; g.beginPath(); g.moveTo(0, hh); for (let x = 0; x <= w; x += 8) g.lineTo(x, hh * (0.36 + k * 0.12) + Math.sin(x / 210 + k * 2 + cam) * hh * 0.07 + Math.sin(x / 71 + k) * hh * 0.012); g.lineTo(w, hh); g.fill(); }
   };
   const loop = () => { raf = requestAnimationFrame(loop); const r = devicePixelRatio, w = innerWidth, hh = innerHeight; if (canvas.width !== Math.round(w * r) || canvas.height !== Math.round(hh * r)) { canvas.width = Math.round(w * r); canvas.height = Math.round(hh * r); } canvas.getContext('2d')!.setTransform(r, 0, 0, r, 0, 0); paint(canvas, w, hh); frames.forEach(f => f()); };
-  const VIEWS: Record<ViewId, number> = { areal: 0, celek: 1, vrchol: 2, udoli: 3, hreben: 4 };
+  const VIEWS: Record<ViewId, number> = { areal: 0, celek: 1, vrchol: 2, udoli: 3, hreben: 4, trasy: 4 };
   return {
     ready: new Promise(r => setTimeout(r, 500)).then(() => loop()), onProgress: cb => { cb(0.4); setTimeout(() => cb(1), 400); },
     setState(x) { s = x; const t = hourOf(x.time), v = t < 8.5 || t > 15.5 ? 'dark' : 'light'; if (v !== tone) { tone = v; toneCb(v); } },

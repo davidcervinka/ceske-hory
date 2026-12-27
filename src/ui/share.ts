@@ -29,17 +29,17 @@ export async function poster(scene: SceneApi | null, link: string): Promise<Blob
   const veil = g.createLinearGradient(0, 0, 0, 560), rgb = dark ? '14,24,50' : '196,219,240'; veil.addColorStop(0, `rgba(${rgb},.88)`); veil.addColorStop(0.62, `rgba(${rgb},.6)`); veil.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = veil; g.fillRect(0, 0, W, 560);
   const L = 64; g.textBaseline = 'alphabetic'; (g as unknown as { fontStretch: string }).fontStretch = 'expanded';
   g.fillStyle = on; g.font = D(800, 44); g.fillText(R.name, L, 96); const nw = g.measureText(`${R.name} `).width;
-  g.font = T(500, 30); g.fillText(S.layer === 'bezky' ? `běžky ${R.region}` : R.region, L + nw + 6, 96);
+  g.font = T(500, 30); g.fillText(`${{ sjezdovky: '', bezky: 'běžky ', skialp: 'skialp ' }[S.layer]}${R.region}`, L + nw + 6, 96);
   const x = headline(), d = day(), v = view();
   g.font = D(820, 78); let lines = balance(g, x.title, W - 2 * L); if (lines.length > 3) { g.font = D(820, 62); lines = balance(g, x.title, W - 2 * L); }
   const lh = lines.length > 2 ? 72 : 82; lines.forEach((l, i) => g.fillText(l, L, 196 + i * lh));
   g.font = T(500, 32); g.fillText(`${capital(weekday(d))} ${dayMonth(d)} ${atHour(time(S.t))}${S.live ? '' : d === dayKey(now()) && S.t < now() ? '' : ', předpověď'}`, L, 196 + lines.length * lh + 2);
   // závěj s čísly
   const y = H - 300; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, H); g.lineTo(0, y + 14); g.bezierCurveTo(160, y - 22, 330, y - 20, 520, y + 4); g.bezierCurveTo(720, y + 30, 900, y + 8, W, y - 14); g.lineTo(W, H); g.fill();
-  g.fillStyle = INK; const up = S.layer === 'bezky' ? v.levels.vrchol : v.levels.nahore, lo = v.levels.dole;
+  g.fillStyle = INK; const ski = S.layer === 'sjezdovky', up = ski ? v.levels.nahore : v.levels.vrchol, lo = v.levels.dole;
   const col = (px: number, name: string, l: typeof up) => { g.fillStyle = INK; g.font = D(820, 86); g.fillText(degrees1(l.temp), px, y + 122); g.font = T(650, 28); g.fillText(name, px, y + 166); g.font = T(500, 26); g.fillStyle = '#52617a'; g.fillText([l.snowCm != null && `${cm(l.snowCm)} sněhu`, l.source === 'mereno' ? `měřeno ${time(l.at!)}` : 'předpověď'].filter(Boolean).join(', '), px, y + 202); };
-  col(L, S.layer === 'bezky' ? up.place || R.summit.name : `Nahoře${up.elevation ? ` (${Math.round(up.elevation)} m)` : ''}`, up); col(L + 480, `Dole${lo.elevation ? ` (${Math.round(lo.elevation)} m)` : ''}`, lo);
-  g.fillStyle = INK; g.font = T(650, 28); g.fillText(S.layer === 'bezky' ? (S.nordic ? `Za 3 dny upraveno ${Math.round(S.nordic.summary.km72h)} km stop` : '') : capital(countsText()), L, H - 38);
+  col(L, ski ? `Nahoře${up.elevation ? ` (${Math.round(up.elevation)} m)` : ''}` : up.place || R.summit.name, up); col(L + 480, `Dole${lo.elevation ? ` (${Math.round(lo.elevation)} m)` : ''}`, lo);
+  g.fillStyle = INK; g.font = T(650, 28); g.fillText(ski ? capital(countsText()) : S.layer === 'skialp' ? 'Trasy nejsou zabezpečené' : R.nordic?.report ? 'Trasy na 3D mapě' : S.nordic ? `Za 3 dny upraveno ${Math.round(S.nordic.summary.km72h)} km stop` : '', L, H - 38);
   g.textAlign = 'right'; g.fillStyle = '#52617a'; g.font = T(500, 26); g.fillText(new URL(link).host, W - L, H - 38);
   return new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('toBlob'))), 'image/jpeg', 0.9));
 }

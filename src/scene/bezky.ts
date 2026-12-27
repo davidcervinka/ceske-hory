@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Groomer, Nordic, XZ } from '../shared/types.ts';
+import type { Groomer, Nordic, TrailKind, XZ } from '../shared/types.ts';
 import { Kit, damp, material, propMaterial, type Uniforms } from './common.ts';
 import { EXAG, type Ground } from './data.ts';
 
@@ -8,7 +8,10 @@ const COLORS = { day: '#F26B0F', three: '#F5A04E', old: '#B7A189', none: '#8C96A
 const H = 60;
 const OLDEST = 60 * 24 * H; // starší průjezd než 60 dní bereme jako z minulé zimy, tedy neznámý
 
-export function trackStyle(min: number, nowMin: number, closed: boolean): { color: string; dash: boolean } {
+/** trasy bez živých dat; fialovou nemá na mapě nic jiného */
+const KIND: Record<TrailKind, { color: string; dash: boolean }> = { trasa: { color: COLORS.three, dash: false }, volna: { color: COLORS.none, dash: true }, skialp: { color: '#7B3FE4', dash: false }, 'skialp-bok': { color: '#B8A6E3', dash: false } };
+export function trackStyle(min: number, nowMin: number, closed: boolean, kind?: TrailKind): { color: string; dash: boolean } {
+  if (kind) return KIND[kind];
   if (closed) return { color: COLORS.closed, dash: true };
   const age = nowMin - min;
   if (!min || age > OLDEST) return { color: COLORS.none, dash: true };
@@ -64,7 +67,7 @@ function ribbon(data: Nordic, ground: Ground, nowMin: number): THREE.BufferGeome
       const p = pts[Math.max(i - 1, 0)]!, q = pts[Math.min(i + 1, pts.length - 1)]!;
       const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
       if (i) along += Math.hypot(x - pts[i - 1]![0], z - pts[i - 1]![1]);
-      const st = trackStyle(t, nowMin, sec.closed), c = linear(st.color), y = ground.at(x, z);
+      const st = trackStyle(t, nowMin, sec.closed, sec.kind), c = linear(st.color), y = ground.at(x, z);
       for (const side of [-1, 1]) {
         pos.push(x, y, z); dir.push((q[0] - p[0]) / l, (q[1] - p[1]) / l); s.push(side, along, st.dash ? 1 : 0); col.push(c.r, c.g, c.b);
       }
@@ -174,7 +177,7 @@ export function createNordicLayer(U: Uniforms, ground: Ground) {
     setData(d: Nordic | null) {
       const nowMin = Math.floor(Date.now() / 60000);
       // geometrii stop přestavíme jen při změně dat nebo jednou za 10 minut (stárnutí barev)
-      const key = d ? `${d.summary.lastGroomedAt}|${d.sections.length}|${d.sections.filter(x => x.closed).length}|${Math.floor(nowMin / 10)}` : '';
+      const key = d ? `${d.summary.lastGroomedAt}|${d.sections.length}|${d.sections.filter(x => x.closed).length}|${d.sections.map(x => x.kind ?? '').join()}|${Math.floor(nowMin / 10)}` : '';
       if (key !== stamp) {
         stamp = key; const old = solid.geometry;
         solid.geometry = ghost.geometry = d ? ribbon(d, ground, nowMin) : new THREE.BufferGeometry();
