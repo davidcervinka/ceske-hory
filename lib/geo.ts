@@ -1,7 +1,6 @@
 /** WGS84 → místní metry desky (x = východ, z = jih). Přepis scripts/geo.py. */
 const A = 6378137, F = 1 / 298.257223563, K0 = 0.9996, LON0 = (15 * Math.PI) / 180;
 const E2 = F * (2 - F), EP2 = E2 / (1 - E2);
-export const SLAB = 5120;
 
 export function utm(lat: number, lon: number): [number, number] {
   const p = (lat * Math.PI) / 180, l = (lon * Math.PI) / 180 - LON0;
@@ -15,10 +14,12 @@ export function utm(lat: number, lon: number): [number, number] {
     + ((61 - 58 * t + t * t + 600 * c - 330 * EP2) * a ** 6) / 720));
   return [x, y];
 }
-const [CX, CY] = utm(50.308, 16.3715);
-export function toLocal(lat: number, lon: number): [number, number] {
-  const [x, y] = utm(lat, lon);
-  return [x - CX, CY - y];
+/** převod do místních metrů jedné desky a test, jestli bod leží na ní */
+export interface Deska { toLocal(lat: number, lon: number): [number, number]; inSlab(p: readonly [number, number] | number[], margin?: number): boolean }
+export function deska(s: { center: { lat: number; lon: number }; size: number }): Deska {
+  const [cx, cy] = utm(s.center.lat, s.center.lon), half = s.size / 2;
+  return {
+    toLocal: (lat, lon) => { const [x, y] = utm(lat, lon); return [x - cx, cy - y]; },
+    inSlab: ([x, z], margin = 0) => Math.abs(x!) <= half + margin && Math.abs(z!) <= half + margin,
+  };
 }
-export const inSlab = ([x, z]: readonly [number, number] | number[], margin = 0) =>
-  Math.abs(x!) <= SLAB / 2 + margin && Math.abs(z!) <= SLAB / 2 + margin;

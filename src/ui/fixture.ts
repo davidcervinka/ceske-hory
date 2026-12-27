@@ -25,7 +25,7 @@ export function fixtureStatus(now: number): Status {
     serlich: { open: true, hours: { from: '08:30', to: '16:00' }, liftsText: 'Oba vleky v provozu', groomingText: 'rolba jezdí denně večer' },
     stations: [st('vrchol', 'Velká Deštná', 1105, 0.7, 44, null), st('stred', 'Luisino údolí', 875, 2, 27, null), st('dole', 'Deštné', 656, 3.4, 12, 5)],
     sources: [
-      { id: 'destne', name: 'Skicentrum Deštné', url: 'https://destne.cz', ok: true, fetchedAt: now - 90_000, dataAt: now - 90_000 },
+      { id: 'areal', name: 'Skicentrum Deštné', url: 'https://destne.cz', ok: true, fetchedAt: now - 90_000, dataAt: now - 90_000 },
       { id: 'serlich', name: 'Skiareál Šerlišský mlýn', url: 'https://skidestne.cz', ok: true, fetchedAt: now - 90_000, dataAt: now - 90_000 },
       { id: 'chmu', name: 'ČHMÚ, automatické stanice', url: 'https://opendata.chmi.cz', ok: true, fetchedAt: now - 90_000, dataAt: at }],
   };
@@ -45,7 +45,7 @@ export function fixtureForecast(now: number): Forecast {
     source: { id: 'openmeteo', name: 'Open-Meteo', url: 'https://open-meteo.com', ok: true, fetchedAt: now - 300_000, dataAt: now - 3600_000 } };
 }
 export const fixtureCameras: CameraInfo[] = [['0', 'Kikirikiii, dolní stanice'], ['1', 'Kikirikiii, horní stanice'], ['4', 'Marta, dolní stanice'], ['6', 'Marta, sjezdovka'], ['7', 'Marta, snowpark'], ['serlich', 'Šerlišský mlýn']]
-  .map(([id, name]) => ({ id, name, place: id === 'serlich' ? 'Šerlišský mlýn' : 'Skicentrum Deštné', youtube: id === 'serlich' ? null : 'EDfdhwKh4mU', pageUrl: 'https://destne.cz/webcams' }));
+  .map(([id, name]) => ({ id, name, place: id === 'serlich' ? 'Šerlišský mlýn' : 'Skicentrum Deštné', youtube: id === 'serlich' ? null : 'EDfdhwKh4mU', pageUrl: 'https://destne.cz/webcams', image: true }));
 export const fixtureNetwork: Network = {
   pistes: P.map(([i, code, name, difficulty], k) => ({ id: `sjezdovka:${i}`, code, name, difficulty, lines: [], label: [-500 + (k % 5) * 220, 900 + Math.floor(k / 5) * 300] })),
   lifts: L.map(([i, code, name], k) => ({ id: `vlek:${i}`, code, name, kind: 'sedacka4', line: [[-600 + k * 240, 800], [-560 + k * 240, 1500]], pylons: [] })),

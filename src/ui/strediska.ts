@@ -1,0 +1,15 @@
+/** Název střediska v rohu je zároveň přepínač na ostatní. Obyčejné odkazy, každé středisko má svou stránku. */
+import { STREDISKA } from '../strediska/index.ts';
+import { $, h, icon } from './dom.ts';
+import { R } from './store.ts';
+
+export function initPlaces() {
+  const el = $<HTMLDetailsElement>('places'), all = Object.values(STREDISKA); if (all.length < 2) return;
+  el.querySelector('summary')!.append(icon('fold'));
+  const links = all.map(r => h('a', { href: r.path, 'aria-current': r === R ? 'page' : null }, h('b', null, r.name), h('span', null, r.region)));
+  el.append(h('nav', { 'aria-label': 'Střediska' }, links));
+  // zvolený den a hodina platí i na vedlejší hoře
+  el.addEventListener('toggle', () => { if (el.open) all.forEach((r, i) => { const q = new URLSearchParams(location.search); q.delete('kamera'); if (!r.nordic) q.delete('vrstva'); links[i].setAttribute('href', `${r.path}${q.size ? `?${q}` : ''}`); }); });
+  document.addEventListener('pointerdown', e => { if (el.open && !el.contains(e.target as Node)) el.open = false; });
+  el.addEventListener('keydown', e => { if (e.key === 'Escape' && el.open) { e.stopPropagation(); el.open = false; el.querySelector('summary')!.focus(); } });
+}

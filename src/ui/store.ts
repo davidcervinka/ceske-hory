@@ -4,8 +4,13 @@ import { HOUR, addDays, dayKey, pragueTime } from '../logic/format.ts';
 import { stateAt, type View } from '../logic/state.ts';
 import { bestDays, type Best } from '../logic/nejlepsi.ts';
 import { dayVerdict, type Verdict } from '../logic/verdict.ts';
+import { byPath } from '../strediska/index.ts';
 
 export const STUB = new URLSearchParams(location.search).has('stub');
+/** středisko téhle stránky, určuje ho adresa */
+export const R = byPath(location.pathname);
+/** adresa našeho /api; Deštné je výchozí a parametr nepotřebuje */
+export const api = (path: string) => `/api/${path}${R.slug === 'destne' ? '' : `${path.includes('?') ? '&' : '?'}misto=${R.slug}`}`;
 export type Topic = 'data' | 'time' | 'select' | 'panel' | 'play' | 'layer' | 'nordic';
 export type Layer = 'sjezdovky' | 'bezky';
 export type PanelId = 'jizda' | 'bezky' | 'kamery';
@@ -23,7 +28,7 @@ export const day = () => dayKey(S.t);
 let vc: { k: string; v: View } | null = null, version = 0;
 export function view(): View {
   const k = `${S.t}|${version}|${Math.floor(now() / 60000)}`;
-  if (vc?.k !== k) vc = { k, v: stateAt(S.t, now(), S.status, S.forecast) };
+  if (vc?.k !== k) vc = { k, v: stateAt(S.t, now(), S.status, S.forecast, R.usualSnow) };
   return vc.v;
 }
 const verdicts = new Map<string, Verdict>();
@@ -67,7 +72,7 @@ export function setPanel(p: PanelId | null) {
   if (p === 'bezky') setLayer('bezky', false); else if (p === 'jizda') setLayer('sjezdovky', false);
 }
 export function setLayer(l: Layer, openPanel = true) {
-  if (S.layer === l) return;
+  if (S.layer === l || (l === 'bezky' && !R.nordic)) return;
   S.layer = l; S.selected = null; emit('layer', 'select');
   if (l === 'bezky') void refresh();
   if (openPanel) setPanel(l === 'bezky' ? 'bezky' : S.panel === 'bezky' ? 'jizda' : S.panel);
@@ -84,7 +89,7 @@ const MIN = 60_000;
 function poll<T>(key: 'stav' | 'predpoved' | 'bezky', every: number, force: boolean, take: (x: T) => void, topic: Topic): Promise<void> | null {
   const n = now(); if (!force && n - last[key] < every) return null;
   last[key] = n;
-  return get<T>(`/api/${key}`).then(x => { take(x); S.errors[key] = null; }, e => { S.errors[key] = String(e); last[key] = n - every + MIN; }).then(() => { version++; emit(topic); });
+  return get<T>(api(key)).then(x => { take(x); S.errors[key] = null; }, e => { S.errors[key] = String(e); last[key] = n - every + MIN; }).then(() => { version++; emit(topic); });
 }
 export async function refresh(force = false) {
   if (STUB) {
@@ -93,18 +98,18 @@ export async function refresh(force = false) {
   }
   await Promise.all([
     poll<Status>('stav', 5 * MIN, force, s => (S.status = s), 'data'), poll<Forecast>('predpoved', 15 * MIN, force, f => (S.forecast = f), 'data'),
-    S.layer === 'bezky' || !S.nordic ? poll<Nordic>('bezky', 2 * MIN, force, x => (S.nordic = x), 'nordic') : null,
-    S.cameras.length ? null : get<CameraInfo[]>('/api/kamery').then(c => { S.cameras = c; version++; emit('data'); }, () => {}),
+    R.nordic && (S.layer === 'bezky' || !S.nordic) ? poll<Nordic>('bezky', 2 * MIN, force, x => (S.nordic = x), 'nordic') : null,
+    S.cameras.length ? null : get<CameraInfo[]>(api('kamery')).then(c => { S.cameras = c; version++; emit('data'); }, () => {}),
   ]);
 }
 async function pollGroomers() {
   if (STUB || document.hidden || S.layer !== 'bezky' || !S.nordic) return;
-  const g = await get<Groomer[] | { error: string }>('/api/rolby').catch(() => null);
+  const g = await get<Groomer[] | { error: string }>(api('rolby')).catch(() => null);
   if (Array.isArray(g) && S.nordic) { S.nordic = { ...S.nordic, groomers: g }; emit('nordic'); }
 }
 export async function loadNetwork() {
   if (STUB) { S.net = (await import('./fixture.ts')).fixtureNetwork; return; }
-  S.net = await get<Network>('/data/sit.json').catch(() => null);
+  S.net = await get<Network>(`/data/${R.slug}/sit.json`).catch(() => null);
 }
 export function startClock() {
   setInterval(() => { if (document.hidden) return; if (S.live) { S.t = now(); emit('time'); } void refresh(); }, 20_000);
@@ -115,7 +120,7 @@ export function startClock() {
 /* odkaz: jen to, co se liší od „teď“ */
 export function readUrl() {
   const q = new URLSearchParams(location.search), d = q.get('den'), hh = q.get('h'), okDay = !!d && /^\d{4}-\d\d-\d\d$/.test(d);
-  if (q.get('vrstva') === 'bezky') S.layer = 'bezky';
+  if (q.get('vrstva') === 'bezky' && R.nordic) S.layer = 'bezky';
   if (okDay || hh) {
     const x = hh == null ? 10 : Number(hh.replace(',', '.'));
     const t = pragueTime(okDay ? d! : dayKey(now()), Number.isFinite(x) ? Math.max(0, Math.min(23.75, x)) : 10);
@@ -132,5 +137,5 @@ export function linkFor(camera: string | null, base = (import.meta.env.VITE_SITE
   }
   if (camera) q.push(`kamera=${encodeURIComponent(camera)}`);
   if (STUB) q.push('stub');
-  return `${base}/${q.length ? `?${q.join('&')}` : ''}`;
+  return `${base}${R.path}${q.length ? `?${q.join('&')}` : ''}`;
 }

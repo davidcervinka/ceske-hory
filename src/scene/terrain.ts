@@ -129,11 +129,11 @@ function buildWalls(U: Uniforms, g: Ground): THREE.Mesh {
 }
 
 function contactShadow(U: Uniforms): THREE.Mesh {
-  const s = 9200, geo = new THREE.PlaneGeometry(s, s).rotateX(-Math.PI / 2);
+  const s = U.uSize.value * 1.8, geo = new THREE.PlaneGeometry(s, s).rotateX(-Math.PI / 2);
   const mat = material(U, {
-    transparent: true, depthWrite: false, uniforms: { uS: { value: s } },
+    transparent: true, depthWrite: false, uniforms: { uH: { value: U.uSize.value / 2 - 510 } },
     vertex: 'varying vec2 vQ; void main(){ vQ = position.xz; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }',
-    fragment: 'varying vec2 vQ; void main(){ vec2 q = abs(vQ) - vec2(2050.0); float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); float a = 1.0 - smoothstep(-300.0, 2200.0, d); gl_FragColor = vec4(vec3(.05, .10, .20), a * a * mix(.30, .42, uNight)); }',
+    fragment: 'uniform float uH; varying vec2 vQ; void main(){ vec2 q = abs(vQ) - vec2(uH); float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); float a = 1.0 - smoothstep(-300.0, 2200.0, d); gl_FragColor = vec4(vec3(.05, .10, .20), a * a * mix(.30, .42, uNight)); }',
   });
   const m = new THREE.Mesh(geo, mat); m.position.y = BASE_Y - 230; m.renderOrder = -10; return m;
 }

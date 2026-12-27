@@ -3,7 +3,7 @@ import { nordicLead } from '../logic/nordic.ts';
 import type { LevelView } from '../logic/state.ts';
 import { $, fill, h, rate } from './dom.ts';
 import { openAbout } from './about.ts';
-import { S, best, day, goDay, now, on, refresh, verdict, view } from './store.ts';
+import { R, S, best, day, goDay, now, on, refresh, verdict, view } from './store.ts';
 
 const when = (v: LevelView) => (v.source === 'mereno' ? `měřeno ${time(v.at!)}` : v.source ? `předpověď na ${time(v.at!)}` : 'bez dat');
 function level(cls: string, name: string, v: LevelView) {
@@ -14,14 +14,16 @@ function level(cls: string, name: string, v: LevelView) {
 export function problems(): string[] {
   const out: string[] = [], s = S.status;
   if (S.errors.stav && !s) out.push('Provoz areálu a měření se teď nedaří načíst.');
-  for (const x of s?.sources ?? []) if (!x.ok) out.push({ destne: 'Web areálu neodpovídá, provoz ukazuju podle posledních známých údajů.', serlich: 'Web Šerlišského mlýna teď neodpovídá.', chmu: 'Stanice ČHMÚ teď neposílají data.', openmeteo: 'Předpověď teď není dostupná.' }[x.id]);
+  for (const x of s?.sources ?? []) if (!x.ok) out.push({ areal: 'Web areálu neodpovídá, provoz ukazuju podle posledních známých údajů.', serlich: 'Web Šerlišského mlýna teď neodpovídá.', chmu: 'Stanice ČHMÚ teď neposílají data.', openmeteo: 'Předpověď teď není dostupná.' }[x.id]);
   if ((S.errors.predpoved && !S.forecast) || S.forecast?.source.ok === false) out.push(S.forecast ? 'Předpověď je starší, novou se nedaří stáhnout.' : 'Předpověď počasí se teď nedaří načíst.');
   if (S.layer === 'bezky' && ((S.errors.bezky && !S.nordic) || S.nordic?.sources.find(x => x.id === 'bezky')?.ok === false)) out.unshift('Údaje o stopách teď vázne, web běžek neodpovídá.');
   return out;
 }
+/** „na Velké Deštné“, nebo „na stanici Labská bouda“ */
+export const atStation = (st: { name: string }) => (st.name === R.summit.name ? R.summit.at : `na stanici ${st.name}`);
 /** titulek a řádky pro právě zapnutou vrstvu, používá je i sdílený obrázek */
 export function headline(): { title: string; best: string | null; reasons: string[] } {
-  if (S.layer === 'bezky') return { ...nordicLead(S.nordic, S.status?.stations.find(s => s.id === 'vrchol') ?? null, now()), best: null };
+  if (S.layer === 'bezky') { const st = S.status?.stations.find(s => s.id === 'vrchol') ?? null; return { ...nordicLead(S.nordic, st, now(), st ? capital(atStation(st)) : ''), best: null }; }
   const d = day(), v = verdict(d);
   const title = d === dayKey(now()) || v.title.toLowerCase().includes(onDay(d, now()).toLowerCase()) ? v.title : `${capital(weekday(d))} ${dayMonth(d)}: ${v.title}`;
   return { title, reasons: v.reasons, best: v.window && `Nejlíp to vychází mezi ${clock(v.window.from)} a ${clock(v.window.to)}.` };
@@ -34,7 +36,7 @@ function drawBest() {
 export function initHero() {
   let first = true, key = '', bestKey = '';
   const draw = () => {
-    if (!S.status && !S.forecast) { if (S.errors.stav && S.errors.predpoved) { $('title').textContent = 'Data teď nedorazila'; fill($('reasons'), h('li', null, 'Zkouším to znovu. Provoz mezitím najdete na ', h('a', { href: 'https://destne.cz', target: '_blank', rel: 'noopener' }, 'destne.cz'), '.')); $('hero').classList.add('nodata'); } return; }
+    if (!S.status && !S.forecast) { if (S.errors.stav && S.errors.predpoved) { $('title').textContent = 'Data teď nedorazila'; fill($('reasons'), h('li', null, 'Zkouším to znovu. Provoz mezitím najdete na ', h('a', { href: R.web.url, target: '_blank', rel: 'noopener' }, R.web.host), '.')); $('hero').classList.add('nodata'); } return; }
     $('hero').classList.remove('nodata');
     const w = view(), ski = S.layer === 'sjezdovky';
     if (!ski && !S.nordic && !S.errors.bezky) { $('title').textContent = 'Zjišťuju, kudy jela rolba…'; fill($('reasons')); }

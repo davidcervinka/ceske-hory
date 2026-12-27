@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import { existsSync } from 'node:fs';
 import { loadEnv } from './lib/env.ts';
+import { byPath, STREDISKA, type Stredisko } from './src/strediska/index.ts';
 
 loadEnv('.env');
 
@@ -22,4 +23,20 @@ function api(): Plugin {
     },
   };
 }
-export default defineConfig({ plugins: [api()], build: { target: 'es2022', rollupOptions: { input: { main: 'index.html' } } } });
+/** Texty do hlavičky podle střediska: v devu podle adresy, v sestavení vznikne index.html pro každé zvlášť. */
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const page = (html: string, r: Stredisko) => {
+  const v: Record<string, string> = { name: r.name, region: r.region, at: r.at, from: r.from, description: r.description, path: r.path, host: r.web.host, query: r.slug === 'destne' ? '' : `?misto=${r.slug}` };
+  return html.replace(/\{\{(\w+)\}\}/g, (_, k: string) => { if (!(k in v)) throw new Error(`index.html: neznámé {{${k}}}`); return esc(v[k]); });
+};
+function pages(): Plugin {
+  return {
+    name: 'strediska', enforce: 'post',
+    transformIndexHtml: { order: 'pre', handler: (html, ctx) => (ctx.server ? page(html, byPath(new URL(ctx.originalUrl ?? '/', 'http://localhost').pathname)) : html) },
+    generateBundle(_, bundle) {
+      const f = bundle['index.html']; if (f?.type !== 'asset') return;
+      const html = String(f.source); for (const r of Object.values(STREDISKA)) if (r.path === '/') f.source = page(html, r); else this.emitFile({ type: 'asset', fileName: `${r.path.slice(1)}/index.html`, source: page(html, r) });
+    },
+  };
+}
+export default defineConfig({ plugins: [api(), pages()], build: { target: 'es2022', rollupOptions: { input: { main: 'index.html' } } } });

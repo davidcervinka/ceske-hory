@@ -1,5 +1,7 @@
 import { json } from '../cache.ts';
 import { loadStatus } from '../stav.ts';
-export async function GET(_request: Request): Promise<Response> {
-  return json(await loadStatus(), 300);
+import { slugOf } from '../strediska/index.ts';
+export async function GET(request: Request): Promise<Response> {
+  const slug = slugOf(request); if (!slug) return json({ error: 'Takové středisko neznáme.' }, 0, 404);
+  return json(await loadStatus(slug), 300);
 }

@@ -1,16 +1,11 @@
 import type { StationId, StationReading } from '../src/shared/types.ts';
 import { cached, get } from './cache.ts';
+import type { StationDef } from './strediska/typy.ts';
 
 const BASE = 'https://opendata.chmi.cz/meteorology/climate/now/data';
 const H = 3_600_000;
 export type Row = [string, string, string, number | string | null, ...unknown[]];
 export interface Series { [element: string]: [number, number][] }
-
-const STATIONS: { id: StationId; name: string; elevation: number; wsi: string; rainWsi: string | null }[] = [
-  { id: 'vrchol', name: 'Velká Deštná', elevation: 1105, wsi: '0-203-0-10201053001', rainWsi: null },
-  { id: 'stred', name: 'Luisino údolí', elevation: 875, wsi: '0-203-0-10201037002', rainWsi: '0-203-0-10201037001' },
-  { id: 'dole', name: 'Deštné', elevation: 656, wsi: '0-203-0-11674', rainWsi: '0-203-0-11674' },
-];
 
 export function toSeries(rows: Row[]): Series {
   const s: Series = {};
@@ -48,7 +43,7 @@ export function reading(st: { id: StationId; name: string; elevation: number }, 
   }
   const snow = lastSnowT !== null && newest - lastSnowT <= 3 * H ? median(within(s.SCEa, lastSnowT - H / 2, lastSnowT)) : null;
   return {
-    id: st.id, name: st.name, elevation: st.elevation, at: newest || null,
+    id: st.id, name: st.name, elevation: st.elevation, owner: 'chmu', at: newest || null,
     temp: last('T'), snowCm: snow === null ? null : Math.round(snow), humidity: last('H'),
     windKmh: kmh(last('Fprum') ?? last('F')), gustKmh: kmh(last('Fmax')), windDir: last('Dprum') ?? last('D'),
     snowChange24h: change, precip1h: rainSum === null ? null : Math.round(rainSum * 10) / 10, history,
@@ -75,9 +70,9 @@ async function rows(wsi: string, now: number): Promise<{ rows: Row[]; fetchedAt:
   return { rows: all, fetchedAt: days[0].fetchedAt || Math.max(...days.map((d) => d.fetchedAt)), ...(days[0].error ? { error: days[0].error } : {}) };
 }
 
-export async function loadStations(now = Date.now()): Promise<{ stations: StationReading[]; fetchedAt: number | null; dataAt: number | null; ok: boolean; error?: string }> {
+export async function loadStations(defs: StationDef[], now = Date.now()): Promise<{ stations: StationReading[]; fetchedAt: number | null; dataAt: number | null; ok: boolean; error?: string }> {
   const errors: string[] = [], fetched: number[] = [];
-  const stations = await Promise.all(STATIONS.map(async (st) => {
+  const stations = await Promise.all(defs.map(async (st) => {
     try {
       const own = await rows(st.wsi, now);
       const s = toSeries(own.rows);

@@ -4,16 +4,9 @@ import type { Projected, ViewId, XZ } from '../shared/types.ts';
 import { clamp, damp } from './common.ts';
 import type { Ground } from './data.ts';
 import { BASE_Y } from './terrain.ts';
+import type { Shot } from '../strediska/typy.ts';
+export type { Shot } from '../strediska/typy.ts';
 
-/** azimut: odkud se díváme, 0 = ze severu, kladně k východu; sklon nad vodorovnou (°) */
-export interface Shot { x: number; z: number; lift: number; dist: number; az: number; pitch: number }
-export const VIEWS: Record<ViewId, Shot> = {
-  areal: { x: -300, z: 1330, lift: 64, dist: 1960, az: -13, pitch: 16.5 },
-  celek: { x: 40, z: 120, lift: -90, dist: 8300, az: -31, pitch: 27 },
-  vrchol: { x: 1880, z: 696, lift: 30, dist: 1500, az: 78, pitch: 15.5 },
-  udoli: { x: -1180, z: 420, lift: 30, dist: 2100, az: -38, pitch: 23 },
-  hreben: { x: 1330, z: -430, lift: 0, dist: 5600, az: -84, pitch: 33 },
-};
 const RAD = Math.PI / 180;
 
 export class Rig {
@@ -23,8 +16,9 @@ export class Rig {
   private fly: { from: Shot; to: Shot; t: number; dur: number; hop: number } | null = null;
   private push = { x: 0, y: 0, zoom: 0 }; private vel = { x: 0, y: 0, zoom: 0 };
   private v = new THREE.Vector3(); private q = new THREE.Vector3();
-  constructor(el: HTMLElement, g: Ground) {
-    this.g = g; const c = this.controls = new OrbitControls(this.camera, el);
+  private views: Record<string, Shot>;
+  constructor(el: HTMLElement, g: Ground, views: Record<string, Shot>) {
+    this.g = g; this.views = views; const c = this.controls = new OrbitControls(this.camera, el);
     c.enableDamping = true; c.dampingFactor = .07; c.rotateSpeed = .55; c.zoomSpeed = .8; c.panSpeed = .9; c.screenSpacePanning = false; c.zoomToCursor = true;
     c.minDistance = 240; c.maxDistance = 21000; c.minPolarAngle = 12 * RAD; c.maxPolarAngle = 84 * RAD;
     c.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
@@ -43,7 +37,7 @@ export class Rig {
     const x = clamp(s.x, -this.g.half, this.g.half), z = clamp(s.z, -this.g.half, this.g.half), t = this.controls.target.set(x, this.g.at(x, z) + s.lift, z), a = s.az * RAD, p = s.pitch * RAD;
     this.camera.position.set(t.x + Math.sin(a) * Math.cos(p) * s.dist, t.y + Math.sin(p) * s.dist, t.z - Math.cos(a) * Math.cos(p) * s.dist); this.camera.lookAt(t);
   }
-  fitted(v: ViewId): Shot { const s = VIEWS[v]; return v === 'celek' ? this.whole(s) : { ...s, dist: Math.min(this.fit(s.dist), 12400) }; }
+  fitted(v: ViewId): Shot { const s = this.views[v] ?? Object.values(this.views)[0]; return v === 'celek' ? this.whole(s) : { ...s, dist: Math.min(this.fit(s.dist), 12400) }; }
   /** celá deska i s hranami do volné plochy displeje */
   private whole(s: Shot): Shot {
     const keep = this.shot(), pad = this.pad, H = this.g.half, tall = this.w / this.h < .8, o: Shot = { ...s, az: tall ? -14 : s.az, pitch: tall ? 34 : s.pitch }, v = this.v; this.pad = this.padT; this.applyPad();

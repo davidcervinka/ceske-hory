@@ -1,0 +1,13 @@
+import type { Slug } from '../../src/strediska/typy.ts';
+import { isSlug } from '../../src/strediska/index.ts';
+import { destne } from './destne.ts';
+import { ricky } from './ricky.ts';
+import { spindl } from './spindl.ts';
+import type { Areal } from './typy.ts';
+
+export const AREALY: Record<Slug, Areal> = { destne, ricky, spindl };
+/** středisko z adresy /api/…?misto=ricky; bez parametru Deštné, neznámé = null */
+export function slugOf(request: Request): Slug | null {
+  const q = new URL(request.url).searchParams.get('misto');
+  return q === null ? 'destne' : isSlug(q) ? q : null;
+}

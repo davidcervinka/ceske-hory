@@ -11,8 +11,8 @@ export interface Operation {
   phase: Phase;
   open: Record<string, boolean>;
   running: boolean;
-  /** víme to z plánu, z dnešního hlášení, nebo vůbec */
-  known: 'hlaseni' | 'plan' | 'ne';
+  /** víme to z plánu, z dnešního hlášení, jen odhadujeme podle dneška, nebo nevíme vůbec */
+  known: 'hlaseni' | 'plan' | 'odhad' | 'ne';
   hoursDay: { from: number; to: number } | null;
   hoursEvening: { from: number; to: number } | null;
 }
@@ -29,7 +29,15 @@ export interface View {
   hour: { nahore: HourPoint | null; dole: HourPoint | null };
 }
 
-export const planFor = (status: Status | null, date: string): DayPlan | null => status?.resort.plan.find(p => p.date === date) ?? null;
+/** guess = areál plán dopředu nezveřejňuje, počítáme s tím, co jezdí dnes */
+export type Plan = DayPlan & { guess?: boolean };
+export function planFor(status: Status | null, date: string): Plan | null {
+  if (!status) return null;
+  const { plan, pistes, lifts, seasonEnd } = status.resort, known = plan.find(p => p.date === date); if (known) return known;
+  if (plan.length > 1 || date <= dayKey(status.generatedAt) || (seasonEnd && date > seasonEnd)) return null;
+  const day = [...pistes, ...lifts].filter(x => x.open).map(x => x.id);
+  return day.some(isLift) ? { date, day, evening: [], guess: true } : null;
+}
 const isPiste = (id: string) => id.startsWith('sjezdovka:');
 const isLift = (id: string) => id.startsWith('vlek:');
 /** Dětské hřiště KIDDO (svah i pás) zvlášť: samo o sobě neznamená, že se jezdí. Do vypisovaných počtů ale patří, areál na destne.cz ho počítá taky. */
@@ -60,12 +68,12 @@ export function operationAt(t: number, now: number, status: Status | null): Oper
   const open: Record<string, boolean> = {};
   const list = phase === 'pred' || phase === 'den' ? plan?.day : phase === 'pauza' || phase === 'vecer' ? plan?.evening : [];
   for (const id of allIds(status)) open[id] = !!list?.includes(id);
-  let known: Operation['known'] = plan ? 'plan' : 'ne';
+  let known: Operation['known'] = plan ? (plan.guess ? 'odhad' : 'plan') : 'ne';
   // během denního provozu má dnešní hlášení areálu přednost před plánem (ráno a večer hlásí stav „teď“, ne plán)
   if (today && (phase === 'den' || (phase === 'pred' && !plan))) {
     for (const x of [...status.resort.pistes, ...status.resort.lifts]) if (x.open != null) { open[x.id] = x.open; known = 'hlaseni'; }
   }
-  if (today && status.serlich.open != null) {
+  if (today && status.serlich?.open != null) {
     const sh = status.serlich.hours;
     const on = status.serlich.open && (!sh || (h < parseHour(sh.to)));
     open['serlich:sjezdovka'] = on; open['serlich:vlek'] = on;
@@ -127,7 +135,8 @@ export function snowLine(pts: { elevation: number; kind: HourPoint['kind']; temp
 export const snowSum = (f: Forecast | null, level: LevelId, from: number, to: number) =>
   (f?.levels[level].hours ?? []).reduce((s, h) => (h.t >= from && h.t < to ? s + h.snowCm : s), 0);
 
-export function stateAt(t: number, now: number, status: Status | null, forecast: Forecast | null): View {
+/** usual = běžná zimní pokrývka střediska, když stanice mlčí */
+export function stateAt(t: number, now: number, status: Status | null, forecast: Forecast | null, usual: SceneState['snowDepth'] = []): View {
   const live = Math.abs(t - now) < 10 * 60_000;
   const op = operationAt(t, now, status);
   const levels = {} as Record<LevelId, LevelView>;
@@ -157,7 +166,7 @@ export function stateAt(t: number, now: number, status: Status | null, forecast:
       windKmh: a?.wind ?? levels.dole.wind ?? 0, gustKmh: a?.gust ?? levels.dole.gust ?? 0, windDir: a?.dir ?? levels.dole.dir ?? 270,
       cloud: (a?.cloud ?? 50) / 100, cloudLow: (a?.cloudLow ?? 0) / 100, visibility: a?.visibility ?? null,
       // stanice mlčí: v zimě kreslíme běžnou pokrývku, zelená louka by tvrdila, že sníh není (v číslech je „bez dat“)
-      snowDepth: depth.length || ![12, 1, 2, 3].includes(+dayKey(t).slice(5, 7)) ? depth : [{ elevation: 656, cm: 20 }, { elevation: 1105, cm: 60 }],
+      snowDepth: depth.length || ![12, 1, 2, 3].includes(+dayKey(t).slice(5, 7)) ? depth : usual,
       freshSnowCm: live && change != null ? Math.max(0, change) : snowSum(forecast, 'nahore', t - 24 * HOUR, t),
       open: op.open, running: op.running, evening: op.phase === 'vecer',
     },

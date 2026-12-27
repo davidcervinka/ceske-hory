@@ -2,7 +2,7 @@
 import type { CameraInfo } from '../shared/types.ts';
 import { time } from '../logic/format.ts';
 import { dialog, fill, h, icon, toast } from './dom.ts';
-import { S, STUB, now } from './store.ts';
+import { S, STUB, api, now } from './store.ts';
 
 interface Shot { url: string | null; at: number | null; tried: number; busy: boolean; err: boolean }
 const shots = new Map<string, Shot>();
@@ -26,7 +26,7 @@ async function load(id: string, force = false) {
   s.busy = true; s.tried = now();
   try {
     if (STUB) { s.url = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#9db3cc"/><path d="M0 120 90 60l70 50 60-40 100 70v40H0z" fill="#fff"/></svg>')}`; s.at = now(); s.err = false; return; }
-    const r = await fetch(`/api/kamera?id=${encodeURIComponent(id.replace(BIG, ''))}&w=${id.endsWith(BIG) ? 1920 : 400}`, { signal: AbortSignal.timeout(20_000) });
+    const r = await fetch(api(`kamera?id=${encodeURIComponent(id.replace(BIG, ''))}&w=${id.endsWith(BIG) ? 1920 : 400}`), { signal: AbortSignal.timeout(20_000) });
     if (!r.ok) throw new Error(String(r.status));
     const head = r.headers.get('x-snapshot-at'), t = head ? (/^\d+$/.test(head) ? +head : Date.parse(head)) : NaN, old = s.url;
     s.url = URL.createObjectURL(await r.blob()); s.at = Number.isFinite(t) ? t : null; s.err = false;
@@ -44,7 +44,8 @@ export const wantCamera = (id: string) => void load(id);
 export const startCameras = () => { setInterval(refreshCameras, 5000); document.addEventListener('visibilitychange', refreshCameras); };
 
 export function openCamera(id: string) {
-  const list = S.cameras; let i = Math.max(0, list.findIndex(c => c.id === id)); if (!list.length) return;
+  const link = S.cameras.find(c => c.id === id && !c.image); if (link) return void window.open(link.pageUrl, '_blank', 'noopener');
+  const list = S.cameras.filter(c => c.image); let i = Math.max(0, list.findIndex(c => c.id === id)); if (!list.length) return;
   const big = h('div', { class: 'big' }), foot = h('div', { class: 'foot' });
   const d = dialog('camview', 'Kamera', big, foot), title = d.querySelector('h2')!;
   const show = () => {

@@ -1,13 +1,11 @@
 import type { Forecast, HourPoint, LevelId, PrecipKind } from '../src/shared/types.ts';
+import { STREDISKA, type Slug } from '../src/strediska/index.ts';
 import { cached, get } from './cache.ts';
 import { prague } from './cas.ts';
 
-/** Hladiny předpovědi: Velká Deštná, horní a dolní stanice lanovky Kikirikiii; výšky z terénu ČÚZK (public/data). */
-export const LEVELS: { id: LevelId; elevation: number; lat: number; lon: number }[] = [
-  { id: 'vrchol', elevation: 1105, lat: 50.3031, lon: 16.3965 },
-  { id: 'nahore', elevation: 872, lat: 50.2929, lon: 16.3716 },
-  { id: 'dole', elevation: 664, lat: 50.299, lon: 16.3662 },
-];
+type Level = { id: LevelId; elevation: number; lat: number; lon: number };
+/** Hladiny předpovědi podle nastavení střediska */
+export const levelsOf = (slug: Slug): Level[] => (['vrchol', 'nahore', 'dole'] as const).map((id) => ({ id, ...STREDISKA[slug].levels[id] }));
 
 /** Teplota vlhkého teploměru (Stull 2011), °C; platí pro vlhkost 5–99 % */
 export function wetBulb(t: number, rh: number): number {
@@ -27,9 +25,9 @@ export function precipAt(precip: number, temp: number, humidity: number): { kind
 }
 
 export interface OpenMeteo { hourly: Record<string, (number | null)[]>; daily: { time: number[]; sunrise: number[]; sunset: number[] } }
-export function toForecast(raw: OpenMeteo[], fetchedAt: number): Forecast {
-  if (!Array.isArray(raw) || raw.length !== LEVELS.length) throw new Error('Open-Meteo: nečekaná odpověď');
-  const levels = Object.fromEntries(LEVELS.map((lv, i) => {
+export function toForecast(raw: OpenMeteo[], places: Level[], fetchedAt: number): Forecast {
+  if (!Array.isArray(raw) || raw.length !== places.length) throw new Error('Open-Meteo: nečekaná odpověď');
+  const levels = Object.fromEntries(places.map((lv, i) => {
     const h = raw[i].hourly; const n = (k: string, j: number) => h[k]?.[j] ?? null;
     const hours: HourPoint[] = [];
     (h.time ?? []).forEach((s, j) => {
@@ -57,12 +55,12 @@ export function toForecast(raw: OpenMeteo[], fetchedAt: number): Forecast {
 }
 
 const HOURLY = 'temperature_2m,relative_humidity_2m,precipitation,weather_code,cloud_cover,cloud_cover_low,visibility,wind_speed_10m,wind_gusts_10m,wind_direction_10m';
-export async function loadForecast(): Promise<Forecast> {
-  const c = await cached('openmeteo', 15 * 60_000, async () => {
-    const q = (k: 'lat' | 'lon' | 'elevation') => LEVELS.map((l) => l[k]).join(',');
+export async function loadForecast(slug: Slug): Promise<Forecast> {
+  const places = levelsOf(slug), c = await cached(`openmeteo:${slug}`, 15 * 60_000, async () => {
+    const q = (k: 'lat' | 'lon' | 'elevation') => places.map((l) => l[k]).join(',');
     const r = await get(`https://api.open-meteo.com/v1/forecast?latitude=${q('lat')}&longitude=${q('lon')}&elevation=${q('elevation')}&hourly=${HOURLY}&daily=sunrise,sunset&past_days=1&forecast_days=7&timezone=Europe%2FPrague&timeformat=unixtime&wind_speed_unit=kmh`);
     if (!r.ok) throw new Error(`Open-Meteo vrátil ${r.status}`);
-    return toForecast((await r.json()) as OpenMeteo[], Date.now());
+    return toForecast((await r.json()) as OpenMeteo[], places, Date.now());
   });
   return c.error ? { ...c.value, source: { ...c.value.source, ok: false, error: c.error } } : c.value;
 }

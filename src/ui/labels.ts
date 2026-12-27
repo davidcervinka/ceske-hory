@@ -5,7 +5,7 @@ import { groomerState } from '../logic/nordic.ts';
 import { $, fill, h, icon, mark, narrow } from './dom.ts';
 import { camImage, openCamera, wantCamera } from './camera.ts';
 import { DIFF } from './panel.ts';
-import { S, now, on, select, setPanel, view } from './store.ts';
+import { R, S, now, on, select, setPanel, view } from './store.ts';
 
 interface Label { id: string; at: XZ; lift: number; prio: number; el: HTMLElement; w: number; h: number; x: number; y: number; shown: boolean; sig: string }
 const LIFT = { piste: 14, lift: 26, cam: 22, tag: 30, place: 40, groom: 24 };
@@ -31,9 +31,9 @@ export function initLabels(scene: SceneApi) {
         keep.add(put(l.id, at, LIFT.lift, o ? 80 : 36, '', `${o}`, () => h('button', { 'aria-label': `Vlek ${l.code} ${l.name}, ${o == null ? 'stav neznámý' : o ? 'v provozu' : 'zavřeno'}`, onclick: () => pick(l.id) }, h('span', { class: 'pin' }, mark({ code: l.code, kind: 'lift', open: o })), h('span', { class: 'name' }, `${l.name}${o === false ? ', zavřeno' : ''}`)))); }
     } else {
       for (const g of S.nordic?.groomers ?? []) if (g.at) keep.add(put(`rolba:${g.id}`, g.at, LIFT.groom, g.active ? 96 : 60, `groomlb${g.active ? ' going' : ''}`, `${g.active}|${g.seenAt}`, () => h('button', { class: 'plate', onclick: () => pick(`rolba:${g.id}`) }, icon('rolba'), h('span', null, h('b', null, g.name), h('small', null, groomerState(g, now()))))));
-      for (const p of n.places) if (p.kind === 'vrchol' || p.name === 'Masarykova chata') { if (p.name === 'Velká Deštná') continue; keep.add(put(`misto:${p.name}`, p.at, LIFT.place, 50, 'placelb', p.name, () => h('button', { class: 'plate', tabindex: '-1' }, h('b', null, p.name), h('small', null, `${p.elevation} m`)))); }
+      for (const p of n.places) if (p.kind === 'vrchol' || (p.kind === 'sluzba' && !p.name.startsWith('Rozhledna'))) { if (p.name === R.summit.name && n.places.some(x => x.station && x.name === p.name)) continue; keep.add(put(`misto:${p.name}`, p.at, LIFT.place, 50, 'placelb', p.name, () => h('button', { class: 'plate', tabindex: '-1' }, h('b', null, p.name), h('small', null, `${p.elevation} m`)))); }
     }
-    for (const c of n.cameras) { const info = S.cameras.find(x => x.id === c.id); if (!info) continue; keep.add(put(`kamera:${c.id}`, c.at, LIFT.cam, ski ? 58 : 20, 'cam', '1', () => h('button', { 'aria-label': `Kamera ${info.name}`, onclick: () => openCamera(c.id), onpointerenter: () => wantCamera(c.id), onfocus: () => wantCamera(c.id) }, h('span', { class: 'pin' }, h('span', { class: 'mark' }, icon('cam'))), h('span', { class: 'name' }, camImage(c.id, ''), h('span', null, info.name))))); }
+    for (const c of n.cameras) { const info = S.cameras.find(x => x.id === c.id); if (!info) continue; keep.add(put(`kamera:${c.id}`, c.at, LIFT.cam, ski ? 58 : 20, 'cam', '1', () => !info.image ? h('a', { href: info.pageUrl, target: '_blank', rel: 'noopener', 'aria-label': `Kamera ${info.name} na webu areálu` }, h('span', { class: 'pin' }, h('span', { class: 'mark' }, icon('cam'))), h('span', { class: 'name' }, h('span', null, info.name))) : h('button', { 'aria-label': `Kamera ${info.name}`, onclick: () => openCamera(c.id), onpointerenter: () => wantCamera(c.id), onfocus: () => wantCamera(c.id) }, h('span', { class: 'pin' }, h('span', { class: 'mark' }, icon('cam'))), h('span', { class: 'name' }, camImage(c.id, ''), h('span', null, info.name))))); }
     const past = !S.live && S.t > now();
     if (!past) for (const p of n.places) {
       const st = p.station && S.status?.stations.find(x => x.id === p.station); if (!st || st.at == null || (st.temp == null && st.snowCm == null)) continue;
@@ -57,7 +57,7 @@ export function initLabels(scene: SceneApi) {
       const g = l.shown ? 0 : 5, box: [number, number, number, number] = [l.x - l.w / 2 - g, l.y - l.h - g, l.x + l.w / 2 + g, l.y + g];
       const vis = l.el.dataset.v === '1' && box[0] > 4 && box[2] < innerWidth - 4 && !blocks.some(r => box[0] < r.right && box[2] > r.left && box[1] < r.bottom && l.y - 6 > r.top) && !placed.some(p => box[0] < p[2] + 2 && box[2] > p[0] - 2 && box[1] < p[3] + 2 && box[3] > p[1] - 2) && !(m && l.prio < 40 && S.selected !== l.id);
       if (vis) placed.push(box);
-      if (vis !== l.shown) { l.shown = vis; l.el.classList.toggle('on', vis); (l.el.firstElementChild as HTMLButtonElement).tabIndex = vis ? 0 : -1; }
+      if (vis !== l.shown) { l.shown = vis; l.el.classList.toggle('on', vis); (l.el.firstElementChild as HTMLElement).tabIndex = vis ? 0 : -1; }
     }
   };
   scene.onFrame(() => {

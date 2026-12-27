@@ -1,9 +1,12 @@
+import { STREDISKA } from '../../src/strediska/index.ts';
 import { cached, json } from '../cache.ts';
 import { renderOg } from '../og.ts';
 import { loadStatus } from '../stav.ts';
-export async function GET(_request: Request): Promise<Response> {
+import { slugOf } from '../strediska/index.ts';
+export async function GET(request: Request): Promise<Response> {
+  const slug = slugOf(request); if (!slug) return json({ error: 'Takové středisko neznáme.' }, 0, 404);
   try {
-    const { value } = await cached('og', 5 * 60_000, async () => renderOg(await loadStatus()));
+    const { value } = await cached(`og:${slug}`, 5 * 60_000, async () => renderOg(await loadStatus(slug), STREDISKA[slug]));
     return new Response(new Uint8Array(value), { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=300, s-maxage=600, stale-while-revalidate=3600' } });
   } catch (e) { return json({ error: (e as Error).message }, 0, 500); }
 }

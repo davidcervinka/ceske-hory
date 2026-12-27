@@ -1,12 +1,13 @@
 import { ago, time } from '../logic/format.ts';
 import { dialog, h } from './dom.ts';
 import { problems } from './hero.ts';
-import { S, now } from './store.ts';
+import { R, S, now } from './store.ts';
 
 const a = (href: string, t: string) => h('a', { href, target: '_blank', rel: 'noopener' }, t);
 export function openAbout() {
   const n = now(), rows: { name: string; url: string; ok: boolean; fetchedAt: number | null; dataAt: number | null; error?: string; what: string }[] = [];
-  const WHAT: Record<string, string> = { destne: 'otevřené sjezdovky a vleky, plán provozu, denní zpráva, pět kamer', serlich: 'provoz a kamera menšího areálu', chmu: 'teplota, sníh a vítr ze stanic Velká Deštná, Luisino údolí a Deštné', openmeteo: 'předpověď po hodinách pro tři výšky',
+  const st = S.status?.stations ?? [], names = st.filter(s => s.owner !== 'areal').map(s => s.name), own = st.some(s => s.owner === 'areal'), snow = S.status?.resort.pistes.some(p => p.snowCm != null);
+  const WHAT: Record<string, string> = { areal: R.sourceNote, serlich: 'provoz a kamera menšího areálu', chmu: `teplota, sníh a vítr ze ${names.length === 1 ? 'stanice' : 'stanic'} ${names.join(', ').replace(/, ([^,]*)$/, ' a $1')}`, openmeteo: 'předpověď po hodinách pro tři výšky',
     bezky: 'poslední průjezdy rolb, jejich poloha a zprávy', facebook: 'příspěvky stránky Běžky Deštné' };
   for (const s of [...(S.status?.sources ?? []), ...(S.forecast ? [S.forecast.source] : []), ...(S.nordic?.sources ?? [])]) rows.push({ ...s, what: WHAT[s.id] ?? '' });
   const p = problems();
@@ -16,8 +17,8 @@ export function openAbout() {
     h('h3', null, 'Odkud to je'),
     rows.map(r => h('div', { class: `src${r.ok ? '' : ' bad'}` }, h('i'), a(r.url, r.name), h('span', null, r.ok ? (r.fetchedAt ? `staženo ${ago(r.fetchedAt, n)}` : 'v pořádku') : 'teď nejde načíst'), h('small', null, r.what, r.dataAt && r.dataAt !== r.fetchedAt ? `; data z ${time(r.dataAt)}` : '', !r.ok && r.error ? `; ${r.error}` : ''))),
     h('h3', null, 'Co je měřené a co předpověď'),
-    h('p', null, 'Tučné teploty a výška sněhu jsou naměřené automatickými stanicemi ČHMÚ. Chodí s jednou až dvěma hodinami zpoždění, proto je u nich vždy čas. Srážky, vítr nahoře a všechno od teď dál je předpověď modelu. Jestli jde o sníh nebo déšť, dopočítáváme z teploty a vlhkosti v dané výšce.'),
-    h('p', null, 'Sníh měří stanice v přírodě. Na sjezdovkách bývá díky zasněžování vyšší, tu výšku ale areál strojově nezveřejňuje.'),
+    h('p', null, `Tučné teploty a výška sněhu jsou naměřené automatickými stanicemi ČHMÚ${own ? ' a čidly areálu' : ''}. Chodí s jednou až dvěma hodinami zpoždění, proto je u nich vždy čas. Srážky, vítr nahoře a všechno od teď dál je předpověď modelu. Jestli jde o sníh nebo déšť, dopočítáváme z teploty a vlhkosti v dané výšce.`),
+    h('p', null, `Sníh měří stanice v přírodě. Na sjezdovkách bývá díky zasněžování vyšší${snow ? ', tu výšku uvádí areál a najdete ji u každé sjezdovky' : ', tu výšku ale areál strojově nezveřejňuje'}.`),
     h('h3', null, 'Jak vzniká hodnocení dne'),
     h('p', null, 'Jsou to jednoduchá pravidla: kolik tratí jede, jestli prší, jak moc je nad nulou, jestli v noci přimrzlo, kolik napadlo a jestli nárazy větru nepřesáhnou 60 km/h. Je to vodítko, ne záruka. Nejlepší dny vybíráme podle stejných pravidel; předpověď na víc než tři dny dopředu se ještě může změnit.'),
     h('h3', null, 'Ovládání mapy'),

@@ -12,7 +12,8 @@ import { createNordicLayer, type NordicLayer } from './bezky.ts';
 import { Rig, type Shot } from './camera.ts';
 
 export type Quality = 'high' | 'mid' | 'low';
-export interface SceneOptions { base?: string; quality?: Quality; intro?: boolean }
+/** base = složka s daty střediska, views = pohledy podle src/strediska */
+export interface SceneOptions { base: string; views: Record<string, Shot>; quality?: Quality; intro?: boolean }
 export interface SceneStats { fps: number; ms: number; calls: number; triangles: number; trees: number; dpr: number; quality: Quality; loadMs: number }
 export interface SceneHandle extends SceneApi { stats(): SceneStats }
 
@@ -30,7 +31,7 @@ function detect(): Quality {
 
 interface World { d: SceneData; U: Uniforms; rig: Rig; shadow: ShadowField; forest: Forest; pistes: Pistes; lifts: Lifts; skiers: Skiers; rain: Precipitation; clouds: Clouds; darts: WindDarts; nordic: NordicLayer; lampSize: THREE.BufferAttribute }
 
-export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}): SceneHandle {
+export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): SceneHandle {
   const quality = opts.quality ?? detect(), tier = TIERS[quality], t0 = performance.now(), still = matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
@@ -41,12 +42,12 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
   let pendingView: { v: ViewId; animate: boolean } | null = null, pendingCam: string | null = null, pendingPad: Parameters<SceneApi['setPadding']>[0] | null = null, world: World | null = null;
   const cur = { time: 0, precip: 0, line: 0, wx: 0, wz: 0, gust: 0, cloud: 0, low: 0, vis: 30000, fresh: 0, depth: [0, 1, 2, 3].map(() => [0, 0] as [number, number]), lamps: 0, dim: 1, init: false };
 
-  const ready = loadData(opts.base ?? '/data/', p => progress.forEach(f => f(p * .9))).then(async d => {
+  const ready = loadData(opts.base, p => progress.forEach(f => f(p * .9))).then(async d => {
     if (dead) return; await new Promise(r => setTimeout(r));
-    const g = d.ground, U = makeUniforms(g, d.mask1, d.mask2), trees = decodeTrees(d.trees, g), rig = new Rig(canvas, g), all = new Float32Array(trees.conifer.length + trees.leaf.length);
+    const g = d.ground, U = makeUniforms(g, d.mask1, d.mask2), trees = decodeTrees(d.trees, g), rig = new Rig(canvas, g, opts.views), all = new Float32Array(trees.conifer.length + trees.leaf.length);
     all.set(trees.conifer); all.set(trees.leaf, trees.conifer.length); resize(U, rig);
     const shadow = new ShadowField(renderer, U, all, decodeHouses(d.houses, g), tier.shadow), forest = new Forest(U, trees, g), pistes = new Pistes(U, d.net, g), lifts = new Lifts(U, d.net, g), skiers = new Skiers(U, d.net, tier.skiers);
-    const rain = new Precipitation(U, tier.slab, tier.near), clouds = new Clouds(U), darts = new WindDarts(U, quality === 'low' ? 70 : 110), nordic = createNordicLayer(U, g), lamps = buildLamps(U, d);
+    const rain = new Precipitation(U, tier.slab, tier.near, g.toY(g.hMax)), clouds = new Clouds(U), darts = new WindDarts(U, quality === 'low' ? 70 : 110), nordic = createNordicLayer(U, g), lamps = buildLamps(U, d);
     forest.setFraction(treeK);
     scene.add(buildTerrain(U, g, tier.stride), forest.group, new Village(U, d).group, pistes.group, lifts.group, skiers.mesh, rain.group, clouds.mesh, darts.mesh, landmark(U, d), lamps.group, nordic.group);
     world = { d, U, rig, shadow, forest, pistes, lifts, skiers, rain, clouds, darts, nordic, lampSize: lamps.size };
@@ -99,7 +100,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
     const thick = smooth(.5, .95, cur.low) * (1 - smooth(2200, 16000, cur.vis));
     // na běžkách je hřeben cílem pohledu, proto mlha jen naznačená
     const veil = .45 + .55 * smooth(.35, 1, cur.dim);
-    U.uFog.value.set(g.toY(965 - 190 * (1 - smooth(700, 7000, cur.vis))), thick * .86 * veil, (1 - smooth(1500, 24000, cur.vis)) * .52 * veil + clamp(cur.precip / 6, 0, 1) * .16, dist * .8);
+    U.uFog.value.set(g.toY(g.hMax - 151 - 190 * (1 - smooth(700, 7000, cur.vis))), thick * .86 * veil, (1 - smooth(1500, 24000, cur.vis)) * .52 * veil + clamp(cur.precip / 6, 0, 1) * .16, dist * .8);
     // obloha
     D.top!.value.copy(c.top); D.mid!.value.copy(c.mid); D.bot!.value.copy(c.bot); D.glow!.value.copy(c.glow); D.uTime!.value = clock; const clear = 1 - smooth(.35, .8, cur.cloud), sv = D.uSun!.value as THREE.Vector4, mv = D.uMoon!.value as THREE.Vector4, low = smooth(2, 14, sky.sunAlt);
     const sf = rig.skyPoint(sky.sunAz, sky.sunAlt, sv); sv.w = sf ? smooth(-3.5, -1.5, sky.sunAlt) * clear : 0; sv.z = sf ? smooth(-9, 1, sky.sunAlt) * (.25 + .75 * clear) : 0; (D.uSunTint!.value as THREE.Color).setRGB(1, .80 + .14 * low, .36 + .34 * low);

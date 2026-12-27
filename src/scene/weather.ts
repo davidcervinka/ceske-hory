@@ -4,9 +4,11 @@ import { damp, material, type Uniforms } from './common.ts';
 /** Sníh a déšť: objem nad deskou (plné vločky v celé krajině) + blízká vrstva před kamerou. */
 export class Precipitation {
   readonly group = new THREE.Group();
-  readonly u = { uRate: { value: 0 }, uLine: { value: 0 }, uFar: { value: new THREE.Vector2(0, 0) }, uTarget: { value: new THREE.Vector3() }, uDist: { value: 2000 }, uLean: { value: new THREE.Vector2() }, uDrift: { value: new THREE.Vector2() }, uFall: { value: 0 } };
+  readonly u = { uRate: { value: 0 }, uLine: { value: 0 }, uFar: { value: new THREE.Vector2(0, 0) }, uTarget: { value: new THREE.Vector3() }, uDist: { value: 2000 }, uLean: { value: new THREE.Vector2() }, uDrift: { value: new THREE.Vector2() }, uFall: { value: 0 }, uTall: { value: 1250 } };
   private slab: THREE.InstancedBufferGeometry; private near: THREE.InstancedBufferGeometry; private nS: number; private nN: number;
-  constructor(U: Uniforms, nSlab: number, nNear: number) {
+  /** relief = převýšený rozdíl výšek na desce; sloupec vloček musí sahat nad nejvyšší hřeben */
+  constructor(U: Uniforms, nSlab: number, nNear: number, relief: number) {
+    this.u.uTall.value = Math.max(1250, relief + 380);
     this.nS = nSlab; this.nN = nNear;
     const make = (n: number, near: boolean) => {
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -18,13 +20,13 @@ export class Precipitation {
   private mat(U: Uniforms, near: boolean): THREE.ShaderMaterial {
     return material(U, {
       transparent: true, depthWrite: false, depthTest: !near, side: THREE.DoubleSide, defines: near ? { NEAR: 1 } : {}, uniforms: this.u,
-      vertex: /* glsl */ `attribute vec4 aR; uniform float uRate, uLine, uDist, uFall; uniform vec3 uTarget; uniform vec2 uLean, uDrift; varying vec2 vQ; varying float vA, vRain; varying vec3 vW;
+      vertex: /* glsl */ `attribute vec4 aR; uniform float uRate, uLine, uDist, uFall, uTall; uniform vec3 uTarget; uniform vec2 uLean, uDrift; varying vec2 vQ; varying float vA, vRain; varying vec3 vW;
         void main(){
           vQ = position.xy; float seed = aR.w; float sp = .75 + .5 * fract(seed * 13.7); vec3 L, o; vec3 r = aR.xyz;
           #ifdef NEAR
             float b = uDist * .92; L = vec3(b, b, b); o = cameraPosition;
           #else
-            L = vec3(uSize, 1250.0, uSize); o = vec3(0.0, 625.0, 0.0);
+            L = vec3(uSize, uTall, uSize); o = vec3(0.0, uTall * .5, 0.0);
           #endif
           // každá částice je napořád vločka, nebo kapka; ukáže se jen tam, kde podle výšky právě padá její druh
           float fallS = uFall * 46.0 * sp, fallR = uFall * 210.0 * sp; vec3 p; float ra = step(.5, fract(seed * 57.31)); float fall = mix(fallS, fallR, ra); vec2 lean = uLean * mix(1.0, .30, ra);
