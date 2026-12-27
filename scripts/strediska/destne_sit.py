@@ -3,9 +3,9 @@ Malovaná mapa se na terén převádí homografií z konců vleků a zpřesní s
 oficiální křivka ↔ cesta v OSM. Takto se přenášejí lampy, kamery a to, co OSM nemá."""
 import re,html
 from scipy.interpolate import RBFInterpolator
-from common import *
-dtm,can,known=rasters()
-H=lambda p: float(sample(dtm,np.atleast_2d(p))[0])
+import os,sys; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
+from sit import *
+
 
 # ---------- oficiální mapa ----------
 S=open(f'{RAW}/mapa.html',errors='replace').read()
@@ -28,32 +28,8 @@ street=[bod(m[0]) for m in re.finditer(r'<g class="sm-bod sm-verejne-bod[^>]*>',
 cams=[(re.search(r'&(?:amp;)?id=(\d+)',m[0])[1],html.unescape(re.search(r'data-bod="([^"]*)"',m[0])[1]),bod(m[0])) for m in re.finditer(r'<g class="sm-bod sm-kamera"[^>]*>',S)]
 
 # ---------- skutečná geometrie ----------
-def updown(g,down): g=np.asarray(g); return g if (H(g[0])>H(g[-1]))==down else g[::-1]
 LIFT={'vlek:11':175938596,'vlek:9':891071579,'vlek:5':175938594,'vlek:8':175938597}
 lift={k:updown(way(w),False) for k,w in LIFT.items()}
-def nearest(g,p): return int(np.hypot(*(g-np.asarray(p)).T).argmin())
-def cut(g,a,b): g=resample(g,4); i,j=nearest(g,a),nearest(g,b); return g[i:j+1] if i<=j else g[j:i+1][::-1]
-def smooth(g,sig=2.5,step=6):
-    g=resample(g,step); 
-    if len(g)<5: return g
-    pad=2*g[0]-g[1:9][::-1],2*g[-1]-g[-9:-1][::-1]; q=np.vstack([pad[0],g,pad[1]]); q=ndi.gaussian_filter1d(q,sig,axis=0,mode='nearest')[len(pad[0]):-len(pad[1])]
-    q[0],q[-1]=g[0],g[-1]; return q
-def join(*gs): return np.vstack([gs[0]]+[g[1:] if np.hypot(*(g[0]-p[-1]))<1 else g for p,g in zip(gs,gs[1:])])
-forest=None
-def nudge(g,lim=14,look=45):
-    """posune čáru doprostřed průseku (jen tam, kde je les po obou stranách)"""
-    g=resample(g,6); t=np.gradient(g,axis=0); t/=np.hypot(*t.T)[:,None]; n=np.c_[-t[:,1],t[:,0]]; f=forest.astype(float); sh=np.zeros(len(g))
-    d=np.arange(0,look,2.5)
-    for i in range(len(g)):
-        e=[]
-        for s in(1,-1):
-            v=sample(f,g[i]+s*d[:,None]*n[i]); free=v<.5
-            k=np.argmax(free) if free[:7].any() else None              # čára může ležet kousek v lese
-            if k is None: e.append(None); continue
-            r=np.where(~free[k:])[0]; e.append(s*d[k+r[0]] if len(r) else None)
-        if None not in e: sh[i]=np.clip((e[0]+e[1])/2,-lim,lim)
-    w=np.ones(len(g)); w[:3]=w[-3:]=0; sh=ndi.gaussian_filter1d(sh*w,3); return g+sh[:,None]*n
-import forest as _f; forest=_f.current_forest()
 
 a3,z=way(477685303),None                              # OSM „3a“: horní Kikirikiii → horní Marta → dolní Kikirikiii
 a3=a3 if np.hypot(*(a3[0]-lift['vlek:11'][-1]))<np.hypot(*(a3[-1]-lift['vlek:11'][-1])) else a3[::-1]
@@ -83,7 +59,6 @@ def ap(h,p): q=np.c_[p,np.ones(len(p))]@h.T; return q[:,:2]/q[:,2:]
 A=np.vstack([[off[k][0][0],off[k][0][-1]] for k in lift]); B=np.vstack([[g[0],g[-1]] for g in lift.values()])
 Hm=homog(A,B)
 ca,cb=[*A],[*B]
-def at(g,u): s=np.r_[0,np.cumsum(np.hypot(*np.diff(g,axis=0).T))]; return np.c_[np.interp(u*s[-1],s,g[:,0]),np.interp(u*s[-1],s,g[:,1])]
 for k in('sjezdovka:1','sjezdovka:2','sjezdovka:3','sjezdovka:4','sjezdovka:9','sjezdovka:5','sjezdovka:8','sjezdovka:16','sjezdovka:10'):
     o=off[k][0]; w=ap(Hm,o); g=P[k][0]
     if np.hypot(*(w[0]-g[0]))+np.hypot(*(w[-1]-g[-1]))>np.hypot(*(w[-1]-g[0]))+np.hypot(*(w[0]-g[-1])): g=g[::-1]
@@ -102,7 +77,6 @@ print('KIDDO: malba → ',conv(off['vlek:10'][0][[0,-1]]).round().tolist(),'OSM 
 
 DIF={'1':'modra','2':'cervena','3':'cerna'}
 def dif(k): c=re.search(r'class="sm-obj sm-sjezdovka sm-typ-(\d)[^"]*" data-k="'+k+'"',S)[1]; return 'detska' if k=='sjezdovka:11' else DIF[c]
-def out(g,nd=1): return [[round(float(x),nd),round(float(z),nd)] for x,z in g]
 NAME={'sjezdovka:16':'Zákoutí – spojovací','sjezdovka:11':'KIDDO'}
 pistes=[]
 order=['sjezdovka:1','sjezdovka:2','sjezdovka:3','sjezdovka:4','sjezdovka:9','sjezdovka:10','sjezdovka:5','sjezdovka:8','sjezdovka:16','sjezdovka:11']
@@ -113,10 +87,6 @@ for k in order:
     pistes.append(dict(id=k,code=code,name=NAME.get(k,name),difficulty=dif(k),lines=[out(l) for l in ls],label=out(at(ls[0],np.array([lab])))[0]))
     rows.append((code,pistes[-1]['name'],length3(ls[0],dtm),int(m[1]),H(ls[0][0]),H(ls[0][-1]),src_note[k]))
 KIND={'vlek:11':('A','Kikirikiii','sedacka6'),'vlek:9':('B','Marta','sedacka4'),'vlek:5':('C','Yourpark','kotva'),'vlek:8':('D','Zákoutí','poma'),'vlek:10':('E','KIDDO','pas')}
-pyl=np.array([e['xz'] for e in osm() if e['tags'].get('aerialway')=='pylon'])
-def pylons(g,gap,real=True):
-    if real: return [p for p in g if np.hypot(*(pyl-p).T).min()<1]
-    n=max(2,round(length(g)/gap)); return list(at(np.asarray(g),np.linspace(0,1,n+1)[1:-1]))
 lifts=[]; lrows=[]
 for k,(code,name,kind) in KIND.items():
     g=lift[k]; real=k in('vlek:11','vlek:9'); m=re.search(r'délka (\d+) m',meta[k][1])
@@ -138,12 +108,6 @@ def dl(p,ks): return min(np.hypot(*(resample(g,3)-p).T).min() for k in ks for g 
 print('lampy: vzdálenost od své sjezdovky m',sorted(round(dl(p,l)) for p,(_,l) in zip(lx,lamps)))
 for c in cameras: print('kamera',c['id'],c['name'],c['at'],'%.0f m n. m.'%H(c['at']))
 # místa
-pl=[]
-def place(n,kind,la,lo,ele=None,station=None):
-    p=np.array(geo.local(la,lo)); o=dict(name=n,kind=kind,at=out([p])[0],elevation=round(ele if ele else H(p)))
-    if station: o['station']=station
-    if abs(p).max()<HALF-20: pl.append(o)
-    else: print('mimo desku:',n)
 place('Velká Deštná','stanice',50.3031217,16.3964594,1105,'vrchol'); place('Luisino údolí','stanice',50.287003,16.38829,875,'stred'); place('Deštné','stanice',50.306667,16.351959,656,'dole')
 place('Velká Deštná','vrchol',50.3015795,16.397839,1116); place('Malá Deštná','vrchol',50.315133,16.3967997,1090); place('Šerlich','vrchol',50.3304347,16.3817319,1027)
 place('Maruša','vrchol',50.2941401,16.400291,1043); place('Kamenný vrch','vrchol',50.3279367,16.3592406,1037); place('Studený vrch','vrchol',50.2907772,16.372669,883)
@@ -155,13 +119,4 @@ for e in osm():
 r=next(e['xz'] for e in osm() if e['type']=='way' and e['id']==1023790032).mean(0); pl.append(dict(name='Rozhledna Velká Deštná',kind='sluzba',at=out([r])[0],elevation=round(H(r))))
 write_json('sit.json',dict(pistes=pistes,lifts=lifts,cameras=cameras,lamps=L,places=pl))
 np.save(f'{RAW}/verejne-lampy.npy',conv(np.array(street)))
-# běžky
-tr=[]
-DN={'novice':'modra','easy':'modra','intermediate':'cervena','advanced':'cerna'}
-for e in osm():
-    t=e['tags']
-    if e['type']=='way' and 'nordic' in t.get('piste:type',''):
-        g=e['xz']; ins=np.abs(g).max(1)<HALF; idx=np.where(ins)[0]
-        for run in np.split(idx,np.where(np.diff(idx)>1)[0]+1) if len(idx) else []:
-            if len(run)>1: tr.append(dict(name=t.get('piste:name') or t.get('name'),difficulty=DN.get(t.get('piste:difficulty')),grooming=t.get('piste:grooming'),line=out(g[run])))
-write_json('bezky.json',dict(tracks=tr)); print('běžky: %d úseků, %.1f km v desce'%(len(tr),sum(length(np.array(t['line'])) for t in tr)/1000))
+write_nordic()

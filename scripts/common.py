@@ -1,11 +1,11 @@
-"""Společné načítání: výšky, korunový model, OSM v lokálních metrech. Rastry 2048², krok 2,5 m, řádek 0 = sever."""
+"""Společné načítání: výšky, korunový model, OSM v lokálních metrech. Rastry 2048², krok SIZE/2048 (Deštné 2,5 m), řádek 0 = sever."""
 import json,math,os,sys,tempfile
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 import geo
-RAW=os.path.join(HERE,'..','data-raw'); OUT=os.path.join(HERE,'..','public','data')
+M=geo.M; RAW=os.path.join(HERE,'..','data-raw',geo.SLUG); OUT=os.path.join(HERE,'..','public','data',geo.SLUG)
 N=2048; STEP=geo.SIZE/N; HALF=geo.SIZE/2
 os.makedirs(OUT,exist_ok=True)
 
@@ -20,17 +20,17 @@ def _mosaic(svc):
     for i in(0,1):
         for j in(0,1):
             t=np.array(Image.open(f'{RAW}/{svc}-{i}{j}.tif')); a[(1-j)*h:(2-j)*h,i*h:(i+1)*h]=t
-    ok=ndi.binary_opening((a>400)&(a<1300),np.ones((5,5)))       # v ploše bez dat jsou náhodná čísla, některá vypadají jako výška
+    ok=ndi.binary_opening((a>M.VYSKY[0])&(a<M.VYSKY[1]),np.ones((5,5)))       # v ploše bez dat jsou náhodná čísla, některá vypadají jako výška
     lab,n=ndi.label(ok); ok=lab==1+np.argmax(ndi.sum(ok,lab,range(1,n+1))); a[~ok]=np.nan
     return a
 
 def _terrarium():
     """Terrarium (SRTM/EU-DEM) převzorkované na naši mřížku, jen na výplň polského rohu bez dat ČÚZK."""
-    z=14; n=2**z; xs=range(8936,8939); ys=range(5532,5536)
+    z=14; n=2**z; xs,ys=M.TERRARIUM
     m=np.vstack([np.hstack([np.array(Image.open(f'{RAW}/terrarium/{z}-{x}-{y}.png').convert('RGB'),np.float64) for x in xs]) for y in ys])
     h=m[...,0]*256+m[...,1]+m[...,2]/256-32768
     # hrubá inverze UTM: lokální afinita z tří bodů stačí na 5 km (chyba < 1 m)
-    la0,lo0=50.3080,16.3715; d=0.02
+    la0,lo0=M.LAT,M.LON; d=0.02
     p0=np.array(geo.local(la0,lo0)); pe=(np.array(geo.local(la0,lo0+d))-p0)/d; pn=(np.array(geo.local(la0+d,lo0))-p0)/d
     inv=np.linalg.inv(np.array([pe,pn]).T)
     c=-HALF+(np.arange(N)+.5)*STEP; X,Z=np.meshgrid(c,c)
@@ -43,6 +43,9 @@ def rasters():
     cache=f'{RAW}/rastry.npz'
     if os.path.exists(cache): d=np.load(cache); return d['dtm'],d['can'],d['known']
     dtm=_mosaic('dmr5g'); dsm=_mosaic('dmp1g'); known=~np.isnan(dtm)
+    if not M.TERRARIUM:                                         # celá deska v Česku: jen drobné díry doplnit od nejbližšího souseda
+        if (~known).any(): print('děr v DMR5G: %.3f %%'%((~known).mean()*100)); i=ndi.distance_transform_edt(~known,return_indices=True)[1]; dtm=dtm[i[0],i[1]]
+        can=np.clip(np.nan_to_num(dsm-dtm),0,45).astype(np.float32); known=np.ones_like(known); np.savez(cache,dtm=dtm,can=can,known=known); return dtm,can,known
     ter=_terrarium(); diff=np.where(known,dtm-ter,np.nan)
     print('terrarium vs DMR5G: medián %.1f m, σ %.1f m'%(np.nanmedian(diff),np.nanstd(diff)))
     # rozdíl na hranici protáhnout dovnitř a postupně utlumit k mediánu

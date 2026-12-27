@@ -1,4 +1,4 @@
-"""Kontrolní obrázky: shots/teren-kontrola.png (areál) a shots/teren-celek.png (celá deska)."""
+"""Kontrolní obrázky: shots/<středisko>-areal.png (areál) a shots/<středisko>-celek.png (celá deska)."""
 from common import *
 from PIL import ImageDraw,ImageFont
 dtm,can0,known=rasters(); k=np.load(f'{RAW}/kontrola.npz'); net=json.load(open(f'{OUT}/sit.json')); bud=json.load(open(f'{OUT}/budovy.json'))
@@ -30,4 +30,4 @@ def draw(x0,z0,w,size,name,labels=True):
     for p in net['pistes']: x,z=T(p['label']); d.ellipse([x-13,z-13,x+13,z+13],fill=C[p['difficulty']],outline=(255,255,255)); d.text((x,z),p['code'],fill=(255,255,255),font=F(15),anchor='mm')
     for p in net['places']: x,z=T(p['at']); d.text((x+6,z-7),f"{p['name']} {p['elevation']} [{p['kind'][:3]}]",fill=(120,0,60) if p['kind']=='stanice' else (0,0,0),font=F(14)); d.ellipse([x-3,z-3,x+3,z+3],fill=(120,0,60))
     im.save(os.path.join(HERE,'..','shots',name))
-draw(-950,780,1400,1400,'teren-kontrola.png'); draw(-HALF,-HALF,geo.SIZE,1700,'teren-celek.png')
+os.makedirs(os.path.join(HERE,'..','shots'),exist_ok=True); draw(*M.KONTROLA,1400,geo.SLUG+'-areal.png'); draw(-HALF,-HALF,geo.SIZE,1700,geo.SLUG+'-celek.png')

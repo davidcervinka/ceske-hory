@@ -1,0 +1,32 @@
+/** Nastavení jednoho střediska, společné pro web i server. Jen data, žádné výpočty a žádné importy z three ani node. */
+import type { LevelId } from '../shared/types.ts';
+
+export type Slug = 'destne' | 'ricky' | 'spindl';
+/** záběr kamery: x, z = kam se díváme (m od středu desky), lift = výška cíle nad terénem, dist = odstup, az = odkud (0 = ze severu, kladně k východu), pitch = sklon ve stupních */
+export interface Shot { x: number; z: number; lift: number; dist: number; az: number; pitch: number }
+
+export interface Stredisko {
+  slug: Slug;
+  /** adresa na webu: '/', '/ricky', '/spindl' */
+  path: string;
+  /** „Deštné“, „v Orlických horách“, „v Deštném“, „z Deštného“ */
+  name: string; region: string; at: string; from: string;
+  /** popis pro vyhledávače a náhledy odkazů, do 160 znaků */
+  description: string;
+  /** hlavní web areálu; news = stránka s aktuální zprávou */
+  web: { name: string; host: string; url: string; news: string };
+  /** střed a hrana desky v metrech; musí sedět se scripts/strediska/<slug>.py */
+  center: { lat: number; lon: number }; size: number;
+  /** místa předpovědi: vrchol = nejvyšší hora, nahore a dole = stanice hlavní lanovky; výšky z terénu ČÚZK */
+  levels: Record<LevelId, { elevation: number; lat: number; lon: number }>;
+  /** nejvyšší hora: „Velká Deštná“, „na Velké Deštné“ */
+  summit: { name: string; at: string };
+  /** běžná zimní pokrývka pro kreslení, když stanice mlčí */
+  usualSnow: { elevation: number; cm: number }[];
+  /** pohledy v horní liště v pořadí, první je výchozí; 'areal' a 'celek' jsou povinné */
+  views: { id: string; name: string; shot: Shot }[];
+  /** vrstva Běžky; null = středisko ji zatím nemá */
+  nordic: { view: Shot; name: string } | null;
+  /** co ukazuje web areálu, do okna O datech */
+  sourceNote: string;
+}

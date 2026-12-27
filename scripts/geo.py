@@ -1,5 +1,8 @@
-"""WGS84 -> UTM 33N and the slab's local frame (metres, x = east, z = south, origin = slab centre)."""
-import math
+"""WGS84 → UTM 33N a místní soustava desky (metry, x = východ, z = jih, počátek = střed desky).
+Středisko vybírá proměnná STREDISKO (destne, ricky, spindl…); jeho nastavení je v scripts/strediska/<středisko>.py."""
+import importlib.util,math,os
+SLUG=os.environ.get('STREDISKO','destne')
+_s=importlib.util.spec_from_file_location('stredisko',os.path.join(os.path.dirname(os.path.abspath(__file__)),'strediska',SLUG+'.py')); M=importlib.util.module_from_spec(_s); _s.loader.exec_module(M)
 A=6378137.0; F=1/298.257223563; K0=0.9996; E0=500000.0; LON0=math.radians(15)
 E2=F*(2-F); EP2=E2/(1-E2)
 def utm(lat,lon):
@@ -10,8 +13,12 @@ def utm(lat,lon):
     x=K0*n*(a+(1-t+c)*a**3/6+(5-18*t+t*t+72*c-58*EP2)*a**5/120)+E0
     y=K0*(m+n*math.tan(p)*(a*a/2+(5-t+9*c+4*c*c)*a**4/24+(61-58*t+t*t+600*c-330*EP2)*a**6/720))
     return x,y
-SIZE=5120.0                       # slab edge in metres
-CX,CY=utm(50.3080,16.3715)        # slab centre
+SIZE=float(M.SIZE)
+CX,CY=utm(M.LAT,M.LON)
 X0,Y0=CX-SIZE/2,CY-SIZE/2
 def local(lat,lon):
     x,y=utm(lat,lon); return x-CX,-(y-CY)
+def bbox():
+    """výřez pro OpenStreetMap: ze souboru střediska, jinak deska s okrajem 300 m"""
+    if getattr(M,'BBOX',None): return M.BBOX
+    h=SIZE/2+300; dla=h/111200; dlo=h/(111320*math.cos(math.radians(M.LAT))); return M.LAT-dla,M.LON-dlo,M.LAT+dla,M.LON+dlo

@@ -1,6 +1,7 @@
 /** Sdílený kontrakt mezi serverem, scénou a UI. Mění ho jen integrátor. Větry v km/h, výšky v m n. m., čas v ms (epoch), pokud není uvedeno jinak. */
 
-export type SourceId = 'destne' | 'serlich' | 'chmu' | 'openmeteo';
+/** areal = web střediska, serlich = menší soused Deštného */
+export type SourceId = 'areal' | 'serlich' | 'chmu' | 'openmeteo';
 export interface SourceInfo {
   id: SourceId; name: string; url: string;
   ok: boolean;
@@ -14,6 +15,8 @@ export interface SourceInfo {
 export type StationId = 'vrchol' | 'stred' | 'dole';
 export interface StationReading {
   id: StationId; name: string; elevation: number;
+  /** kdo měří: ČHMÚ, nebo vlastní čidlo areálu */
+  owner?: 'chmu' | 'areal';
   /** čas posledního měření teploty / sněhu; když chybí, je null a hodnoty taky */
   at: number | null;
   temp: number | null; snowCm: number | null; humidity: number | null;
@@ -27,8 +30,20 @@ export interface StationReading {
 }
 
 export type Difficulty = 'modra' | 'cervena' | 'cerna' | 'detska';
-export interface PisteInfo { id: string; code: string; name: string; difficulty: Difficulty; lengthM: number | null; lit: boolean; open: boolean | null }
-export interface LiftInfo { id: string; code: string; name: string; lengthM: number | null; perHour: number | null; seats: number | null; open: boolean | null }
+export interface PisteInfo {
+  /** 'sjezdovka:…' */
+  id: string; code: string; name: string; difficulty: Difficulty; lengthM: number | null; lit: boolean; open: boolean | null;
+  /** výška sněhu na trati podle areálu v cm, když ji zveřejňuje */
+  snowCm?: number | null;
+  /** druh sněhu podle areálu, česky a krátce („technický sníh“) */
+  snowType?: string | null;
+  /** část velkého střediska („Svatý Petr“); v panelu podle ní dělíme seznam */
+  area?: string;
+}
+export interface LiftInfo {
+  /** 'vlek:…', i pro lanovky */
+  id: string; code: string; name: string; lengthM: number | null; perHour: number | null; seats: number | null; open: boolean | null; area?: string;
+}
 export interface DayPlan { date: string; day: string[]; evening: string[] }
 export interface Hours { from: string; to: string }
 
@@ -36,13 +51,16 @@ export interface Status {
   generatedAt: number;
   resort: {
     hoursDay: Hours; hoursEvening: Hours | null;
-    /** dnešní zpráva z destne.cz, zkrácená na první věty */
+    /** dnešní zpráva z webu areálu, zkrácená na první věty */
     message: string | null;
     pistes: PisteInfo[]; lifts: LiftInfo[];
-    /** plán provozu na dalších cca 14 dní podle destne.cz/mapa, klíče jako 'sjezdovka:1', 'vlek:11' */
+    /** plán provozu po dnech, klíče jako 'sjezdovka:1', 'vlek:11'; prázdný, když areál plán dopředu nezveřejňuje */
     plan: DayPlan[];
+    /** poslední den sezony (RRRR-MM-DD), když ho areál uvádí */
+    seasonEnd?: string | null;
   };
-  serlich: { open: boolean | null; hours: Hours | null; liftsText: string | null; groomingText: string | null };
+  /** jen Deštné */
+  serlich: { open: boolean | null; hours: Hours | null; liftsText: string | null; groomingText: string | null } | null;
   stations: StationReading[];
   sources: SourceInfo[];
 }
@@ -66,19 +84,23 @@ export type LevelId = 'vrchol' | 'nahore' | 'dole';
 export interface Forecast {
   generatedAt: number;
   model: string;
-  /** vrchol = Velká Deštná 1105 m, nahore = horní stanice Kikirikiii, dole = dolní stanice */
+  /** vrchol = nejvyšší hora, nahore = horní stanice hlavní lanovky, dole = dolní stanice; místa určuje src/strediska */
   levels: Record<LevelId, { elevation: number; hours: HourPoint[] }>;
   days: { date: string; sunrise: number; sunset: number }[];
   source: SourceInfo;
 }
 
-export interface CameraInfo { id: string; name: string; place: string; youtube: string | null; pageUrl: string }
+export interface CameraInfo {
+  id: string; name: string; place: string; youtube: string | null; pageUrl: string;
+  /** smíme ukázat snímek přímo u nás? false = jen odkaz na web areálu */
+  image: boolean;
+}
 
 /* ---------- statická data upečená skripty (public/data) ---------- */
 export type XZ = [number, number];
 export interface TerrainMeta { size: number; n: number; hMin: number; hMax: number; center: { lat: number; lon: number }; trees: number }
 export interface NetPiste { id: string; code: string; name: string; difficulty: Difficulty; lines: XZ[][]; label: XZ }
-export interface NetLift { id: string; code: string; name: string; kind: 'sedacka6' | 'sedacka4' | 'kotva' | 'poma' | 'pas'; line: XZ[]; pylons: XZ[] }
+export interface NetLift { id: string; code: string; name: string; kind: 'sedacka6' | 'sedacka4' | 'sedacka2' | 'kotva' | 'poma' | 'pas'; line: XZ[]; pylons: XZ[] }
 export interface NetCamera { id: string; name: string; at: XZ }
 export interface NetLamp { at: XZ; lights: string[] }
 export interface NetPlace { name: string; kind: 'vrchol' | 'obec' | 'stanice' | 'sluzba'; at: XZ; elevation: number; station?: StationId }
@@ -99,7 +121,8 @@ export interface SceneState {
   running: boolean;                                    // jsme v provozní době → lanovky jedou
   evening: boolean;                                    // svítí lampy
 }
-export type ViewId = 'areal' | 'celek' | 'vrchol' | 'udoli' | 'hreben';
+/** 'areal' a 'celek' má každé středisko, 'hreben' je výchozí pohled běžek; další podle src/strediska */
+export type ViewId = string;
 export interface Projected { x: number; y: number; visible: boolean; distance: number }
 export interface SceneApi {
   ready: Promise<void>;

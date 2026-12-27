@@ -1,4 +1,4 @@
-"""Upeče terén, masky, stromy a budovy do public/data. Nejdřív spusť network.py (sit.json určuje sjezdovky a lampy)."""
+"""Upeče terén, masky, stromy a budovy do public/data. Nejdřív spusť strediska/<středisko>_sit.py (sit.json určuje sjezdovky a lampy)."""
 import io
 from common import *
 from forest import current_canopy,poly_mask
@@ -17,13 +17,15 @@ def dist(lines): return ndi.distance_transform_edt(~raster_lines(lines))*STEP
 # ---------- sjezdovky ----------
 bld=poly_mask(lambda t:'building' in t)
 forest=ndi.gaussian_filter((can>4).astype(np.float32),1.2)>.45
-HW={'sjezdovka:1':(17,9),'sjezdovka:2':(48,16),'sjezdovka:3':(15,9),'sjezdovka:4':(30,13),'sjezdovka:9':(14,8),'sjezdovka:10':(12,8),'sjezdovka:5':(34,14),'sjezdovka:8':(34,12),'sjezdovka:16':(9,6),'sjezdovka:11':(0,0),'serlich:sjezdovka':(45,16)}
+HW=M.SIRKY
 pis=np.zeros((N,N),bool); core=np.zeros((N,N),bool)
 for p in net['pistes']:
     hw,c=HW[p['id']]
     for i,l in enumerate(p['lines']):
         if hw: d=dist([l]); k=.5 if i else 1; pis|=(d<hw*k)&~forest; core|=d<c*(1 if i==0 else .7)
-kid=Image.new('L',(N,N),0); ImageDraw.Draw(kid).polygon([tuple(q) for q in px([[-884,887],[-829,874],[-824,980],[-862,985],[-880,942]])],fill=255); kid=np.array(kid)>127
+kid=Image.new('L',(N,N),0)
+for g in M.PLOCHY: ImageDraw.Draw(kid).polygon([tuple(q) for q in px(g)],fill=255)
+kid=np.array(kid)>127
 pis|=core|kid; pis=ndi.binary_opening(pis,iterations=1)|core; pis&=~bld
 lab,n=ndi.label(pis); keep=np.unique(lab[core|kid]); pis=np.isin(lab,keep[keep>0])
 piste=ndi.gaussian_filter(pis.astype(np.float32),1.1)
@@ -84,13 +86,13 @@ write('vyska.bin',np.round((hh-lo)/(hi-lo)*65535).astype('<u2').tobytes())
 # ---------- stromy: vrcholy korun ----------
 jit=can+rng.random(can.shape)*.4*(can>0); top=(jit==ndi.maximum_filter(jit,3))&(can>3.2); r,co=np.where(top)
 x=-HALF+(co+.5+rng.uniform(-.42,.42,len(r)))*STEP; z=-HALF+(r+.5+rng.uniform(-.42,.42,len(r)))*STEP
-near=np.exp(-((np.hypot((x+330)/1.15,z-1300))/750)**2)+.5*np.exp(-(np.hypot(x+200,z+1900)/350)**2); w=.16+near
-key=-np.log(rng.random(len(r)))/w; K=min(90000,len(r)); sel=np.argsort(key)[:K]; rng.shuffle(sel)
+near=sum(v*np.exp(-(np.hypot((x-a)/ex,(z-b)/ez)/r_)**2) for v,a,b,ex,ez,r_ in M.OHNISKA); w=.16+near
+key=-np.log(rng.random(len(r)))/w; K=min(M.STROMU,len(r)); sel=np.argsort(key)[:K]; rng.shuffle(sel)
 # druh podle jarního ortofota: smrk je tmavý, listnáč světlý; v Polsku bez ortofota jehličnany
 from forest import luminance
 L_=luminance()[r,co]; hgt=can[r,co]; elev=dtm[r,co]
 wood=ndi.binary_dilation(poly_mask(lambda t:t.get('landuse')=='forest' or t.get('natural')=='wood'),iterations=2)[r,co]
-kind=known[r,co]&(elev<960)&((L_>84)|(~wood&(L_>66)&(rng.random(len(r))<.75)))
+kind=known[r,co]&(elev<M.LISTNACE_DO)&((L_>84)|(~wood&(L_>66)&(rng.random(len(r))<.75)))
 rec=np.zeros(K,dtype=[('x','<u2'),('z','<u2'),('h','u1'),('k','u1')])
 rec['x']=np.clip((x[sel]+HALF)/geo.SIZE*65535,0,65535); rec['z']=np.clip((z[sel]+HALF)/geo.SIZE*65535,0,65535); rec['h']=np.clip(hgt[sel]*5,0,255); rec['k']=kind[sel]
 write('stromy.bin',rec.tobytes()); print('  korun nalezeno %d, vybráno %d, listnáčů %d, medián výšky %.1f m'%(len(r),K,kind[sel].sum(),np.median(hgt[sel])))
@@ -124,6 +126,6 @@ for e in osm():
     if b=='garage': eave=2.5
     B.append([round(float(ce[0]),1),round(float(ce[1]),1),round(float(s[0]),1),round(float(s[1]),1),round(a,3),round(eave,1),k])
 write_json('budovy.json',B); print('  budov',len(B),'typy',{k:sum(b[6]==k for b in B) for k in(0,1,2)},'okap medián',np.median([b[5] for b in B]))
-write_json('teren.json',dict(size=int(geo.SIZE),n=n,hMin=lo,hMax=hi,center=dict(lat=50.3080,lon=16.3715),trees=K)); print('  hMin/hMax',lo,hi)
-for x_,z_ in(net['lifts'][0]['line'][0],net['lifts'][0]['line'][-1]): print('  Kikirikiii stanice',(x_,z_),'%.1f m'%sample(dtm,[[x_,z_]])[0])
+write_json('teren.json',dict(size=int(geo.SIZE),n=n,hMin=lo,hMax=hi,center=dict(lat=M.LAT,lon=M.LON),trees=K)); print('  hMin/hMax',lo,hi)
+for x_,z_ in(net['lifts'][0]['line'][0],net['lifts'][0]['line'][-1]): print('  '+net['lifts'][0]['name']+' stanice',(x_,z_),'%.1f m'%sample(dtm,[[x_,z_]])[0])
 np.savez(f'{RAW}/kontrola.npz',piste=piste,density=density,lamp=lamp,ao=ao,road=road,water=water)
