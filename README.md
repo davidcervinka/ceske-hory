@@ -1,5 +1,7 @@
 # České hory
 
+**Živě: [ceske-hory.vercel.app](https://ceske-hory.vercel.app)**
+
 Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovky, webkamery a upravené běžecké stopy na jedné stránce.
 
 Prvním střediskem je **Deštné v Orlických horách**. Další česká střediska budou přibývat.
