@@ -23,13 +23,15 @@ export class Rig {
   private slide = { az: 0, pitch: 0, x: 0, z: 0 };
   /** poslední dotyk už byl tah nebo víc prstů, takže to není klepnutí */
   dragged = false;
+  /** kolikrát je deska větší než 8 km; o tolik dál smí kamera */
+  readonly k: number;
   constructor(el: HTMLElement, g: Ground, views: Record<string, Shot>) {
-    this.g = g; this.views = views; this.bindTouch(el);
+    this.g = g; this.views = views; this.k = Math.max(1, g.size / 8000); this.camera.far *= this.k; this.bindTouch(el);
     // OrbitControls dostane jen myš a pero; tenhle posluchač musí být zapsaný dřív než jeho vlastní
     el.addEventListener('pointerdown', e => { c.enabled = e.pointerType !== 'touch'; }, { capture: true, signal: this.off.signal });
     const c = this.controls = new OrbitControls(this.camera, el); el.addEventListener('pointerdown', () => { c.enabled = true; }, { signal: this.off.signal });
     c.enableDamping = true; c.dampingFactor = .07; c.rotateSpeed = .55; c.zoomSpeed = .8; c.panSpeed = .9; c.screenSpacePanning = false; c.zoomToCursor = true;
-    c.minDistance = 240; c.maxDistance = 21000; c.minPolarAngle = (90 - HIGH) * RAD; c.maxPolarAngle = (90 - LOW) * RAD;
+    c.minDistance = 240; c.maxDistance = 21000 * this.k; c.minPolarAngle = (90 - HIGH) * RAD; c.maxPolarAngle = (90 - LOW) * RAD;
     c.addEventListener('start', () => { this.fly = null; this.halt(); });
   }
   /* ---------- dotyk ----------
@@ -99,7 +101,7 @@ export class Rig {
     const x = clamp(s.x, -this.g.half, this.g.half), z = clamp(s.z, -this.g.half, this.g.half), t = this.controls.target.set(x, this.g.at(x, z) + s.lift, z), a = s.az * RAD, p = s.pitch * RAD;
     this.camera.position.set(t.x + Math.sin(a) * Math.cos(p) * s.dist, t.y + Math.sin(p) * s.dist, t.z - Math.cos(a) * Math.cos(p) * s.dist); this.camera.lookAt(t);
   }
-  fitted(v: ViewId): Shot { const s = this.views[v] ?? Object.values(this.views)[0]; return v === 'celek' || v === 'trasy' ? this.whole(s) : { ...s, dist: Math.min(this.fit(s.dist), 12400) }; }
+  fitted(v: ViewId): Shot { const s = this.views[v] ?? Object.values(this.views)[0]; return v === 'celek' || v === 'trasy' ? this.whole(s) : { ...s, dist: Math.min(this.fit(s.dist), 12400 * this.k) }; }
   /** celá deska i s hranami do volné plochy displeje */
   private whole(s: Shot): Shot {
     const H = this.g.half, pts: [number, number, number][] = [];
@@ -116,7 +118,7 @@ export class Rig {
       this.apply(o); this.camera.updateMatrixWorld(); let l = 1e9, r = -1e9, t = 1e9, b = -1e9;
       for (const [x, y, z] of pts) { v.set(x, y, z).project(this.camera); const X = (v.x + 1) / 2 * this.w, Y = (1 - v.y) / 2 * this.h; l = Math.min(l, X); r = Math.max(r, X); t = Math.min(t, Y); b = Math.max(b, Y); }
       const cx = (l + r) / 2 - (from + this.w - this.pad.right) / 2, cy = (t + b) / 2 - (this.pad.top + this.h - this.pad.bottom) / 2 - ah * .04, m = px * o.dist, a = o.az * RAD;
-      o.x -= Math.cos(a) * cx * m; o.z -= Math.sin(a) * cx * m; o.lift -= cy * m / Math.cos(o.pitch * RAD); o.dist = clamp(o.dist * (1 + (Math.max((r - l) / aw, (b - t) / ah) - 1) * .9), near, 20500);
+      o.x -= Math.cos(a) * cx * m; o.z -= Math.sin(a) * cx * m; o.lift -= cy * m / Math.cos(o.pitch * RAD); o.dist = clamp(o.dist * (1 + (Math.max((r - l) / aw, (b - t) / ah) - 1) * .9), near, 20500 * this.k);
     }
     this.pad = pad; this.applyPad(); this.apply(keep); return o;
   }
@@ -179,6 +181,6 @@ export class Rig {
   code(): string { const s = this.shot(); return [s.x, s.z, s.dist, s.az * 10, s.pitch * 10, s.lift].map(v => Math.round(v).toString(36)).join('.'); }
   decode(c: string): Shot | null {
     const p = c.split('.').map(v => parseInt(v, 36)); if (p.length < 5 || p.length > 6 || p.some(v => !Number.isFinite(v))) return null;
-    return { x: p[0]!, z: p[1]!, lift: clamp(p[5] ?? 30, -2500, 400), dist: clamp(p[2]!, 240, 20500), az: p[3]! / 10, pitch: clamp(p[4]! / 10, 6, 78) };
+    return { x: p[0]!, z: p[1]!, lift: clamp(p[5] ?? 30, -2500, 400), dist: clamp(p[2]!, 240, 20500 * this.k), az: p[3]! / 10, pitch: clamp(p[4]! / 10, 6, 78) };
   }
 }

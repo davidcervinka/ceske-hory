@@ -14,6 +14,7 @@ def utm(lat,lon):
     y=K0*(m+n*math.tan(p)*(a*a/2+(5-t+9*c+4*c*c)*a**4/24+(61-58*t+t*t+600*c-330*EP2)*a**6/720))
     return x,y
 SIZE=float(M.SIZE)
+N=getattr(M,'RASTR',2048)   # body rastrů na hranu desky
 CX,CY=utm(M.LAT,M.LON)
 X0,Y0=CX-SIZE/2,CY-SIZE/2
 def local(lat,lon):

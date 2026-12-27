@@ -51,14 +51,20 @@ async function grab(url: string, got: (bytes: number) => void): Promise<Uint8Arr
   }
 }
 const json = <T>(b: Uint8Array): T => JSON.parse(new TextDecoder().decode(b)) as T;
-const image = async (b: Uint8Array<ArrayBuffer>) => maskTexture(await createImageBitmap(new Blob([b], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) as unknown as HTMLImageElement);
+/** max = strop hrany v bodech: podrobnější masky velkých desek by slabému telefonu vzaly moc paměti */
+const image = async (b: Uint8Array<ArrayBuffer>, max: number) => {
+  const o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' } as const; let m = await createImageBitmap(new Blob([b], { type: 'image/webp' }), o);
+  if (m.width > max) { const big = m; m = await createImageBitmap(big, { ...o, resizeWidth: max, resizeHeight: max, resizeQuality: 'high' }); big.close(); }
+  return maskTexture(m as unknown as HTMLImageElement);
+};
 
 /** přibližný součet velikostí po rozbalení, jen pro ukazatel; stromy přibudou podle počtu dílů */
 const TOTAL = 1.33e6, PART = 9e4;
 /** parts = kolik dílů stromů stáhnout (1–3); slabší zařízení jich kreslí míň, tak ať zbytek ani nestahuje */
 export async function loadData(url: (file: string) => string, parts: number, onProgress: (p: number) => void): Promise<SceneData> {
-  let sum = 0; const total = TOTAL + PART * parts, get = (f: string) => grab(url(f), n => { sum += n; onProgress(Math.min(sum / total, 1)); });
-  const [meta, high, houses, net, m1, m2, trees] = await Promise.all([get('teren.json'), get('vysky.bin'), get('budovy.json'), get('sit.json'), get('maska1.webp'), get('maska2.webp'), Promise.all([1, 2, 3].slice(0, parts).map(i => get(`stromy-${i}.bin`)))]);
-  const [mask1, mask2] = await Promise.all([image(m1), image(m2)]), t = json<TerrainMeta>(meta);
+  let sum = 0, total = TOTAL + PART * parts; const get = (f: string) => grab(url(f), n => { sum += n; onProgress(Math.min(sum / total, 1)); });
+  const small = get('teren.json').then(b => { const kb = json<{ kb?: number[] }>(b).kb; if (kb) total = kb.slice(0, 1 + parts).reduce((a, x) => a + x * 1024, 0); return b; });   // velká deska si součet nese s sebou
+  const [meta, high, houses, net, m1, m2, trees] = await Promise.all([small, get('vysky.bin'), get('budovy.json'), get('sit.json'), get('maska1.webp'), get('maska2.webp'), Promise.all([1, 2, 3].slice(0, parts).map(i => get(`stromy-${i}.bin`)))]);
+  const [mask1, mask2] = await Promise.all([m1, m2].map(m => image(m, parts > 1 ? 4096 : 2048))), t = json<TerrainMeta>(meta);
   return { meta: t, ground: new Ground(t, heights(high, t.n)), trees, houses: json<House[]>(houses), net: json<Network>(net), mask1, mask2 };
 }

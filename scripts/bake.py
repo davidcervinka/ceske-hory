@@ -1,7 +1,7 @@
 """Upeče terén, masky, stromy a budovy do public/data. Nejdřív spusť strediska/<středisko>_sit.py (sit.json určuje sjezdovky a lampy)."""
 import io
 from common import *
-from forest import current_canopy,poly_mask
+from forest import current_canopy,poly_mask,rings_of
 from PIL import ImageDraw
 rng=np.random.default_rng(7)
 dtm,can0,known=rasters(); can=current_canopy().copy()
@@ -45,6 +45,10 @@ road=np.array(im.resize((N,N),Image.BOX),np.float32)/255
 im=Image.new('L',(N*2,N*2),0); d=ImageDraw.Draw(im)
 for e in osm():
     t=e['tags']
+    if e['type']=='relation' and t.get('natural')=='water':       # jen se zapnutým RELACE
+        for inner in(False,True):
+            for r in rings_of([m['xz'] for m in e.get('members',[]) if 'xz' in m and (m.get('role')=='inner')==inner]):
+                if len(r)>2: d.polygon([tuple(q*2+.5) for q in px(r)],fill=0 if inner else 255)
     if e['type']!='way': continue
     if t.get('natural')=='water': d.polygon([tuple(q*2+.5) for q in px(e['xz'])],fill=255)
     elif 'waterway' in t: d.line([tuple(q*2+.5) for q in px(e['xz'])],fill=230 if t['waterway']=='river' else 150,width=3 if t['waterway']=='river' else 1)
@@ -74,12 +78,12 @@ for L in net['lamps']:
     D=np.hypot(X[w]-m[0],Z[w]-m[1]); lamp[w]=np.maximum(lamp[w],np.clip(np.exp(-(D/27)**2)*1.05,0,1))
 lamp*=1-.75*np.clip(density*1.4,0,1)
 
-def webp(name,chs):
-    b=io.BytesIO(); Image.fromarray((np.stack([np.clip(x,0,1) for x in chs],-1)*255+.5).astype('uint8')).save(b,'WEBP',quality=75,method=6); write(name,b.getvalue())
-webp('maska1.webp',[piste,density,lamp]); webp('maska2.webp',[road,water,ao])
+def webp(name,chs,size=N,quality=75):
+    b=io.BytesIO(); im=Image.fromarray((np.stack([np.clip(x,0,1) for x in chs],-1)*255+.5).astype('uint8')); im=im if size==N else im.resize((size,size),Image.LANCZOS); im.save(b,'WEBP',quality=quality,method=6); write(name,b.getvalue())
+webp('maska1.webp',[piste,density,lamp]); webp('maska2.webp',[road,water,ao],*getattr(M,'MASKA2',()))
 
 # ---------- výšky ----------
-n=641; g=ndi.gaussian_filter(dtm,1.3); v=np.linspace(-HALF,HALF,n); XX,ZZ=np.meshgrid(v,v)
+n=getattr(M,'VYSKY_N',641); g=ndi.gaussian_filter(dtm,1.3); v=np.linspace(-HALF,HALF,n); XX,ZZ=np.meshgrid(v,v)
 hh=sample(g,np.c_[XX.ravel(),ZZ.ravel()]).reshape(n,n); lo,hi=float(np.floor(hh.min())),float(np.ceil(hh.max()))
 write('vysky.bin',pack_heights(hh-lo))
 
@@ -124,7 +128,13 @@ for e in osm():
     eave=float(np.clip(eave,2.4,13)); 
     if b=='garage': eave=2.5
     B.append([round(float(ce[0]),1),round(float(ce[1]),1),round(float(s[0]),1),round(float(s[1]),1),round(a,3),round(eave,1),k])
+if hasattr(M,'BUDOVY'):                                          # město na okraji velké desky: daleko od tratí jen větší domy a hrubší čísla
+    from scipy.spatial import cKDTree
+    small,far=M.BUDOVY; ln=[l for p in net['pistes'] for l in p['lines']]+[l['line'] for l in net['lifts']]+[t['line'] for t in json.load(open(f'{OUT}/bezky.json'))['tracks']]
+    dd=cKDTree(np.vstack([resample(l,25) for l in ln])).query(np.array([b[:2] for b in B]))[0]
+    B=[b if q<far else [round(v) for v in b[:4]]+[round(b[4],2),round(b[5]),b[6]] for b,q in zip(B,dd) if q<far or b[2]*b[3]>=small]
 write_json('budovy.json',B); print('  budov',len(B),'typy',{k:sum(b[6]==k for b in B) for k in(0,1,2)},'okap medián',np.median([b[5] for b in B]))
-write_json('teren.json',dict(size=int(geo.SIZE),n=n,hMin=lo,hMax=hi,center=dict(lat=M.LAT,lon=M.LON),trees=K)); print('  hMin/hMax',lo,hi)
+kb=lambda *f: round(sum(os.path.getsize(f'{OUT}/{x}') for x in f)/1024)
+write_json('teren.json',dict(size=int(geo.SIZE),n=n,hMin=lo,hMax=hi,center=dict(lat=M.LAT,lon=M.LON),trees=K)|(dict(kb=[kb('vysky.bin','budovy.json','sit.json','maska1.webp','maska2.webp'),*(kb(f'stromy-{i}.bin') for i in(1,2,3))]) if N!=2048 else {})); print('  hMin/hMax',lo,hi)
 for x_,z_ in(net['lifts'][0]['line'][0],net['lifts'][0]['line'][-1]): print('  '+net['lifts'][0]['name']+' stanice',(x_,z_),'%.1f m'%sample(dtm,[[x_,z_]])[0])
 np.savez(f'{RAW}/kontrola.npz',piste=piste,density=density,lamp=lamp,ao=ao,road=road,water=water)

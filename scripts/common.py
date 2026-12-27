@@ -1,4 +1,4 @@
-"""Společné načítání: výšky, korunový model, OSM v lokálních metrech. Rastry 2048², krok SIZE/2048 (Deštné 2,5 m), řádek 0 = sever."""
+"""Společné načítání: výšky, korunový model, OSM v lokálních metrech. Rastry 2048² (nebo RASTR střediska), krok SIZE/N (Deštné 2,5 m), řádek 0 = sever."""
 import json,math,os,sys,tempfile
 import numpy as np
 from PIL import Image
@@ -6,7 +6,7 @@ from scipy import ndimage as ndi
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 import geo
 M=geo.M; RAW=os.path.join(HERE,'..','data-raw',geo.SLUG); OUT=os.path.join(HERE,'..','public','data',geo.SLUG)
-N=2048; STEP=geo.SIZE/N; HALF=geo.SIZE/2
+N=geo.N; STEP=geo.SIZE/N; HALF=geo.SIZE/2
 os.makedirs(OUT,exist_ok=True)
 
 def write(name,data):
@@ -86,6 +86,7 @@ def osm():
     global _osm
     if _osm is None:
         _osm=[e for e in json.load(open(f'{RAW}/osm.json'))['elements'] if e['type']!='relation']+json.load(open(f'{RAW}/osm-lesy.json'))['elements']
+        if getattr(M,'RELACE',False): _osm+=json.load(open(f'{RAW}/osm-relace.json'))['elements']   # přehrady s ostrovy a běžecké okruhy
         for e in _osm:
             e.setdefault('tags',{})
             if 'geometry' in e: e['xz']=np.array([geo.local(p['lat'],p['lon']) for p in e['geometry'] if p])
