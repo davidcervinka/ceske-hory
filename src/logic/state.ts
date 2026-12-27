@@ -36,7 +36,14 @@ export function planFor(status: Status | null, date: string): Plan | null {
   const { plan, pistes, lifts, seasonEnd } = status.resort, known = plan.find(p => p.date === date); if (known) return known;
   if (plan.length > 1 || date <= dayKey(status.generatedAt) || (seasonEnd && date > seasonEnd)) return null;
   const day = [...pistes, ...lifts].filter(x => x.open).map(x => x.id);
-  return day.some(isLift) ? { date, day, evening: [], guess: true } : null;
+  return day.some(isLift) ? { date, day, evening: litNow(status), guess: true } : null;
+}
+/** bez plánu: večer svítí osvětlené sjezdovky a k nim určené vleky, které jedou přes den */
+const litNow = (s: Status) => (s.resort.hoursEvening ? [...s.resort.pistes, ...s.resort.lifts].filter(x => x.lit && x.open).map(x => x.id) : []);
+/** co jede na večerní lyžování; dnešek bez plánu odhadujeme stejně jako další dny */
+export function eveningFor(status: Status | null, date: string): string[] {
+  const plan = planFor(status, date); if (plan) return plan.evening;
+  return status && !status.resort.plan.length && date === dayKey(status.generatedAt) ? litNow(status) : [];
 }
 const isPiste = (id: string) => id.startsWith('sjezdovka:');
 const isLift = (id: string) => id.startsWith('vlek:');
@@ -51,11 +58,11 @@ export function operationAt(t: number, now: number, status: Status | null): Oper
   const none: Operation = { phase: 'zavreno', open: {}, running: false, known: 'ne', hoursDay: null, hoursEvening: null };
   if (!status) return none;
   const date = dayKey(t), h = hourOf(t), today = date === dayKey(now);
-  const plan = planFor(status, date);
+  const plan = planFor(status, date), evening = eveningFor(status, date);
   const day = { from: parseHour(status.resort.hoursDay.from), to: parseHour(status.resort.hoursDay.to) };
   const ev = status.resort.hoursEvening && { from: parseHour(status.resort.hoursEvening.from), to: parseHour(status.resort.hoursEvening.to) };
   const hasDay = plan ? plan.day.some(isLift) : today && status.resort.lifts.some(l => l.open);
-  const hasEv = !!ev && !!plan?.evening.some(isLift);
+  const hasEv = !!ev && evening.some(isLift);
 
   let phase: Phase;
   if (!hasDay && !hasEv) phase = 'zavreno';
@@ -66,9 +73,9 @@ export function operationAt(t: number, now: number, status: Status | null): Oper
   else phase = 'po';
 
   const open: Record<string, boolean> = {};
-  const list = phase === 'pred' || phase === 'den' ? plan?.day : phase === 'pauza' || phase === 'vecer' ? plan?.evening : [];
+  const list = phase === 'pred' || phase === 'den' ? plan?.day : phase === 'pauza' || phase === 'vecer' ? evening : [];
   for (const id of allIds(status)) open[id] = !!list?.includes(id);
-  let known: Operation['known'] = plan ? (plan.guess ? 'odhad' : 'plan') : 'ne';
+  let known: Operation['known'] = plan ? (plan.guess ? 'odhad' : 'plan') : evening.length && (phase === 'pauza' || phase === 'vecer') ? 'odhad' : 'ne';
   // během denního provozu má dnešní hlášení areálu přednost před plánem (ráno a večer hlásí stav „teď“, ne plán)
   if (today && (phase === 'den' || (phase === 'pred' && !plan))) {
     for (const x of [...status.resort.pistes, ...status.resort.lifts]) if (x.open != null) { open[x.id] = x.open; known = 'hlaseni'; }
@@ -137,6 +144,8 @@ export interface Fog { base: number; density: number; from: 'kamery' | 'model'; 
 export function fogAt(t: number, now: number, status: Status | null, f: Forecast | null): Fog {
   const h = smooth(f, 'nahore', t) ?? smooth(f, 'dole', t), vis = h?.visibility ?? 25_000, top = f?.levels.vrchol.elevation ?? 1105;
   const model: Fog = { base: top - 140 - 190 * (1 - ramp(700, 7000, vis)), density: ramp(50, 95, h?.cloudLow ?? 0) * (1 - ramp(2200, 16_000, vis)) * (0.86 + 0.08 * (1 - ramp(600, 2500, vis))), from: 'model', clearBelow: false };
+  // model vidí jen „někde nad terénem je mlha“: bez kamer ji kreslíme nahoře a údolí necháme čitelné
+  const lo = f?.levels.dole.elevation, hi = f?.levels.nahore.elevation; if (lo != null && hi != null) model.base = Math.max(model.base, lo + (hi - lo) * 0.35);
   const cam = status?.fog; if (!cam || Math.abs(t - now) > 10 * 60_000 || now - cam.at > 30 * 60_000) return model;
   const clear = cam.seen.filter(x => !x.foggy).at(-1)?.elevation ?? null, foggy = cam.seen.find(x => x.foggy && (clear == null || x.elevation > clear))?.elevation;
   // přechod v kreslení má asi 190 výškových metrů: u první kamery v mlze už má být hustá, u poslední čisté skoro žádná

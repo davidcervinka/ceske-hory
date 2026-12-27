@@ -1,7 +1,7 @@
 /** Verdikt dne: průhledná pravidla nad plánem areálu, měřením a předpovědí. Nic neslibuje, co v datech není. */
 import type { Forecast, HourPoint, Status } from '../shared/types.ts';
 import { HOUR, atHour, capital, clock, cm, dayKey, degrees, kmh, mm, num1, onDay, outOf, plural, pragueTime, temp } from './format.ts';
-import { fogNow, nextSkiDay, operationAt, planFor, snowSum, split, stateAt } from './state.ts';
+import { eveningFor, fogNow, nextSkiDay, operationAt, planFor, snowSum, split, stateAt } from './state.ts';
 
 export type VerdictLevel = 'skvele' | 'dobre' | 'jdeto' | 'spisne' | 'zavreno' | 'neznamo';
 export interface Verdict {
@@ -148,7 +148,7 @@ export function dayVerdict(date: string, now: number, status: Status | null, for
     const left = op.hoursDay!.to - (now - pragueTime(date, 0)) / HOUR;
     return left <= 1.5 ? { ...v, window: null, reasons: [`Zavírají ${atHour(clock(op.hoursDay!.to))}${op.hoursEvening ? `, večer se jezdí od ${clock(op.hoursEvening.from)}` : ''}.`, ...v.reasons].slice(0, 4) } : { ...v, reasons: v.reasons.slice(0, 4), window: v.window && pragueTime(date, v.window.to) > now + HOUR ? v.window : null };
   }
-  const evP = planFor(status, date)?.evening.filter(isP).length ?? 0;
+  const evP = eveningFor(status, date).filter(isP).length;
   const next = nextSkiDay(status, now), nv = next ? rateDay(next, now, status, forecast) : null;
   const then = nv ? [`${nv.title}.`, ...nv.reasons.slice(0, 2)] : ['Další provozní den v plánu zatím není.'];
   if (op.phase === 'pauza') return { ...v, level: v.level, title: `Večer se jezdí od ${clock(op.hoursEvening!.from)}`, reasons: [`Denní provoz skončil. Večer ${plural(evP, 'svítí', 'svítí', 'svítí')} ${evP} ${plural(evP, 'sjezdovka', 'sjezdovky', 'sjezdovek')} do ${clock(op.hoursEvening!.to)}.`, ...(fog ? [fog] : []), ...then].slice(0, 4), window: null };

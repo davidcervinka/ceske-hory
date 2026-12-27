@@ -40,7 +40,7 @@ export class Rig {
   fitted(v: ViewId): Shot { const s = this.views[v] ?? Object.values(this.views)[0]; return v === 'celek' ? this.whole(s) : { ...s, dist: Math.min(this.fit(s.dist), 12400) }; }
   /** celá deska i s hranami do volné plochy displeje */
   private whole(s: Shot): Shot {
-    const keep = this.shot(), pad = this.pad, H = this.g.half, tall = this.w / this.h < .8, o: Shot = { ...s, az: tall ? -14 : s.az, pitch: tall ? 34 : s.pitch }, v = this.v; this.pad = this.padT; this.applyPad();
+    const keep = this.shot(), pad = this.pad, H = this.g.half, tall = this.w / this.h < .8, face = Math.round(s.az / 90) * 90, o: Shot = { ...s, az: tall ? face + Math.sign(s.az - face) * 14 : s.az, pitch: tall ? 34 : s.pitch }, v = this.v; this.pad = this.padT; this.applyPad();
     const aw = this.w - this.pad.left - this.pad.right - (tall ? 12 : 56), ah = this.h - this.pad.top - this.pad.bottom - 40, px = 2 * Math.tan(this.camera.fov * RAD / 2) / this.h;
     for (let k = 0; k < 9; k++) {
       this.apply(o); this.camera.updateMatrixWorld(); let l = 1e9, r = -1e9, t = 1e9, b = -1e9;

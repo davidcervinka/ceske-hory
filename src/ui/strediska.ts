@@ -4,7 +4,7 @@ import { $, h, icon } from './dom.ts';
 import { R } from './store.ts';
 
 export function initPlaces() {
-  const el = $<HTMLDetailsElement>('places'), all = Object.values(STREDISKA); if (all.length < 2) return;
+  const el = $<HTMLDetailsElement>('places'), all = Object.values(STREDISKA); el.classList.toggle('long', R.name.length > 10); if (all.length < 2) return;
   el.querySelector('summary')!.append(icon('fold'));
   const links = all.map(r => h('a', { href: r.path, 'aria-current': r === R ? 'page' : null }, h('b', null, r.name), h('span', null, r.region)));
   el.append(h('nav', { 'aria-label': 'Střediska' }, links));

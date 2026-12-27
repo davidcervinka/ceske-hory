@@ -12,7 +12,8 @@ export interface SourceInfo {
   error?: string;
 }
 
-export type StationId = 'vrchol' | 'stred' | 'dole';
+/** 'snih' = další stanice v okolí, ze kterých bereme jen výšku sněhu pro mapu; může jich být víc */
+export type StationId = 'vrchol' | 'stred' | 'dole' | 'snih';
 export interface StationReading {
   id: StationId; name: string; elevation: number;
   /** kdo měří: ČHMÚ, nebo vlastní čidlo areálu */
@@ -43,6 +44,8 @@ export interface PisteInfo {
 export interface LiftInfo {
   /** 'vlek:…', i pro lanovky */
   id: string; code: string; name: string; lengthM: number | null; perHour: number | null; seats: number | null; open: boolean | null; area?: string;
+  /** jezdí i na večerní lyžování; potřeba jen tam, kde areál nezveřejňuje plán */
+  lit?: boolean;
 }
 export interface DayPlan { date: string; day: string[]; evening: string[] }
 export interface Hours { from: string; to: string }

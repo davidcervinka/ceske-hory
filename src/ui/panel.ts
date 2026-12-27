@@ -2,7 +2,7 @@
 import type { LiftInfo, NordicNews, PisteInfo } from '../shared/types.ts';
 import { HOUR, atHour, ago, capital, cm, dayKey, nb, num, onDay, outOf, plural, temp, time } from '../logic/format.ts';
 import { TRAIL, clip, groomerState, moment, nordicLead, trailAge, type TrailAge } from '../logic/nordic.ts';
-import { planFor, split } from '../logic/state.ts';
+import { eveningFor, split } from '../logic/state.ts';
 import { camImage, openCamera, refreshCameras } from './camera.ts';
 import { $, fill, h, icon, mark, narrow } from './dom.ts';
 import { R, S, now, on, select, setPanel, view, type PanelId } from './store.ts';
@@ -42,7 +42,7 @@ function item(x: PisteInfo | LiftInfo, kind: string, sub: string, open: boolean 
 const m = (n: number | null) => (n == null ? '' : `${num(n)} m`);
 function ride() {
   const s = S.status; if (!s) return [h('p', { class: 'warn' }, 'Provoz areálu se teď nedaří načíst. Podívejte se přímo na ', out(R.web.url, R.web.host), '.')];
-  const op = view().op, ev = new Set(planFor(s, dayKey(S.t))?.evening ?? []), src = s.sources.find(x => x.id === 'areal'), ser = s.serlich, sOpen = op.open['serlich:vlek'];
+  const op = view().op, ev = new Set(eveningFor(s, dayKey(S.t))), src = s.sources.find(x => x.id === 'areal'), ser = s.serlich, sOpen = op.open['serlich:vlek'];
   const x = split(s.resort), areas = [...new Set([...x.pistes, ...x.lifts].map(i => i.area ?? ''))];   // velké středisko dělíme po částech
   const night = (id: string) => (ev.has(id) && op.phase !== 'vecer' && op.phase !== 'pauza' ? ', večer v provozu' : '');
   const piste = (p: PisteInfo) => item(p, p.difficulty, [DIFF[p.difficulty], m(p.lengthM), p.snowCm != null ? `${cm(p.snowCm)} sněhu` : '', p.lit && 'osvětlená'].filter(Boolean).join(', '), op.open[p.id], night(p.id));

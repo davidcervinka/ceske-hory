@@ -86,7 +86,7 @@ export function measuredAt(stations: StationReading[]): string | null {
 
 export async function renderOg(s: Status, r: Stredisko, now = Date.now()): Promise<Buffer> {
   const { bg, dark, sun } = sky(now, r.center), scene = await jpeg(dark ? SCENES[r.slug].night : SCENES[r.slug].day), onPistes = pisteSnow(s), ink = dark ? '#FFFFFF' : INK;
-  const { title, sub } = headline(s, now), measured = measuredAt(s.stations);
+  const { title, sub } = headline(s, now), stations = s.stations.filter((x) => x.id !== 'snih'), measured = measuredAt(stations);
   const when = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', weekday: 'long', day: 'numeric', month: 'long' }).format(now);
   const img = (src: string, style: Style): Node => ({ type: 'img', props: { src, style: { position: 'absolute', ...style }, width: style.width, height: style.height } });
   const tree = el({ width: W, height: H, position: 'relative', flexDirection: 'column', justifyContent: 'space-between', backgroundImage: bg, fontFamily: TEXT },
@@ -101,9 +101,9 @@ export async function renderOg(s: Status, r: Stredisko, now = Date.now()): Promi
       el({ alignItems: 'flex-start' },
         el({ width: 190, fontFamily: DISPLAY, fontWeight: 800, fontSize: 40, lineHeight: 1.05, color: '#2F6FED', paddingTop: 4 }, 'Kolik je sněhu'),
         onPistes ? column('Na sjezdovkách', onPistes, 'podle areálu', onPistes.length > 6) : null,
-        ...s.stations.slice(0, onPistes ? 2 : 3).map(station)),
+        ...stations.slice(0, onPistes ? 2 : 3).map(station)),
       el({ justifyContent: 'space-between', fontSize: 22, fontWeight: 500, color: SOFT, marginTop: 16 },
-        el({}, measured ? `Měření ${s.stations.some((x) => x.owner === 'areal') ? 'ČHMÚ a areálu' : 'ČHMÚ'} ${measured}. Provoz podle ${r.web.host}` : `Provoz podle ${r.web.host}`),
+        el({}, measured ? `Měření ${stations.some((x) => x.owner === 'areal') ? 'ČHMÚ a areálu' : 'ČHMÚ'} ${measured}. Provoz podle ${r.web.host}` : `Provoz podle ${r.web.host}`),
         el({}, `${when}, ${prague(now).hhmm.replace(/^0/, '')}`))));
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width: W, height: H, fonts: await loadFonts() });
   // JPEG, protože WhatsApp náhled nad 600 KB nezobrazí a PNG s fotkou hory má přes 700

@@ -146,7 +146,7 @@ dialog { border: 0; padding: 0; background: #fff; color: var(--ink); border-radi
 
 @media (max-width: 820px) {
   :root { --gap: 16px; }
-  #hero { top: calc(14px + env(safe-area-inset-top)); width: auto; right: var(--gap); } .place { min-height: 40px; display: flex; align-items: center; font-size: 14px; max-width: calc(100% - 100px); } .place summary b { font-size: 19px; }
+  #hero { top: calc(14px + env(safe-area-inset-top)); width: auto; right: var(--gap); } .place { min-height: 40px; display: flex; align-items: center; font-size: 14px; max-width: calc(100% - 100px); } .place summary { white-space: nowrap; } .place.long summary span { display: none; } .place summary b { font-size: 19px; }
   #title { font-size: clamp(23px, 6.7vw, 33px); margin: 6px 0 8px; } #temps { gap: 18px; min-height: 58px; } .temp b { font-size: 34px; } .temp.low b { font-size: 25px; line-height: 1.29; } .temp > span { font-size: 13px; }
   #reasons { font-size: 15px; margin-top: 9px; gap: 4px; } #reasons li:nth-child(n + 3):not(.best) { display: none; } #fresh { margin-top: 7px; font-size: 13px; }
   #top { top: calc(10px + env(safe-area-inset-top)); right: 10px; gap: 6px; } #top .act { width: 44px; height: 44px; padding: 0; justify-content: center; } #top .act span { display: none; }
@@ -171,7 +171,7 @@ dialog { border: 0; padding: 0; background: #fff; color: var(--ink); border-radi
 
 /* ---- běžky ---- */
 .viewsel { display: none; }
-.layers button { font: 780 15px/1 var(--display); font-stretch: 106%; padding: 0 17px; }
+.layers[hidden] { display: none !important; } .layers button { font: 780 15px/1 var(--display); font-stretch: 106%; padding: 0 17px; }
 :root[data-layer='bezky'] .layers [aria-pressed='true'] { background: #f26b0f; color: #17233a; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--ink2); } .legend li { display: flex; align-items: center; gap: 7px; } .legend i { width: 22px; height: 0; }
 #legend { position: fixed; z-index: 3; left: calc(var(--gap) + env(safe-area-inset-left)); bottom: calc(var(--band, 240px) + 34px); background: #fff; border-radius: 12px; padding: 10px 14px; display: flex; gap: 14px; align-items: center; font-size: 14px; } #legend[hidden] { display: none; } #legend b { font-weight: 600; white-space: nowrap; }

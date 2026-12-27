@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Status } from '../../src/shared/types.ts';
 import { fixtureForecast, fixtureStatus } from '../../src/ui/fixture.ts';
 import { pragueTime } from '../../src/logic/format.ts';
-import { operationAt, planFor } from '../../src/logic/state.ts';
+import { eveningFor, operationAt, planFor } from '../../src/logic/state.ts';
 import { dayVerdict } from '../../src/logic/verdict.ts';
 
 const now = pragueTime('2026-12-27', 11), f = fixtureForecast(now), base = fixtureStatus(now);
@@ -18,6 +18,15 @@ describe('areál, který plán dopředu nezveřejňuje', () => {
   it('nehádá po konci sezony, ani když dnes nic nejede nebo stav nezná', () => {
     expect(planFor(make({ seasonEnd: '2026-12-28' }), '2026-12-29')).toBeNull();
     for (const open of [false, null]) expect(planFor(make({ lifts: base.resort.lifts.map(l => ({ ...l, open })), pistes: base.resort.pistes.map(p => ({ ...p, open })) }), '2026-12-29')).toBeNull();
+  });
+  it('večer počítá s osvětlenou sjezdovkou a jejím vlekem, i dnes', () => {
+    const s = make({ hoursEvening: { from: '18:00', to: '21:00' }, pistes: base.resort.pistes.map((p, i) => ({ ...p, open: true, lit: i === 0 })), lifts: base.resort.lifts.map((l, i) => ({ ...l, open: true, lit: i === 0 })) });
+    const want = [s.resort.pistes[0].id, s.resort.lifts[0].id];
+    for (const d of ['2026-12-27', '2026-12-29']) {
+      expect(eveningFor(s, d)).toEqual(want);
+      const op = operationAt(pragueTime(d, 19), now, s); expect(op).toMatchObject({ phase: 'vecer', known: 'odhad', running: true }); expect(Object.keys(op.open).filter(k => op.open[k])).toEqual(want);
+    }
+    expect(eveningFor(make(), '2026-12-29')).toEqual([]);   // bez večerní doby nic nehádá
   });
   it('kdo plán má, tomu ho nedomýšlíme', () => expect(planFor(base, '2027-02-20')).toBeNull());
   it('výška sněhu na tratích je v důvodech', () => {
