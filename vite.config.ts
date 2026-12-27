@@ -11,9 +11,9 @@ function api(): Plugin {
       server.middlewares.use(async (req, res, next) => {
         const url = new URL(req.url ?? '/', 'http://localhost');
         const m = url.pathname.match(/^\/api\/([a-z-]+)$/);
-        if (!m || !existsSync(`api/${m[1]}.ts`)) return next();
+        if (!m || !existsSync(`lib/api/${m[1]}.ts`)) return next();
         try {
-          const mod = await server.ssrLoadModule(`/api/${m[1]}.ts`);
+          const mod = await server.ssrLoadModule(`/lib/api/${m[1]}.ts`);
           const r: Response = await mod.GET(new Request(url, { headers: { 'user-agent': String(req.headers['user-agent'] ?? '') } }));
           res.statusCode = r.status; r.headers.forEach((v, k) => res.setHeader(k, v));
           res.end(Buffer.from(await r.arrayBuffer()));

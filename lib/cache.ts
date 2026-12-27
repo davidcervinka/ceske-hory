@@ -21,8 +21,9 @@ export async function cached<T>(key: string, ttl: number, load: () => Promise<T>
     (v) => { entry.value = v; entry.fetchedAt = now(); entry.error = undefined; },
     (err: unknown) => { entry.error = err instanceof Error ? err.message : String(err); entry.failedAt = now(); },
   ).finally(() => { entry.pending = undefined; });
-  // mírně prošlá data vrátíme hned a obnovíme na pozadí; hodně prošlá radši počkají na čerstvá
-  if (has && age < ttl * 2) return out();
+  // mírně prošlá data vrátíme hned a obnovíme na pozadí; hodně prošlá radši počkají na čerstvá.
+  // Na Vercelu funkce po odpovědi usne a pozadí by nedoběhlo; tam prošlá data podává CDN (stale-while-revalidate).
+  if (has && age < ttl * 2 && !process.env.VERCEL) return out();
   await entry.pending;
   if (entry.value === undefined) throw new Error(entry.error ?? 'bez dat');
   return out();

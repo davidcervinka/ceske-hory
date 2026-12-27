@@ -1,7 +1,7 @@
-import { cached, json } from '../lib/cache.ts';
-import { fetchGroomers, fetchNews, fetchSections } from '../lib/bezky.ts';
-import { fetchPosts, PAGE } from '../lib/facebook.ts';
-import type { Nordic } from '../src/shared/types.ts';
+import { cached, json } from '../cache.ts';
+import { fetchGroomers, fetchNews, fetchSections } from '../bezky.ts';
+import { fetchPosts, PAGE } from '../facebook.ts';
+import type { Nordic } from '../../src/shared/types.ts';
 
 const msg = (r: PromiseRejectedResult) => (r.reason instanceof Error ? r.reason.message : String(r.reason));
 

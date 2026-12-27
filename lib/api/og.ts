@@ -1,6 +1,6 @@
-import { cached, json } from '../lib/cache.ts';
-import { renderOg } from '../lib/og.ts';
-import { loadStatus } from '../lib/stav.ts';
+import { cached, json } from '../cache.ts';
+import { renderOg } from '../og.ts';
+import { loadStatus } from '../stav.ts';
 export async function GET(_request: Request): Promise<Response> {
   try {
     const { value } = await cached('og', 5 * 60_000, async () => renderOg(await loadStatus()));

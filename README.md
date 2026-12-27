@@ -37,6 +37,8 @@ pnpm build
 PORT=5190 pnpm start
 ```
 
+Na [Vercel](https://vercel.com) se nasazuje samo z větve `main` přes `pnpm build:vercel` (`scripts/vercel.mjs`). Jinde stačí Node a `pnpm start`.
+
 Testy a kontrola typů: `pnpm test`, `pnpm typecheck`.
 
 Všechno kromě příspěvků z Facebooku funguje bez jakéhokoli klíče. Kdo je chce taky, zkopíruje `.env.example` do `.env` a doplní vlastní úlohu a token z [Apify](https://apify.com); postup je v [docs/BEZKY.md](docs/BEZKY.md).
@@ -45,7 +47,7 @@ Všechno kromě příspěvků z Facebooku funguje bez jakéhokoli klíče. Kdo j
 
 | Složka | Obsah |
 |---|---|
-| `api/`, `lib/` | načítání a čištění dat, mezipaměť, obrázek pro náhled odkazu |
+| `lib/`, `lib/api/` | načítání a čištění dat, mezipaměť, obrázek pro náhled odkazu |
 | `src/scene/` | 3D scéna v Three.js: terén, les, vleky, počasí, rolby |
 | `src/ui/`, `src/logic/` | rozhraní, časová osa, pravidla pro hodnocení dne |
 | `public/data/` | předpočítaný terén, stromy, domy a tratě |

@@ -7,6 +7,8 @@ import { S, STUB, now } from './store.ts';
 interface Shot { url: string | null; at: number | null; tried: number; busy: boolean; err: boolean }
 const shots = new Map<string, Shot>();
 const uses = new Set<{ id: string; img: HTMLImageElement; cap?: HTMLElement; box?: HTMLElement }>();
+/** klíč snímku: „0“ = náhled 400 px, „0:velky“ = plný snímek (řádově stovky kB), jen pro otevřené okno */
+const BIG = ':velky';
 const shot = (id: string) => { let s = shots.get(id); if (!s) shots.set(id, (s = { url: null, at: null, tried: 0, busy: false, err: false })); return s; };
 function paint(id: string) {
   const s = shot(id);
@@ -24,7 +26,7 @@ async function load(id: string, force = false) {
   s.busy = true; s.tried = now();
   try {
     if (STUB) { s.url = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#9db3cc"/><path d="M0 120 90 60l70 50 60-40 100 70v40H0z" fill="#fff"/></svg>')}`; s.at = now(); s.err = false; return; }
-    const r = await fetch(`/api/kamera?id=${encodeURIComponent(id)}&w=640`, { signal: AbortSignal.timeout(20_000) });
+    const r = await fetch(`/api/kamera?id=${encodeURIComponent(id.replace(BIG, ''))}&w=${id.endsWith(BIG) ? 1920 : 400}`, { signal: AbortSignal.timeout(20_000) });
     if (!r.ok) throw new Error(String(r.status));
     const head = r.headers.get('x-snapshot-at'), t = head ? (/^\d+$/.test(head) ? +head : Date.parse(head)) : NaN, old = s.url;
     s.url = URL.createObjectURL(await r.blob()); s.at = Number.isFinite(t) ? t : null; s.err = false;
@@ -48,7 +50,9 @@ export function openCamera(id: string) {
   const show = () => {
     const c: CameraInfo = list[i], cap = h('span', { class: 'note' });
     title.textContent = c.name; d.setAttribute('aria-label', c.name);
-    fill(big, camImage(c.id, `Aktuální pohled: ${c.name}`, cap)); void load(c.id);
+    const img = camImage(c.id + BIG, `Aktuální pohled: ${c.name}`, cap), small = shot(c.id);
+    if (small.url && !shot(c.id + BIG).url) queueMicrotask(() => { img.src = small.url!; img.style.visibility = ''; });   // než dorazí velký, ukážeme náhled
+    fill(big, img); void load(c.id + BIG);
     const video = c.youtube && h('button', { class: 'act', onclick: () => {
       fill(big, h('iframe', { src: `https://www.youtube-nocookie.com/embed/${c.youtube}?autoplay=1&mute=1&playsinline=1`, title: `Živé video: ${c.name}`, allow: 'autoplay; fullscreen; encrypted-media', allowfullscreen: true })); (video as HTMLElement).remove(); toast('Video běží z YouTube areálu');
     } }, icon('play'), 'Živé video');

@@ -1,5 +1,5 @@
-import { json } from '../lib/cache.ts';
-import { loadCameras } from '../lib/kamery.ts';
+import { json } from '../cache.ts';
+import { loadCameras } from '../kamery.ts';
 export async function GET(_request: Request): Promise<Response> {
   return json(await loadCameras(), 900);
 }

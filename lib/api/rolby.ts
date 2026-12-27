@@ -1,5 +1,5 @@
-import { cached, json } from '../lib/cache.ts';
-import { fetchGroomers } from '../lib/bezky.ts';
+import { cached, json } from '../cache.ts';
+import { fetchGroomers } from '../bezky.ts';
 
 /** Jen polohy roleb, pro časté dotazy při zapnuté vrstvě Běžky. */
 export async function GET(): Promise<Response> {

@@ -12,6 +12,7 @@
   "scripts": {
     "dev": "vite --port 5190",
     "build": "tsc --noEmit && vite build",
+    "build:vercel": "node scripts/vercel.mjs",
     "start": "node server.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

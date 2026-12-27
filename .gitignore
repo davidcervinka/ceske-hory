@@ -9,3 +9,4 @@ shots
 dist-next
 __pycache__
 *.pyc
+.vercel

@@ -32,8 +32,8 @@ const MAX_AGE = 10 * 60_000;
 export async function loadSnapshot(id: string, width: number): Promise<Snapshot> {
   const thumb = width <= 400;
   // bez parametru vrací jejich CDN snímek starý i desítky minut
-  const url = id === 'serlich' ? `${SERLICH}/kamery/webkamera1/latest.jpg?t=${Math.floor(Date.now() / 25_000)}` : `${DESTNE}/webcams/img/${id}?width=${thumb ? 400 : 1920}`;
-  const c = await cached(`cam:${id}:${id === 'serlich' ? '' : thumb}`, 25_000, async (): Promise<Snapshot> => {
+  const url = id === 'serlich' ? `${SERLICH}/kamery/webkamera1/latest.jpg?t=${Math.floor(Date.now() / 45_000)}` : `${DESTNE}/webcams/img/${id}?width=${thumb ? 400 : 1920}`;
+  const c = await cached(`cam:${id}:${id === 'serlich' ? '' : thumb}`, 45_000, async (): Promise<Snapshot> => {
     const r = await get(url);
     if (!r.ok || !r.headers.get('content-type')?.startsWith('image/jpeg')) throw new Error(`kamera ${id} vrátila ${r.status}`);
     const mod = Date.parse(r.headers.get('last-modified') ?? '');

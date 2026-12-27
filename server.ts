@@ -1,4 +1,4 @@
-/** Malý produkční server: `pnpm build && node server.ts`. Servíruje dist/ a stejné funkce z api/ jako hosting. */
+/** Malý produkční server: `pnpm build && node server.ts`. Servíruje dist/ a stejné funkce z lib/api/ jako hosting. */
 import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
@@ -30,7 +30,7 @@ function pack(key: string, data: Buffer, accept: string): { encoding: string; bo
 }
 
 async function api(name: string, url: URL, req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const mod = (await import(`./api/${name}.ts`)) as { GET: (r: Request) => Promise<Response> };
+  const mod = (await import(`./lib/api/${name}.ts`)) as { GET: (r: Request) => Promise<Response> };
   const r = await mod.GET(new Request(url));
   let body: Buffer = Buffer.from(await r.arrayBuffer());
   r.headers.forEach((v, k) => res.setHeader(k, v));
@@ -65,7 +65,7 @@ createServer(async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
     const url = new URL(req.url ?? '/', 'http://localhost'), name = url.pathname.match(/^\/api\/([a-z]+)$/)?.[1];
     res.setHeader('x-content-type-options', 'nosniff');
-    if (name && existsSync(new URL(`./api/${name}.ts`, import.meta.url))) await api(name, url, req, res);
+    if (name && existsSync(new URL(`./lib/api/${name}.ts`, import.meta.url))) await api(name, url, req, res);
     else await file(url.pathname, req, res);
   } catch (e) {
     console.error(req.url, e);
