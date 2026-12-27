@@ -1,6 +1,6 @@
 /** Verdikt dne: průhledná pravidla nad plánem areálu, měřením a předpovědí. Nic neslibuje, co v datech není. */
 import type { Forecast, HourPoint, Status } from '../shared/types.ts';
-import { HOUR, atHour, capital, clock, cm, dayKey, kmh, mm, num1, onDay, outOf, plural, pragueTime, temp } from './format.ts';
+import { HOUR, atHour, capital, clock, cm, dayKey, degrees, kmh, mm, num1, onDay, outOf, plural, pragueTime, temp } from './format.ts';
 import { nextSkiDay, operationAt, planFor, snowSum, split, stateAt } from './state.ts';
 
 export type VerdictLevel = 'skvele' | 'dobre' | 'jdeto' | 'spisne' | 'zavreno' | 'neznamo';
@@ -8,6 +8,10 @@ export interface Verdict {
   date: string; level: VerdictLevel; title: string; reasons: string[];
   /** nejlepší souvislé hodiny, null = celý den podobný nebo se nejezdí */
   window: { from: number; to: number } | null;
+  /** jemné pořadí dnů mezi sebou, vyšší je lepší; chybí, když se nejezdí nebo není předpověď */
+  rank?: number;
+  /** počasí dne ve třech slovech: „−3° až 0°, 4 cm nového sněhu, slabý vítr“ */
+  brief?: string;
 }
 export const LEVEL_LABEL: Record<VerdictLevel, string> = { skvele: 'skvělé', dobre: 'dobré', jdeto: 'jde to', spisne: 'spíš ne', zavreno: 'nejezdí se', neznamo: 'bez dat' };
 
@@ -123,7 +127,11 @@ export function rateDay(date: string, now: number, status: Status | null, foreca
   else if (level === 'jdeto') title = `${go}, ale ${BUT[main ?? 'mokro']}`;
   else if (level === 'skvele') title = f.fresh >= 5 ? `${When} do čerstvého sněhu` : f.sun ? `${When} to bude krása` : `${When} výborné podmínky`;
   else title = main ? `${go}, ${main === 'malo' ? BUT.malo : `jen ${main === 'vitr' ? 'pozor na vítr' : BUT[main]}`}` : `${When} dobrý den na lyže`;
-  return { date, level, title, reasons: reasons.slice(0, 4), window: w };
+  // v jedné úrovni bývá víc dnů, pořadí mezi nimi určí drobnosti
+  const rank = score - f.rain * 0.12 - Math.max(0, f.tempAvg) * 0.08 - Math.max(0, f.gust - 40) * 0.012 + Math.min(8, f.fresh + f.snowing) * 0.05 + (pistes.length ? openP.length / pistes.length : 0) * 0.3;
+  const lo = Math.min(...f.hours.map(x => x.top.temp)), hi = Math.max(...f.hours.map(x => x.low.temp)), snow = f.fresh + f.snowing;
+  const brief = [degrees(lo) === degrees(hi) ? `kolem ${degrees(lo)}` : `${degrees(lo)} až ${degrees(hi)}`, f.rain >= 0.5 && f.rain >= snow ? `déšť ${mm(Math.round(f.rain * 10) / 10)}` : snow >= 1 ? `${cm(Math.round(snow))} nového sněhu` : 'sucho', f.gust < 35 ? (f.sun ? 'slunce' : 'slabý vítr') : `nárazy ${kmh(f.gust)}`].join(', ');
+  return { date, level, title, reasons: reasons.slice(0, 4), window: w, rank, brief };
 }
 
 /** verdikt pro zobrazení; u dneška ví, kolik je hodin */

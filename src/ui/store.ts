@@ -2,6 +2,7 @@
 import type { CameraInfo, Forecast, Groomer, Network, Nordic, Status } from '../shared/types.ts';
 import { HOUR, addDays, dayKey, pragueTime } from '../logic/format.ts';
 import { stateAt, type View } from '../logic/state.ts';
+import { bestDays, type Best } from '../logic/nejlepsi.ts';
 import { dayVerdict, type Verdict } from '../logic/verdict.ts';
 
 export const STUB = new URLSearchParams(location.search).has('stub');
@@ -32,6 +33,12 @@ export function verdict(date: string): Verdict {
   if (!v) { if (verdicts.size > 60) verdicts.clear(); verdicts.set(k, (v = dayVerdict(date, now(), S.status, S.forecast))); }
   return v;
 }
+let bc: { k: string; v: Best | null } | null = null;
+export function best(): Best | null {
+  const k = `${version}|${Math.floor(now() / 60000)}`;
+  if (bc?.k !== k) bc = { k, v: bestDays(days(), now(), S.status, S.forecast) };
+  return bc.v;
+}
 /** dny, které se dají ukázat: dnešek a vše, na co je předpověď (bez ní aspoň plán na týden) */
 export function days(): string[] {
   const today = dayKey(now());
@@ -45,6 +52,8 @@ export function setTime(t: number) {
   const [a, b] = range();
   S.t = Math.max(a, Math.min(b, t)); S.live = false; emit('time');
 }
+/** skok na jiný den; přes den drží zvolenou hodinu, jinak ukáže dopoledne */
+export function goDay(d: string) { if (d === dayKey(now())) return goLive(); const hh = Math.floor((S.t - pragueTime(day(), 0)) / HOUR); setTime(pragueTime(d, hh >= 8 && hh <= 16 ? hh : 10)); }
 export function goLive() { S.live = true; S.t = now(); if (S.playing) { S.playing = false; emit('play'); } emit('time'); }
 export function setPlaying(p: boolean) {
   if (p && S.t >= range()[1] - HOUR) S.t = range()[0];

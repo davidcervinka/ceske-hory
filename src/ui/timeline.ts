@@ -1,16 +1,17 @@
 /** Bílý závěj dole: dny, čas, hodinové srážky nahoře a dole, nárazy větru. */
 import type { HourPoint, LevelId } from '../shared/types.ts';
-import { HOUR, addDays, capital, clock, cm, dayKey, dayMonth, degrees, degrees1, kmh, mm, nb, num, parts, pragueTime, time, weekday, weekdayShort, windName } from '../logic/format.ts';
+import { HOUR, addDays, capital, clock, cm, dayKey, dayMonth, degrees, degrees1, kmh, mm, nb, num, pragueTime, time, weekday, weekdayShort, windName } from '../logic/format.ts';
 import { operationAt, stateAt } from '../logic/state.ts';
 import { LEVEL_LABEL } from '../logic/verdict.ts';
 import { $, fill, h, icon, narrow, rate, reduced, svg } from './dom.ts';
-import { S, day, days, emit, goLive, now, on, setPlaying, setTime, verdict } from './store.ts';
+import { S, best, day, days, emit, goDay, goLive, now, on, setPlaying, setTime, verdict } from './store.ts';
 
 const KIND = { snih: 'sníh', dest: 'déšť', smisene: 'sníh s deštěm' } as const;
 const amount = (p: HourPoint) => (p.kind === 'snih' ? cm(p.snowCm) : p.kind === 'smisene' ? `${cm(p.snowCm)} + ${mm(p.rainMm)}` : mm(p.rainMm));
 const pct = (x: number) => `${(x / 24) * 100}%`;
 const round = (x: number) => (x < 2 ? Math.round(x * 10) / 10 : Math.round(x));
 
+const star = () => svg('<path d="M12 2.6l2.9 6 6.600.9-4.800 4.600 1.200 6.500L12 17.500 6.100 20.600l1.200-6.500L2.500 9.500l6.600-.9z"/>', 'star');
 function dayChip(d: string) {
   const v = verdict(d), of = (l: LevelId) => S.forecast?.levels[l].hours.filter(x => dayKey(x.t) === d) ?? [], hs = of('nahore'), low = of('dole');
   const snow = hs.reduce((s, x) => s + x.snowCm, 0), rain = hs.reduce((s, x) => s + x.rainMm, 0), today = d === dayKey(now());
@@ -18,11 +19,10 @@ function dayChip(d: string) {
   const wet = k === 'snih' ? cm(round(snow)) : k === 'dest' ? mm(round(rain)) : k ? `${cm(round(snow))} + ${mm(round(rain))}` : 'sucho';
   // stejná čísla jako v grafu: co už je naměřené, má přednost před předpovědí
   const seen = (l: LevelId, xs: HourPoint[]) => xs.map(x => stateAt(x.t, now(), S.status, S.forecast).levels[l].temp ?? x.temp);
-  const max = Math.max(...seen('dole', low)), min = Math.min(...seen('nahore', hs)), ski = S.layer === 'sjezdovky';
-  const say = `${today ? 'Dnes' : capital(weekday(d))} ${dayMonth(d)}${ski ? `: ${LEVEL_LABEL[v.level]}` : ''}${hs.length ? `, ${k ? `${KIND[k]} ${wet}` : 'sucho'}, nejvýš ${degrees(max)} dole, nejníž ${degrees(min)} nahoře` : ''}`;
-  const pick = () => { if (today) return goLive(); const hh = parts(S.t).hour; setTime(pragueTime(d, hh >= 8 && hh <= 16 ? hh : 10)); };
-  return h('button', { class: `day${ski ? '' : ' plain'}`, 'data-d': d, 'aria-pressed': String(d === day()), 'aria-label': say, title: ski ? v.title : null, onclick: pick },
-    ski && rate(v.level), h('b', null, today ? 'Dnes ' : `${capital(weekdayShort(d))} `, h('em', null, dayMonth(d))), h('small', null, hs.length ? [k && h('i', { class: `k-${k}` }), wet, h('span', { class: 'tt' }, `, ${degrees(max)} / ${degrees(min)}`)] : LEVEL_LABEL[v.level]));
+  const max = Math.max(...seen('dole', low)), min = Math.min(...seen('nahore', hs)), ski = S.layer === 'sjezdovky', top = ski && !!best()?.days.some(x => x.date === d);
+  const say = `${today ? 'Dnes' : capital(weekday(d))} ${dayMonth(d)}${ski ? `: ${LEVEL_LABEL[v.level]}${top ? ', nejlepší z týdne' : ''}` : ''}${hs.length ? `, ${k ? `${KIND[k]} ${wet}` : 'sucho'}, nejvýš ${degrees(max)} dole, nejníž ${degrees(min)} nahoře` : ''}`;
+  return h('button', { class: `day${ski ? '' : ' plain'}`, 'data-d': d, 'aria-pressed': String(d === day()), 'aria-label': say, title: ski ? v.title : null, onclick: () => goDay(d) },
+    ski && rate(v.level), h('b', null, today ? 'Dnes ' : `${capital(weekdayShort(d))} `, h('em', null, dayMonth(d)), top && star()), h('small', null, hs.length ? [k && h('i', { class: `k-${k}` }), wet, h('span', { class: 'tt' }, `, ${degrees(max)} / ${degrees(min)}`)] : LEVEL_LABEL[v.level]));
 }
 
 export function initTimeline() {
@@ -33,7 +33,18 @@ export function initTimeline() {
   const plot = h('div', { class: 'plot', role: 'slider', tabindex: '0', id: 'osa', 'aria-label': 'Čas', 'aria-valuemin': '0', 'aria-valuemax': '24' }), knob = h('div', { class: 'knob' }), tip = h('div', { class: 'tip', hidden: true });
   const names = h('div', { class: 'names' }), key = h('p', { class: 'key' }), table = h('div', { class: 'sr' });
   const drift = svg('<path d="M0 26V15C150 3 330 1 520 9s330 13 520 5 270-14 400-6V26Z" fill="#fff"/>', 'drift', '0 0 1440 26'); drift.setAttribute('preserveAspectRatio', 'none');
-  band.append(drift, daysEl, h('div', { class: 'time' }, h('div', { class: 'now' }, h('div', null, clockEl, dateEl), h('div', { class: 'row' }, play, live)), h('div', null, h('div', { class: 'chart' }, names, plot), key)), table);
+  /* skrytá předpověď: zůstane jen úzký proužek, volba platí i příště */
+  const KEY = 'predpoved-skryta', load = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
+  let folded = load();
+  const fold = h('button', { class: 'fold', 'aria-controls': 'pocasi', onclick: () => setFold(!folded) }), mini = h('button', { class: 'mini', onclick: () => setFold(false) }), miniLive = h('button', { class: 'live', onclick: goLive }, 'Teď');
+  const setFold = (x: boolean) => { folded = x; try { localStorage.setItem(KEY, x ? '1' : '0'); } catch { /* soukromé okno */ } paintFold(); if (!x) all(); };
+  const paintFold = () => {
+    band.classList.toggle('folded', folded); fold.setAttribute('aria-expanded', String(!folded)); fold.setAttribute('aria-label', folded ? 'Zobrazit předpověď' : 'Skrýt předpověď'); fold.title = folded ? 'Zobrazit předpověď' : 'Skrýt předpověď';
+    fill(fold, h('span', null, folded ? 'Zobrazit' : 'Skrýt'), icon(folded ? 'unfold' : 'fold')); drawMini();
+  };
+  const drawMini = () => { if (!folded) return; fill(mini, h('b', { class: S.live ? null : 'off' }, 'Předpověď počasí'), !S.live && h('span', null, nb(`na mapě ${weekdayShort(day())} ${dayMonth(day())} ${time(S.t)}`))); miniLive.hidden = S.live; };
+  document.querySelector('.skip')?.addEventListener('click', () => { if (folded) setFold(false); });
+  band.append(drift, h('div', { class: 'bhead' }, daysEl, mini, miniLive, fold), h('div', { class: 'time', id: 'pocasi' }, h('div', { class: 'now' }, h('div', null, clockEl, dateEl), h('div', { class: 'row' }, play, live)), h('div', null, h('div', { class: 'chart' }, names, plot), key)), table);
 
   let grid = '';
   const gridKey = () => `${day()}|${narrow.matches}`;
@@ -69,6 +80,7 @@ export function initTimeline() {
     grid = gridKey();
   };
   const drawTime = () => {
+    if (folded) return drawMini();
     const d = day(), x = (S.t - pragueTime(d, 0)) / HOUR;
     if (grid !== gridKey()) drawGrid();
     knob.style.left = pct(narrow.matches ? x : Math.floor(x) + 0.5); /* na šířku se rámuje celá hodina */ plot.classList.toggle('islive', S.live);
@@ -102,7 +114,7 @@ export function initTimeline() {
     fill(tip, h('div', null, h('b', null, `${i}:00 až ${i + 1}:00`)), line('Nahoře', 'nahore'), line('Dole', 'dole'), a && h('div', null, `Vítr ${windName(a.dir)}, nárazy ${kmh(a.gust)}`));
     tip.hidden = false; const w = tip.offsetWidth, W = plot.clientWidth; tip.style.left = `${Math.max(0, Math.min(W - w, ((i + 0.5) / 24) * W - w / 2))}px`;
   });
-  const end = () => { drag = false; };
+  const end = () => { if (drag) plot.blur(); drag = false; };   // po myši patří šipky zase mapě
   plot.addEventListener('pointerup', end); plot.addEventListener('pointercancel', end); plot.addEventListener('pointerleave', () => { tip.hidden = true; });
   plot.addEventListener('keydown', e => {
     const step: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 24, PageDown: -24 }, k = step[e.key];
@@ -121,5 +133,5 @@ export function initTimeline() {
     requestAnimationFrame(tick);
   }
   new ResizeObserver(() => document.documentElement.style.setProperty('--band', `${band.offsetHeight}px`)).observe(band);
-  all();
+  paintFold(); all();
 }

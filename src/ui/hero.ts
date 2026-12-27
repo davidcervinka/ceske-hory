@@ -1,9 +1,9 @@
-import { ago, capital, clock, cm, dayKey, dayMonth, degrees1, nb, onDay, time, weekday } from '../logic/format.ts';
+import { ago, capital, clock, cm, dayKey, dayMonth, degrees1, nb, onDay, time, weekday, weekdayShort } from '../logic/format.ts';
 import { nordicLead } from '../logic/nordic.ts';
 import type { LevelView } from '../logic/state.ts';
-import { $, fill, h } from './dom.ts';
+import { $, fill, h, rate } from './dom.ts';
 import { openAbout } from './about.ts';
-import { S, day, now, on, refresh, verdict, view } from './store.ts';
+import { S, best, day, goDay, now, on, refresh, verdict, view } from './store.ts';
 
 const when = (v: LevelView) => (v.source === 'mereno' ? `měřeno ${time(v.at!)}` : v.source ? `předpověď na ${time(v.at!)}` : 'bez dat');
 function level(cls: string, name: string, v: LevelView) {
@@ -26,8 +26,13 @@ export function headline(): { title: string; best: string | null; reasons: strin
   const title = d === dayKey(now()) || v.title.toLowerCase().includes(onDay(d, now()).toLowerCase()) ? v.title : `${capital(weekday(d))} ${dayMonth(d)}: ${v.title}`;
   return { title, reasons: v.reasons, best: v.window && `Nejlíp to vychází mezi ${clock(v.window.from)} a ${clock(v.window.to)}.` };
 }
+/** doporučení na příštích sedm dní; klepnutí den ukáže na mapě */
+function drawBest() {
+  const el = $('best'), b = S.layer === 'sjezdovky' ? best() : null; el.hidden = !b; if (!b) return el.replaceChildren();
+  fill(el, h('h2', null, h('span', { class: 'l' }, nb(b.title)), h('span', { class: 's' }, nb(b.short))), b.days.map(d => h('button', { 'data-d': d.date, 'aria-pressed': String(day() === d.date), onclick: () => goDay(d.date) }, rate(d.level), h('b', null, h('span', { class: 'l' }, capital(d.date === dayKey(now()) ? 'dnes' : weekday(d.date))), h('span', { class: 's' }, capital(d.date === dayKey(now()) ? 'dnes' : b.days.length > 1 ? weekdayShort(d.date) : weekday(d.date))), nb(` ${dayMonth(d.date)}`)), h('small', null, nb(d.brief ?? ''), d.far && h('span', { class: 'far' }, ', zatím nejisté')))));
+}
 export function initHero() {
-  let first = true, key = '';
+  let first = true, key = '', bestKey = '';
   const draw = () => {
     if (!S.status && !S.forecast) { if (S.errors.stav && S.errors.predpoved) { $('title').textContent = 'Data teď nedorazila'; fill($('reasons'), h('li', null, 'Zkouším to znovu. Provoz mezitím najdete na ', h('a', { href: 'https://destne.cz', target: '_blank', rel: 'noopener' }, 'destne.cz'), '.')); $('hero').classList.add('nodata'); } return; }
     $('hero').classList.remove('nodata');
@@ -38,6 +43,7 @@ export function initHero() {
       if (k !== key) { key = k; $('title').textContent = nb(x.title); fill($('reasons'), x.best && h('li', { class: 'best' }, nb(x.best)), x.reasons.map(r => h('li', null, nb(r)))); }
     }
     fill($('temps'), ski ? level('', 'Nahoře', w.levels.nahore) : level('', 'Hřeben', w.levels.vrchol), level('low', 'Dole', w.levels.dole));
+    const bk = `${S.layer}|${day()}|${JSON.stringify(best())}`; if (bk !== bestKey) { bestKey = bk; drawBest(); }
     const p = problems(), at = Math.max(S.status?.generatedAt ?? 0, S.forecast?.generatedAt ?? 0, ski ? 0 : S.nordic?.generatedAt ?? 0);
     fill($('fresh'), p.length ? h('button', { onclick: openAbout }, p[0]) : `Aktualizováno ${ago(at, now())}`);
     if (first) { first = false; $('hero').classList.add('rise'); }
