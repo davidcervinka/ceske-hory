@@ -86,7 +86,8 @@ export function measuredAt(stations: StationReading[]): string | null {
 
 export async function renderOg(s: Status, r: Stredisko, now = Date.now()): Promise<Buffer> {
   const { bg, dark, sun } = sky(now, r.center), scene = await jpeg(dark ? SCENES[r.slug].night : SCENES[r.slug].day), onPistes = pisteSnow(s), ink = dark ? '#FFFFFF' : INK;
-  const { title, sub } = headline(s, now), stations = s.stations.filter((x) => x.id !== 'snih'), measured = measuredAt(stations);
+  // čidla areálu bez měření sněhu sem nepatří, „bez dat“ by vypadalo jako porucha
+  const { title, sub } = headline(s, now), stations = s.stations.filter((x) => x.snowCm !== null || x.owner !== 'areal'), measured = measuredAt(stations);
   const when = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', weekday: 'long', day: 'numeric', month: 'long' }).format(now);
   const img = (src: string, style: Style): Node => ({ type: 'img', props: { src, style: { position: 'absolute', ...style }, width: style.width, height: style.height } });
   const tree = el({ width: W, height: H, position: 'relative', flexDirection: 'column', justifyContent: 'space-between', backgroundImage: bg, fontFamily: TEXT },
