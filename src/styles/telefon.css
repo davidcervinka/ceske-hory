@@ -67,5 +67,6 @@
   #zoom, #best, .phead::after { display: none; }
   #panel { left: auto; right: 0; top: 0; width: min(420px, 54vw); height: auto; border-radius: 18px 0 0 0; } .open #top > .act { visibility: hidden; }
   .time { grid-template-columns: 150px minmax(0, 1fr); } .now { grid-template-columns: 1fr; } .key { display: none; }
+  #load span, #nomap { left: 74%; } #nomap { max-width: 46vw; }
   .camview .big { width: min(100%, calc((100dvh - 176px) * 16 / 9)); margin-inline: auto; } .camview .foot { margin-top: 8px; }
 }

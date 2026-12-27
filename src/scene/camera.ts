@@ -129,7 +129,7 @@ export class Rig {
     o.setLength(clamp(this.distance * Math.exp(-V.zoom * 1.5 * dt), this.controls.minDistance, this.controls.maxDistance)); tg.x += dx; tg.z += dz; c.copy(tg).add(o); return true;
   }
   go(to: Shot, animate: boolean, dur = 1.9): void {
-    this.halt();
+    this.halt(); this.vel = { x: 0, y: 0, zoom: 0 };   // ani dojezd tlačítek a šipek nesmí nový záběr posunout
     if (!animate) { this.fly = null; this.apply(to); this.controls.update(); return; }
     const from = this.shot(), d = Math.hypot(to.x - from.x, to.z - from.z); let az = to.az; while (az - from.az > 180) az -= 360; while (az - from.az < -180) az += 360;
     this.fly = { from, to: { ...to, az }, t: 0, dur, hop: Math.max(0, d - Math.min(from.dist, to.dist) * .4) * .35 };

@@ -39,4 +39,4 @@ function pages(): Plugin {
     },
   };
 }
-export default defineConfig({ plugins: [api(), pages()], build: { target: 'es2022', rollupOptions: { input: { main: 'index.html' } } } });
+export default defineConfig({ plugins: [api(), pages()], build: { target: ['es2022', 'safari15.4'], rollupOptions: { input: { main: 'index.html' } } } });

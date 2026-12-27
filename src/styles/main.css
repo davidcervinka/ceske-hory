@@ -12,7 +12,7 @@
 }
 :root[data-tone='dark'] { --on: #fff; --on2: #dfe7f3; --halo: rgba(13, 22, 44, .5); --mist: rgba(17, 28, 58, .74); }
 * { box-sizing: border-box; min-width: 0; }
-html, body { height: 100%; margin: 0; }
+html, body { height: 100%; margin: 0; } html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { font: 400 15px/1.45 var(--text); color: var(--ink); overflow: hidden; background: linear-gradient(#7fb0de, #dcebf6 62%, #fff); overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 :root[data-sky='sero'] body { background: linear-gradient(#33456f, #a78ca6 55%, #f6c9a4); }
 :root[data-sky='noc'] body { background: linear-gradient(#101b38, #243a66 70%, #3c5583); }
@@ -127,7 +127,7 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .cams { display: grid; gap: 14px; margin-top: 12px; } .camcard { display: block; width: 100%; text-align: left; } .camcard .pic { position: relative; display: block; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; background: var(--shade); } .camcard img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; } .camcard:hover img { transform: scale(1.03); } .camcard .cap { display: flex; justify-content: space-between; gap: 10px; padding-top: 6px; font-weight: 600; } .camcard .cap small { font-weight: 400; color: var(--ink2); font-size: 14px; white-space: nowrap; } .pic.err::after { content: 'Kamera teď neodpovídá'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink2); font-size: 14px; }
 
 #tabs { display: none; }
-#load { position: fixed; z-index: 6; left: 0; right: 0; bottom: var(--band, 240px); height: 4px; transition: opacity .5s; } #load i { display: block; height: 100%; width: 0; background: var(--sun); border-radius: 0 2px 2px 0; transition: width .3s; } .ready #load, .nogl #load { opacity: 0; }
+#load { pointer-events: none; position: fixed; z-index: 6; left: 0; right: 0; bottom: var(--band, 240px); height: 4px; transition: opacity .5s; } #load i { display: block; height: 100%; width: 0; background: var(--sun); border-radius: 0 2px 2px 0; transition: width .3s; } .ready #load, .nogl #load { opacity: 0; } .nogl #load span { display: none; }
 #toast { position: fixed; z-index: 60; left: 50%; bottom: calc(var(--band, 240px) + 34px); transform: translate(-50%, 12px); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 24px; opacity: 0; transition: .25s; pointer-events: none; font-weight: 550; white-space: nowrap; } #toast.on { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---- dialogy ---- */
@@ -184,3 +184,7 @@ h3 + .news { border-top: 0; padding-top: 4px; }
 @media (min-width: 821px) and (min-height: 501px) and (max-height: 870px) { #rail:has(.dots > :nth-child(25)) :is(#best button:not(:only-of-type), .camrail) small { display: none; } #rail:has(.dots > :nth-child(25)) { gap: 8px; } }
 .more, #peek { display: none; }
 .sos { display: inline-flex; align-items: center; min-height: 44px; margin-top: 10px; padding: 0 18px; border-radius: 22px; background: var(--red); color: #fff !important; font-weight: 650; text-decoration: none; }
+/* mapa se stahuje, nebo ji nejde ukázat */
+#load span { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); font-size: 14px; font-weight: 600; color: var(--ink); background: #fff; padding: 9px 15px; border-radius: 20px; white-space: nowrap; }
+#nomap { position: fixed; z-index: 3; left: 50%; bottom: calc(var(--band, 240px) + 84px); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 40px); display: grid; justify-items: center; gap: 10px; padding: 12px 16px; border-radius: 16px; background: #fff; text-align: center; }
+#nomap button { height: 44px; padding: 0 18px; border-radius: 22px; background: var(--ink); color: #fff; font-weight: 600; } .nogl #labels { display: none; }

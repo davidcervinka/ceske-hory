@@ -39,22 +39,25 @@ function maskTexture(src: TexImageSource | HTMLImageElement): THREE.Texture {
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true;
   return t;
 }
-async function image(url: string): Promise<THREE.Texture> {
-  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  return maskTexture(await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) as unknown as HTMLImageElement);
+/** Stáhne soubor po kouscích. Mobilní síť občas spadne nebo uvázne: po 12 s ticha nebo po chybě to zkusí znovu, celkem třikrát. */
+async function grab(url: string, got: (bytes: number) => void): Promise<Uint8Array<ArrayBuffer>> {
+  for (let go = 1; ; go++) {
+    const stop = new AbortController(), parts: Uint8Array[] = []; let timer = 0, n = 0; const alive = () => { clearTimeout(timer); timer = window.setTimeout(() => stop.abort(), 12_000); };
+    try {
+      alive(); const r = await fetch(url, { signal: stop.signal }); if (!r.ok || !r.body) throw new Error(`${url}: ${r.status}`);
+      for (const rd = r.body.getReader(); ;) { const { done, value } = await rd.read(); if (done) break; alive(); parts.push(value); n += value.length; got(value.length); }
+      const out = new Uint8Array(n); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out;
+    } catch (e) { got(-n); if (go === 3) throw e; await new Promise(f => setTimeout(f, go * 1000)); } finally { clearTimeout(timer); }
+  }
 }
+const json = <T>(b: Uint8Array): T => JSON.parse(new TextDecoder().decode(b)) as T;
+const image = async (b: Uint8Array<ArrayBuffer>) => maskTexture(await createImageBitmap(new Blob([b], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) as unknown as HTMLImageElement);
 
+/** přibližný součet velikostí po rozbalení, jen pro ukazatel */
+const TOTAL = 2.3e6;
 export async function loadData(base: string, onProgress: (p: number) => void): Promise<SceneData> {
-  let done = 0; const total = 7;
-  const tick = <T>(p: Promise<T>) => p.then(v => { onProgress(++done / total); return v; });
-  const get = async (f: string) => { const r = await fetch(base + f); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r; };
-  const [meta, raw, trees, houses, net, mask1, mask2] = await Promise.all([
-    tick(get('teren.json').then(r => r.json() as Promise<TerrainMeta>)),
-    tick(get('vyska.bin').then(r => r.arrayBuffer()).then(b => new Uint16Array(b))),
-    tick(get('stromy.bin').then(r => r.arrayBuffer()).then(b => new Uint8Array(b))),
-    tick(get('budovy.json').then(r => r.json() as Promise<House[]>)),
-    tick(get('sit.json').then(r => r.json() as Promise<Network>)),
-    tick(image(base + 'maska1.webp')), tick(image(base + 'maska2.webp')),
-  ]);
-  return { meta, ground: new Ground(meta, raw), trees, houses, net, mask1, mask2 };
+  let sum = 0; const get = (f: string) => grab(base + f, n => { sum += n; onProgress(Math.min(sum / TOTAL, 1)); });
+  const [meta, raw, trees, houses, net, m1, m2] = await Promise.all(['teren.json', 'vyska.bin', 'stromy.bin', 'budovy.json', 'sit.json', 'maska1.webp', 'maska2.webp'].map(get)) as [Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>];
+  const [mask1, mask2] = await Promise.all([image(m1), image(m2)]), t = json<TerrainMeta>(meta);
+  return { meta: t, ground: new Ground(t, new Uint16Array(raw.buffer)), trees, houses: json<House[]>(houses), net: json<Network>(net), mask1, mask2 };
 }

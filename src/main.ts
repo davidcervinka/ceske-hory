@@ -40,7 +40,7 @@ function drawTop() {
 on(['layer'], () => { scene?.setLayer(S.layer); go(home()); });
 
 /* ---------- moduly ---------- */
-initPlaces(); initHero(); initTimeline(); initPanel(); drawTop();
+initPlaces(); initHero(); initTimeline(); initPanel(); if (!urlCamera) current = home(); drawTop();
 startClock(); startCameras();
 if (S.layer !== 'sjezdovky' && !narrow.matches) setPanel(S.layer);
 void refresh(true); void loadTrails();
@@ -53,7 +53,9 @@ function padding() {
   // na šířku je vlevo text, takže se střed záběru posune kus doprava
   scene?.setPadding({ top: 70, right: panel.hidden ? Math.round($('rail').offsetWidth * 0.5) : panel.offsetWidth, bottom: band, left: Math.round(text.right * 0.42) });
 }
-const noGl = (why: unknown) => { console.info('3D se nespustilo:', why); root.classList.add('nogl'); $('scene').hidden = true; if (!narrow.matches && !S.panel) setPanel(S.layer === 'sjezdovky' ? 'jizda' : S.layer); };
+/** hláška místo mapy; tlačítko jen tam, kde nové načtení může pomoct */
+const sorry = (text: string, again: boolean) => { root.classList.remove('ready'); root.classList.add('nogl'); $('scene').hidden = true; $('load').after(h('p', { id: 'nomap', role: 'status' }, text, again && h('button', { onclick: () => location.reload() }, 'Zkusit znovu'))); };
+const noGl = (why: unknown) => { console.info('3D se nespustilo:', why); sorry(typeof why === 'string' ? 'Tenhle prohlížeč 3D mapu neukáže, všechno ostatní funguje.' : 'Mapu se nepodařilo stáhnout.', typeof why !== 'string'); if (!narrow.matches && !S.panel) setPanel(S.layer === 'sjezdovky' ? 'jizda' : S.layer); };
 async function start() {
   const canvas = $<HTMLCanvasElement>('scene');
   if (STUB) scene = (await import('./ui/stub-scene.ts')).createStubScene(canvas);
@@ -61,7 +63,7 @@ async function start() {
     const probe = document.createElement('canvas').getContext('webgl2'); if (!probe) return noGl('WebGL2 není k dispozici');
     probe.getExtension('WEBGL_lose_context')?.loseContext();
     const mod = Object.values(import.meta.glob<{ createScene(c: HTMLCanvasElement, o: SceneOptions): SceneApi }>('./scene/index.ts'))[0]; if (!mod) return noGl('scéna chybí');
-    scene = (await mod()).createScene(canvas, { base: `/data/${R.slug}/`, views: { ...Object.fromEntries(R.views.map(v => [v.id, v.shot])), ...(R.nordic && { hreben: R.nordic.view }), ...(R.tours && { trasy: R.tours.view }) } });
+    scene = (await mod()).createScene(canvas, { onLost: () => sorry('Telefon mapu na pozadí vypnul.', true), base: `/data/${R.slug}/`, views: { ...Object.fromEntries(R.views.map(v => [v.id, v.shot])), ...(R.nordic && { hreben: R.nordic.view }), ...(R.tours && { trasy: R.tours.view }) } });
   }
   const s = scene, bar = $('load').firstElementChild as HTMLElement;
   s.onProgress(p => { bar.style.width = `${Math.round(p * 100)}%`; $('load').setAttribute('aria-valuenow', String(Math.round(p * 100))); });
