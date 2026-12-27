@@ -131,6 +131,26 @@ export function snowLine(pts: { elevation: number; kind: HourPoint['kind']; temp
   return -Infinity;
 }
 
+const ramp = (a: number, b: number, x: number) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+export interface Fog { base: number; density: number; from: 'kamery' | 'model'; /** kamery vidí mlhu nahoře a pod ní čisto */ clearBelow: boolean }
+/** Kde začíná mlha. Teď ji určují kamery, na jindy model z viditelnosti a nízké oblačnosti. */
+export function fogAt(t: number, now: number, status: Status | null, f: Forecast | null): Fog {
+  const h = smooth(f, 'nahore', t) ?? smooth(f, 'dole', t), vis = h?.visibility ?? 25_000, top = f?.levels.vrchol.elevation ?? 1105;
+  const model: Fog = { base: top - 140 - 190 * (1 - ramp(700, 7000, vis)), density: ramp(50, 95, h?.cloudLow ?? 0) * (1 - ramp(2200, 16_000, vis)) * (0.86 + 0.08 * (1 - ramp(600, 2500, vis))), from: 'model', clearBelow: false };
+  const cam = status?.fog; if (!cam || Math.abs(t - now) > 10 * 60_000 || now - cam.at > 30 * 60_000) return model;
+  const clear = cam.seen.filter(x => !x.foggy).at(-1)?.elevation ?? null, foggy = cam.seen.find(x => x.foggy && (clear == null || x.elevation > clear))?.elevation;
+  // přechod v kreslení má asi 190 výškových metrů: u první kamery v mlze už má být hustá, u poslední čisté skoro žádná
+  if (foggy != null) return { base: clear == null ? foggy - 220 : Math.max(foggy - 77, clear + 10), density: 0.95, from: 'kamery', clearBelow: clear != null };
+  if (clear == null) return model;
+  return { ...model, base: Math.max(model.base, clear + 130) };
+}
+/** věta o mlze pro právě teď, null = není o čem mluvit */
+export function fogNow(now: number, status: Status | null, f: Forecast | null): string | null {
+  const x = fogAt(now, now, status, f);
+  if (x.from === 'kamery') return x.clearBelow ? 'Podle kamer je nahoře hustá mlha, dole je vidět dobře.' : 'Podle kamer je na celém kopci hustá mlha.';
+  return x.density > 0.75 && (hourPoint(f, 'nahore', now)?.visibility ?? Infinity) < 1000 ? 'Nahoře je teď nejspíš mlha.' : null;
+}
+
 /** nový sníh podle modelu za okno (from, to] */
 export const snowSum = (f: Forecast | null, level: LevelId, from: number, to: number) =>
   (f?.levels[level].hours ?? []).reduce((s, h) => (h.t >= from && h.t < to ? s + h.snowCm : s), 0);
@@ -165,6 +185,7 @@ export function stateAt(t: number, now: number, status: Status | null, forecast:
       snowLine: snowLine(LEVELS.flatMap(id => { const h = hourPoint(forecast, id, t); return h ? [{ elevation: forecast!.levels[id].elevation, kind: h.kind, temp: levels[id].source === 'mereno' ? levels[id].temp! : h.temp }] : []; })),
       windKmh: a?.wind ?? levels.dole.wind ?? 0, gustKmh: a?.gust ?? levels.dole.gust ?? 0, windDir: a?.dir ?? levels.dole.dir ?? 270,
       cloud: (a?.cloud ?? 50) / 100, cloudLow: (a?.cloudLow ?? 0) / 100, visibility: a?.visibility ?? null,
+      fog: fogAt(t, now, status, forecast),
       // stanice mlčí: v zimě kreslíme běžnou pokrývku, zelená louka by tvrdila, že sníh není (v číslech je „bez dat“)
       snowDepth: depth.length || ![12, 1, 2, 3].includes(+dayKey(t).slice(5, 7)) ? depth : usual,
       freshSnowCm: live && change != null ? Math.max(0, change) : snowSum(forecast, 'nahore', t - 24 * HOUR, t),

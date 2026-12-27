@@ -3,7 +3,8 @@ import { expect, it } from 'vitest';
 import type { Status } from '../../src/shared/types.ts';
 import { CATALOG } from '../../lib/destne.ts';
 import { reading } from '../../lib/chmu.ts';
-import { headline, measuredAt, plural, renderOg, temp } from '../../lib/og.ts';
+import { STREDISKA } from '../../src/strediska/index.ts';
+import { headline, measuredAt, pisteSnow, plural, renderOg, temp } from '../../lib/og.ts';
 
 const at = (hhmm: string) => Date.parse(`2026-12-27T${hhmm}:00+01:00`);
 const make = (open: string[] | null, evening: string[] = []): Status => ({
@@ -32,7 +33,11 @@ it('česká čísla', () => {
   expect(measuredAt(make(two).stations)).toBe('13:10');
 });
 it('vykreslí JPEG pod limitem WhatsAppu i s chybějícími daty', async () => {
-  const img = await renderOg(make(null), at('10:00')), { width, height } = decode(img);
+  const img = await renderOg(make(null), STREDISKA.destne, at('10:00')), { width, height } = decode(img);
   expect([width, height]).toEqual([1200, 630]);
   expect(img.length).toBeLessThan(400_000);
+});
+it('výšku sněhu na sjezdovkách bere jen z otevřených', () => {
+  const s = make(two); expect(pisteSnow(s)).toBeNull();
+  s.resort.pistes = s.resort.pistes.map((p) => ({ ...p, snowCm: p.id === 'sjezdovka:2' ? 35 : p.id === 'sjezdovka:4' ? 60 : 10 })); expect(pisteSnow(s)).toBe('35–60 cm');
 });

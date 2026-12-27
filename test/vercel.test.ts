@@ -16,6 +16,9 @@ it('neznámé jméno vrátí 404', async () => {
   expect((await fetch(`${base}/api?jmeno=neni`)).status).toBe(404);
   expect((await fetch(`${base}/api?jmeno=constructor`)).status).toBe(404);
 });
+it('neznámé středisko vrátí 404', async () => {
+  for (const name of ['stav', 'predpoved', 'kamery', 'og']) expect((await fetch(`${base}/api?jmeno=${name}&misto=nikde`)).status).toBe(404);
+});
 it('jiná metoda než GET vrátí 405', async () => {
   expect((await fetch(`${base}/api?jmeno=stav`, { method: 'POST' })).status).toBe(405);
 });

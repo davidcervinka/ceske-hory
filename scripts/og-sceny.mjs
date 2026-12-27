@@ -9,7 +9,7 @@ for (const [name, time, evening] of [['den', '2027-01-16T11:20:00+01:00', false]
   await p.goto(base); await p.waitForFunction(() => document.documentElement.classList.contains('ready'), null, { timeout: 25000 }); await p.waitForTimeout(1500);
   const url = await p.evaluate(async ([time, evening]) => {
     const { S, scene } = window.__app, ids = [...S.status.resort.pistes, ...S.status.resort.lifts].map(x => x.id);
-    const state = { time: Date.parse(time), precip: 0, snowLine: -Infinity, windKmh: 6, gustKmh: 10, windDir: 270, cloud: .15, cloudLow: 0, visibility: 40000, snowDepth: [{ elevation: 650, cm: 60 }, { elevation: 1105, cm: 110 }], freshSnowCm: 12, open: Object.fromEntries(ids.map(i => [i, true])), running: true, evening };
+    const state = { time: Date.parse(time), precip: 0, snowLine: -Infinity, windKmh: 6, gustKmh: 10, windDir: 270, cloud: .15, cloudLow: 0, visibility: 40000, fog: { base: 2000, density: 0 }, snowDepth: [{ elevation: 650, cm: 60 }, { elevation: 1105, cm: 110 }], freshSnowCm: 12, open: Object.fromEntries(ids.map(i => [i, true])), running: true, evening };
     const hold = setInterval(() => scene.setState(state), 50);          // stránka mezitím posílá živé počasí
     scene.setPadding({ top: 0, right: 0, bottom: 0, left: 0 }); scene.setView('areal', false);
     await new Promise(r => setTimeout(r, 3500)); scene.setState(state);

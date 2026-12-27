@@ -6,7 +6,7 @@ import { openAbout } from './ui/about.ts';
 import { startCameras } from './ui/camera.ts';
 import { $, fill, h, icon, narrow, reduced } from './ui/dom.ts';
 import { initHero } from './ui/hero.ts';
-import { initKeys } from './ui/klavesy.ts';
+import { initKeys, initZoom } from './ui/klavesy.ts';
 import { initLabels } from './ui/labels.ts';
 import { connectPanel, initPanel, legend } from './ui/panel.ts';
 import { openShare } from './ui/share.ts';
@@ -76,7 +76,7 @@ async function start() {
   on(['select'], () => s.highlight(S.selected)); on(['panel'], () => requestAnimationFrame(padding));
   new ResizeObserver(padding).observe($('band')); new ResizeObserver(padding).observe($('hero')); addEventListener('resize', padding);
   canvas.addEventListener('pointerdown', () => { if (current) { const once = () => { current = null; drawTop(); off(); }, off = () => { canvas.removeEventListener('pointermove', mv); removeEventListener('pointerup', off); }; let n = 0; const mv = () => { if (++n > 6) once(); }; canvas.addEventListener('pointermove', mv); addEventListener('pointerup', off); } });
-  initKeys(s, () => { if (current) { current = null; drawTop(); } });
+  const free = () => { if (current) { current = null; drawTop(); } }; initKeys(s, free); initZoom(s, free);
   initLabels(s); root.classList.add('ready');
 }
 start().catch(noGl);

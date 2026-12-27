@@ -1,7 +1,7 @@
 /** Verdikt dne: průhledná pravidla nad plánem areálu, měřením a předpovědí. Nic neslibuje, co v datech není. */
 import type { Forecast, HourPoint, Status } from '../shared/types.ts';
 import { HOUR, atHour, capital, clock, cm, dayKey, degrees, kmh, mm, num1, onDay, outOf, plural, pragueTime, temp } from './format.ts';
-import { nextSkiDay, operationAt, planFor, snowSum, split, stateAt } from './state.ts';
+import { fogNow, nextSkiDay, operationAt, planFor, snowSum, split, stateAt } from './state.ts';
 
 export type VerdictLevel = 'skvele' | 'dobre' | 'jdeto' | 'spisne' | 'zavreno' | 'neznamo';
 export interface Verdict {
@@ -15,6 +15,7 @@ export interface Verdict {
 }
 export const LEVEL_LABEL: Record<VerdictLevel, string> = { skvele: 'skvělé', dobre: 'dobré', jdeto: 'jde to', spisne: 'spíš ne', zavreno: 'nejezdí se', neznamo: 'bez dat' };
 
+const FOG = 'Nahoře je nejspíš mlha.';
 const avg = (a: number[]) => a.reduce((s, x) => s + x, 0) / a.length;
 const isP = (id: string) => id.startsWith('sjezdovka:'), isL = (id: string) => id.startsWith('vlek:');
 
@@ -114,7 +115,7 @@ export function rateDay(date: string, now: number, status: Status | null, foreca
   else if (f.snowing >= 1.5) reasons.push(`Během dne má připadnout kolem ${cm(Math.round(f.snowing))} sněhu.`);
   // vítr a mlha
   if (f.gust >= 60) { hit(f.gust >= 80 ? 2 : 1, 'vitr'); reasons.push(`Nahoře nárazy až ${kmh(f.gust)}, lanovky můžou stát.`); }
-  if (f.fog) { score -= 0.4; reasons.push('Nahoře je nejspíš mlha.'); }
+  if (f.fog) { score -= 0.4; reasons.push(FOG); }
   else if (f.sun) { score += 0.5; reasons.push('Má být převážně jasno.'); }
 
   const level: VerdictLevel = score >= 3.7 ? 'skvele' : score >= 2.6 ? 'dobre' : score >= 1.2 ? 'jdeto' : 'spisne';
@@ -133,23 +134,24 @@ export function rateDay(date: string, now: number, status: Status | null, foreca
   const rank = score - f.rain * 0.12 - Math.max(0, f.tempAvg) * 0.08 - Math.max(0, f.gust - 40) * 0.012 + Math.min(8, f.fresh + f.snowing) * 0.05 + (pistes.length ? openP.length / pistes.length : 0) * 0.3;
   const lo = Math.min(...f.hours.map(x => x.top.temp)), hi = Math.max(...f.hours.map(x => x.low.temp)), snow = f.fresh + f.snowing;
   const brief = [degrees(lo) === degrees(hi) ? `kolem ${degrees(lo)}` : `${degrees(lo)} až ${degrees(hi)}`, f.rain >= 0.5 && f.rain >= snow ? `déšť ${mm(Math.round(f.rain * 10) / 10)}` : snow >= 1 ? `${cm(Math.round(snow))} nového sněhu` : 'sucho', f.gust < 35 ? (f.sun ? 'slunce' : 'slabý vítr') : `nárazy ${kmh(f.gust)}`].join(', ');
-  return { date, level, title, reasons: reasons.slice(0, 4), window: w, rank, brief };
+  return { date, level, title, reasons: reasons.slice(0, 5), window: w, rank, brief };
 }
 
 /** verdikt pro zobrazení; u dneška ví, kolik je hodin */
 export function dayVerdict(date: string, now: number, status: Status | null, forecast: Forecast | null): Verdict {
   const v = rateDay(date, now, status, forecast);
-  if (date !== dayKey(now) || !status || v.level === 'zavreno') return v;
-  const op = operationAt(now, now, status);
+  if (date !== dayKey(now) || !status || v.level === 'zavreno') return { ...v, reasons: v.reasons.slice(0, 4) };
+  const op = operationAt(now, now, status), fog = fogNow(now, status, forecast);
+  if (fog && (op.phase === 'pred' || op.phase === 'den')) v.reasons = [fog, ...v.reasons.filter(r => r !== FOG)];
   if (op.phase === 'pred') return { ...v, title: v.title.replace(/^Jezdí se/, 'Dnes se jezdí'), reasons: [`Otevírají ${atHour(clock(op.hoursDay!.from))}.`, ...v.reasons].slice(0, 4) };
   if (op.phase === 'den') {
     const left = op.hoursDay!.to - (now - pragueTime(date, 0)) / HOUR;
-    return left <= 1.5 ? { ...v, window: null, reasons: [`Zavírají ${atHour(clock(op.hoursDay!.to))}${op.hoursEvening ? `, večer se jezdí od ${clock(op.hoursEvening.from)}` : ''}.`, ...v.reasons].slice(0, 4) } : { ...v, window: v.window && pragueTime(date, v.window.to) > now + HOUR ? v.window : null };
+    return left <= 1.5 ? { ...v, window: null, reasons: [`Zavírají ${atHour(clock(op.hoursDay!.to))}${op.hoursEvening ? `, večer se jezdí od ${clock(op.hoursEvening.from)}` : ''}.`, ...v.reasons].slice(0, 4) } : { ...v, reasons: v.reasons.slice(0, 4), window: v.window && pragueTime(date, v.window.to) > now + HOUR ? v.window : null };
   }
   const evP = planFor(status, date)?.evening.filter(isP).length ?? 0;
   const next = nextSkiDay(status, now), nv = next ? rateDay(next, now, status, forecast) : null;
   const then = nv ? [`${nv.title}.`, ...nv.reasons.slice(0, 2)] : ['Další provozní den v plánu zatím není.'];
-  if (op.phase === 'pauza') return { ...v, level: v.level, title: `Večer se jezdí od ${clock(op.hoursEvening!.from)}`, reasons: [`Denní provoz skončil. Večer ${plural(evP, 'svítí', 'svítí', 'svítí')} ${evP} ${plural(evP, 'sjezdovka', 'sjezdovky', 'sjezdovek')} do ${clock(op.hoursEvening!.to)}.`, ...then].slice(0, 4), window: null };
-  if (op.phase === 'vecer') return { ...v, title: `Večerní lyžování do ${clock(op.hoursEvening!.to)}`, reasons: [`Pod světly ${plural(evP, 'je', 'jsou', 'je')} ${evP} ${plural(evP, 'sjezdovka', 'sjezdovky', 'sjezdovek')}.`, ...then].slice(0, 4), window: null };
+  if (op.phase === 'pauza') return { ...v, level: v.level, title: `Večer se jezdí od ${clock(op.hoursEvening!.from)}`, reasons: [`Denní provoz skončil. Večer ${plural(evP, 'svítí', 'svítí', 'svítí')} ${evP} ${plural(evP, 'sjezdovka', 'sjezdovky', 'sjezdovek')} do ${clock(op.hoursEvening!.to)}.`, ...(fog ? [fog] : []), ...then].slice(0, 4), window: null };
+  if (op.phase === 'vecer') return { ...v, title: `Večerní lyžování do ${clock(op.hoursEvening!.to)}`, reasons: [`Pod světly ${plural(evP, 'je', 'jsou', 'je')} ${evP} ${plural(evP, 'sjezdovka', 'sjezdovky', 'sjezdovek')}.`, ...(fog ? [fog] : []), ...then].slice(0, 4), window: null };
   return { ...v, title: 'Dnes už je dojeto', reasons: then.slice(0, 4), window: null };
 }

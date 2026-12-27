@@ -40,7 +40,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
   let W = 1, H = 1, dpr = 1, maxDpr = Math.min(tier.dpr, devicePixelRatio || 1), treeK: number = tier.trees, raf = 0, dead = false, dirty = 3, toneNow: 'light' | 'dark' = 'light', loadMs = 0;
   let want: SceneState | null = null, nordicData: Nordic | null = null, layer: 'sjezdovky' | 'bezky' = 'sjezdovky', selected: string | null = null, hovered: string | null = null;
   let pendingView: { v: ViewId; animate: boolean } | null = null, pendingCam: string | null = null, pendingPad: Parameters<SceneApi['setPadding']>[0] | null = null, world: World | null = null;
-  const cur = { time: 0, precip: 0, line: 0, wx: 0, wz: 0, gust: 0, cloud: 0, low: 0, vis: 30000, fresh: 0, depth: [0, 1, 2, 3].map(() => [0, 0] as [number, number]), lamps: 0, dim: 1, init: false };
+  const cur = { time: 0, precip: 0, line: 0, wx: 0, wz: 0, gust: 0, cloud: 0, low: 0, vis: 30000, fogAt: 0, fogK: 0, fresh: 0, depth: [0, 1, 2, 3].map(() => [0, 0] as [number, number]), lamps: 0, dim: 1, init: false };
 
   const ready = loadData(opts.base, p => progress.forEach(f => f(p * .9))).then(async d => {
     if (dead) return; await new Promise(r => setTimeout(r));
@@ -74,7 +74,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
     if (!cur.init) snap(s); dirty = Math.max(dirty, 90);
   }
   function snap(s: SceneState): void {
-    const a = (s.windDir + 180) * Math.PI / 180; Object.assign(cur, { time: s.time, precip: s.precip, line: clamp(s.snowLine, 300, 1700), wx: Math.sin(a) * s.windKmh / 3.6, wz: -Math.cos(a) * s.windKmh / 3.6, gust: s.gustKmh, cloud: s.cloud, low: s.cloudLow, vis: Math.max(s.visibility ?? 25000, 80), fresh: s.freshSnowCm, lamps: s.evening ? 1 : 0, init: true }); depthOf(s, 1);
+    const a = (s.windDir + 180) * Math.PI / 180; Object.assign(cur, { time: s.time, precip: s.precip, line: clamp(s.snowLine, 300, 1700), wx: Math.sin(a) * s.windKmh / 3.6, wz: -Math.cos(a) * s.windKmh / 3.6, gust: s.gustKmh, cloud: s.cloud, low: s.cloudLow, vis: Math.max(s.visibility ?? 25000, 80), fogAt: s.fog.base, fogK: s.fog.density, fresh: s.freshSnowCm, lamps: s.evening ? 1 : 0, init: true }); depthOf(s, 1);
     for (const i of world!.pistes.items) i.uOpen.value = i.target; for (const l of world!.lifts.items) l.k = l.target;
   }
   function depthOf(s: SceneState, k: number): void { const l = s.snowDepth.length ? s.snowDepth : [{ elevation: 0, cm: 0 }]; for (let i = 0; i < 4; i++) { const q = l[Math.min(i, l.length - 1)]!, c = cur.depth[i]!; c[0] = q.elevation + (i >= l.length ? i : 0); c[1] += (q.cm - c[1]) * k; } }
@@ -87,7 +87,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
     cur.time += gap * (1 - Math.exp(-dt / .28));
     const a = (s.windDir + 180) * Math.PI / 180, v = s.windKmh / 3.6; cur.wx = k(cur.wx, Math.sin(a) * v, .6); cur.wz = k(cur.wz, -Math.cos(a) * v, .6); cur.gust = k(cur.gust, s.gustKmh, .5);
     cur.precip = k(cur.precip, s.precip, .3); cur.line = k(cur.line, clamp(s.snowLine, 300, 1700), .45); cur.cloud = k(cur.cloud, s.cloud, .6); cur.low = k(cur.low, s.cloudLow, .6);
-    cur.vis = Math.exp(k(Math.log(cur.vis), Math.log(Math.max(s.visibility ?? 25000, 80)), .6)); cur.fresh = k(cur.fresh, s.freshSnowCm, .6); cur.lamps = k(cur.lamps, s.evening ? 1 : 0, .3); depthOf(s, 1 - Math.exp(-dt / .5));
+    cur.vis = Math.exp(k(Math.log(cur.vis), Math.log(Math.max(s.visibility ?? 25000, 80)), .6)); cur.fogAt = cur.fogK < .02 ? s.fog.base : k(cur.fogAt, s.fog.base, .7); cur.fogK = k(cur.fogK, s.fog.density, .6); cur.fresh = k(cur.fresh, s.freshSnowCm, .6); cur.lamps = k(cur.lamps, s.evening ? 1 : 0, .3); depthOf(s, 1 - Math.exp(-dt / .5));
   }
   const lum = (q: THREE.Color) => q.r * .3 + q.g * .59 + q.b * .11;
   function step(dt: number): void {
@@ -97,10 +97,9 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
     U.uTime.value = clock; U.uSunDir.value.copy(sky.lightDir); U.uSunCol.value.copy(c.sun); U.uAmbSky.value.copy(c.amb); U.uAmbGnd.value.copy(c.gnd); U.uFill.value.copy(c.fill); U.uNight.value = sky.night; U.uLamps.value = cur.lamps * smooth(.12, .6, sky.night);
     U.uFogCol.value.copy(c.bot).lerp(c.mid, .55); U.uTreeSnow.value = clamp(Math.sqrt(Math.max(cur.fresh, 0) / 22), 0, .92); cur.depth.forEach((q, i) => U.uSnow.value[i]!.set(q[0], q[1]));
     U.uWind.value.set(cur.wx, cur.wz); if (move) U.uFlow.value.addScaledVector(U.uWind.value, dt);
-    const thick = smooth(.5, .95, cur.low) * (1 - smooth(2200, 16000, cur.vis));
-    // na běžkách je hřeben cílem pohledu, proto mlha jen naznačená
-    const veil = .45 + .55 * smooth(.35, 1, cur.dim);
-    U.uFog.value.set(g.toY(g.hMax - 151 - 190 * (1 - smooth(700, 7000, cur.vis))), thick * .86 * veil, (1 - smooth(1500, 24000, cur.vis)) * .52 * veil + clamp(cur.precip / 6, 0, 1) * .16, dist * .8);
+    // na běžkách je hřeben cílem pohledu: mlha je tam o kousek řidší, stopy a trasy jsou čitelné vždycky
+    const veil = .86 + .14 * smooth(.35, 1, cur.dim);
+    U.uFog.value.set(g.toY(cur.fogAt), cur.fogK * veil, (1 - smooth(1500, 24000, cur.vis)) * .52 * veil + clamp(cur.precip / 6, 0, 1) * .16, dist * .8);
     // obloha
     D.top!.value.copy(c.top); D.mid!.value.copy(c.mid); D.bot!.value.copy(c.bot); D.glow!.value.copy(c.glow); D.uTime!.value = clock; const clear = 1 - smooth(.35, .8, cur.cloud), sv = D.uSun!.value as THREE.Vector4, mv = D.uMoon!.value as THREE.Vector4, low = smooth(2, 14, sky.sunAlt);
     const sf = rig.skyPoint(sky.sunAz, sky.sunAlt, sv); sv.w = sf ? smooth(-3.5, -1.5, sky.sunAlt) * clear : 0; sv.z = sf ? smooth(-9, 1, sky.sunAlt) * (.25 + .75 * clear) : 0; (D.uSunTint!.value as THREE.Color).setRGB(1, .80 + .14 * low, .36 + .34 * low);

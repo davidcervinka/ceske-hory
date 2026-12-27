@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { median, reading, toSeries, type Row } from '../../lib/chmu.ts';
-import { LEVELS, precipAt, snowShare, toForecast, wetBulb, type OpenMeteo } from '../../lib/predpoved.ts';
+import { levelsOf, precipAt, snowShare, toForecast, wetBulb, type OpenMeteo } from '../../lib/predpoved.ts';
 import { prague } from '../../lib/cas.ts';
 
-const H = 3_600_000, T0 = Date.parse('2026-12-27T11:50:00Z');
+const LEVELS = levelsOf('destne'), H = 3_600_000, T0 = Date.parse('2026-12-27T11:50:00Z');
 const row = (el: string, t: number, v: number | string): Row => ['x', el, new Date(t).toISOString(), v, '', 4];
 
 describe('ČHMÚ', () => {
@@ -42,16 +42,16 @@ describe('Open-Meteo', () => {
   const t0 = Date.parse('2026-12-26T00:00:00+01:00') / 1000, n = 72, c = (v: number) => Array<number>(n).fill(v);
   const one = (): OpenMeteo => ({ hourly: { time: c(0).map((_, i) => t0 + i * 3600), temperature_2m: c(-3), relative_humidity_2m: c(90), precipitation: c(1), weather_code: c(73), cloud_cover: c(100), cloud_cover_low: c(80), visibility: c(900), wind_speed_10m: c(20), wind_gusts_10m: c(45), wind_direction_10m: c(270) }, daily: { time: [t0], sunrise: [t0 + 7.9 * 3600], sunset: [t0 + 16 * 3600] } });
   it('převede na hodinové body se správným časem', () => {
-    const f = toForecast(LEVELS.map(one), 5);
+    const f = toForecast(LEVELS.map(one), LEVELS, 5);
     expect(prague(f.levels.dole.hours[13].t)).toMatchObject({ date: '2026-12-26', hhmm: '13:00' });
     expect(f.levels.vrchol.hours[0]).toMatchObject({ temp: -3, kind: 'snih', gust: 45, cloudLow: 80 });
     expect(f.days[0].date).toBe('2026-12-26');
   });
   it('srážky a nárazy patří k hodině, ve které opravdu padaly', () => {
     const rain = () => { const o = one(); o.hourly.precipitation = c(0); o.hourly.precipitation[14] = 2; o.hourly.wind_gusts_10m = c(10); o.hourly.wind_gusts_10m[14] = 70; return o; };   // hodnota ve 14:00 = úhrn 13–14 h
-    const h = toForecast(LEVELS.map(rain), 0).levels.dole.hours;
+    const h = toForecast(LEVELS.map(rain), LEVELS, 0).levels.dole.hours;
     expect([h[12].precip, h[13].precip, h[14].precip]).toEqual([0, 2, 0]); expect([h[13].gust, h[14].gust]).toEqual([70, 10]);
     expect(prague(h[13].t).hhmm).toBe('13:00');
   });
-  it('neúplná odpověď je chyba', () => { expect(() => toForecast([one()], 0)).toThrow(); });
+  it('neúplná odpověď je chyba', () => { expect(() => toForecast([one()], LEVELS, 0)).toThrow(); });
 });

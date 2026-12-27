@@ -4,7 +4,13 @@
 
 Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovky, webkamery a upravené běžecké stopy na jedné stránce.
 
-Prvním střediskem je **Deštné v Orlických horách**. Další česká střediska budou přibývat.
+| Středisko | Adresa |
+|---|---|
+| **Deštné** v Orlických horách | [horyzive.cz](https://horyzive.cz) |
+| **Říčky** v Orlických horách | [horyzive.cz/ricky](https://horyzive.cz/ricky) |
+| **Špindlerův Mlýn** v Krkonoších | [horyzive.cz/spindl](https://horyzive.cz/spindl) |
+
+Další česká střediska budou přibývat. [Jak přidat další](#další-střediska).
 
 ![Areál ve dne, sněží a mrzne](docs/nahled-den.jpg)
 
@@ -15,11 +21,13 @@ Prvním střediskem je **Deštné v Orlických horách**. Další česká střed
 - **Hodnocení dne** jednou větou („V sobotu dobrý den na lyže“) a důvody pod ním.
 - **3D mapa areálu** ze skutečného výškopisu. Otevřené tratě svítí, zavřené jsou čárkované, podle výšky padá sníh nebo déšť a lanovky jezdí, jen když opravdu jezdí.
 - **Počasí po hodinách na 7 dní** pro horní a dolní stanici. Naměřené hodnoty jsou odlišené od předpovědi.
-- **Běžky:** kdy kudy projela rolba, kde rolby právě jsou a poslední zprávy z hor.
-- **Šest webkamer**, pět z nich i s živým videem.
+- **Nejlepší den** v příštím týdnu.
+- **Mlha podle kamer:** kde na snímcích zmizí obrysy, zahalí se i mapa.
+- **Běžky** (Orlické hory): kdy kudy projela rolba, kde rolby právě jsou a poslední zprávy z hor.
+- **Webkamery** tam, kde s nimi areál souhlasí, jinde odkaz na jeho web.
 - **Sdílení:** odkaz na konkrétní den a hodinu a obrázek do zpráv.
 
-Stránka je neoficiální. Rozhodující je vždycky to, co hlásí [areál](https://destne.cz), a značení na svahu.
+Stránka je neoficiální. Rozhodující je vždycky to, co hlásí areál, a značení na svahu.
 
 ## Spuštění
 
@@ -52,7 +60,8 @@ Všechno kromě příspěvků z Facebooku funguje bez jakéhokoli klíče. Kdo j
 | `lib/`, `lib/api/` | načítání a čištění dat, mezipaměť, obrázek pro náhled odkazu |
 | `src/scene/` | 3D scéna v Three.js: terén, les, vleky, počasí, rolby |
 | `src/ui/`, `src/logic/` | rozhraní, časová osa, pravidla pro hodnocení dne |
-| `public/data/` | předpočítaný terén, stromy, domy a tratě |
+| `src/strediska/`, `lib/strediska/` | nastavení středisek: místa, pohledy a texty; čtečky jejich webů, stanice a kamery |
+| `public/data/<středisko>/` | předpočítaný terén, stromy, domy a tratě |
 | `scripts/` | Python skripty, které `public/data/` vyrábějí z otevřených dat |
 | `test/` | testy, včetně uložených ukázek stránek, ze kterých se čte |
 
@@ -72,13 +81,24 @@ Kde by se pomoc hodila: vyzkoušení na různých telefonech a lepší záběr h
 
 ## Další střediska
 
-Zatím je všechno psané pro jedno středisko. Pro každé další bude potřeba:
+Všechno, čím se střediska liší, je v pěti souborech. Nejlíp poslouží opsat hotové Říčky.
 
-- **mapa:** střed a výřez v `scripts/geo.py`, tratě a vleky v `scripts/network.py`; skripty pak vyrobí `public/data/`,
-- **provoz a kamery:** čtečka webu areálu, vzorem je `lib/destne.ts` a `lib/kamery.ts`,
-- **počasí:** nejbližší stanice v `lib/chmu.ts` a výšky pro předpověď v `lib/predpoved.ts`.
+| Soubor | Co v něm je |
+|---|---|
+| `src/strediska/<slug>.ts` | jméno, adresa, střed mapy, výšky pro předpověď, pohledy |
+| `lib/strediska/<slug>.ts` | čtečka webu areálu, nejbližší stanice ČHMÚ, kamery |
+| `scripts/strediska/<slug>.py` | výřez mapy a ruční doladění |
+| `scripts/strediska/<slug>_sit.py` | tratě a vleky z OpenStreetMap a mapy areálu |
+| `test/server/<slug>.test.ts` | testy čtečky nad uloženou ukázkou webu |
 
-Než přibude druhé, musí se tyhle věci přesunout do nastavení pro jednotlivá střediska a stránka dostane jejich výběr. Kdo zná svoje hory a ví, odkud brát spolehlivá data, ať se ozve v Issues.
+Postup:
+
+1. Zapište soubory a přidejte středisko do obou `index.ts`.
+2. Mapa: `STREDISKO=<slug> bash scripts/fetch.sh` stáhne podklady, `STREDISKO=<slug> python3 scripts/bake.py` z nich vyrobí `public/data/<slug>/`.
+3. Pozadí náhledu odkazu: při běžícím `pnpm dev` spusťte `node scripts/og-sceny.mjs <slug>`.
+4. `pnpm test` ověří, že nastavení sedí s mapou.
+
+Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z kamer ukazujeme, jen když s tím areál souhlasí (`allowed: true`). Kdo zná svoje hory a ví, odkud brát spolehlivá data, ať se ozve v Issues.
 
 ## Odkud jsou data
 
@@ -86,6 +106,8 @@ Než přibude druhé, musí se tyhle věci přesunout do nastavení pro jednotli
 |---|---|
 | [Skicentrum Deštné](https://destne.cz) | otevřené sjezdovky a vleky, plán provozu, webkamery |
 | [Skiareál Šerlišský mlýn](https://skidestne.cz) | provoz a webkamera |
+| [Ski centrum Říčky](https://skiricky.cz) | otevřené sjezdovky a vleky, sníh na tratích, teploty u lanovky |
+| [Skiareál Špindlerův Mlýn](https://www.skiareal.cz) | otevřené sjezdovky a lanovky, sníh na tratích |
 | [ČHMÚ](https://opendata.chmi.cz) | naměřená teplota, sníh a vítr |
 | [Open-Meteo](https://open-meteo.com) | předpověď (CC BY 4.0) |
 | [Běžky v Orlických horách](https://bezkyorlickehory.cz) | průjezdy a poloha roleb, zprávy |

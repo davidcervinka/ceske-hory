@@ -18,7 +18,7 @@ export const fill = (e: Element, ...kids: (Child | Child[])[]) => { e.replaceChi
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 const ICONS: Record<string, string> = {
-  share: 'M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7', info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-9.5V16m0-8.2v.1', close: 'M6 6l12 12M18 6 6 18', fold: 'M5 9l7 7 7-7', unfold: 'M5 15l7-7 7 7',
+  share: 'M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7', info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-9.5V16m0-8.2v.1', close: 'M6 6l12 12M18 6 6 18', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', fold: 'M5 9l7 7 7-7', unfold: 'M5 15l7-7 7 7',
   play: 'M7 4.5v15l13-7.5z', pause: 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z', cam: 'M3 8.5A1.5 1.5 0 0 1 4.5 7H7l1.5-2.5h7L17 7h2.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5zM12 16a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z',
   ski: 'M4 20 20 6m-9 14 9.5-8.5M4 20c-1 .8-1.8.6-2 0M11 20c-1 .8-1.8.6-2 0', cloud: 'M7 17a4 4 0 0 1-.6-7.95A5.5 5.5 0 0 1 17 8.6 4.2 4.2 0 0 1 16.8 17M9 20.5v.1m4-.1v.1m4-.1v.1', prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', link: 'M10 14a4 4 0 0 0 5.7 0l3.6-3.6a4 4 0 0 0-5.7-5.7L12.5 5.8M14 10a4 4 0 0 0-5.7 0l-3.6 3.6a4 4 0 0 0 5.7 5.7l1.1-1.1', down: 'M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14',
   rolba: 'M2.5 17.5h13M4 20.5h10a3 3 0 0 0 0-6H4a3 3 0 0 0 0 6ZM5 14.5V7h5l3 7.500M17 12l4.500 6v2.500M15 12h2',

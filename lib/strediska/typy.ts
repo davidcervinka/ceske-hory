@@ -12,6 +12,8 @@ export interface CameraDef {
   snapshot: ((width: number) => string) | null;
   /** máme od areálu svolení ukazovat snímky u nás? Bez něj web ukáže jen odkaz a snímek se vůbec nestahuje. */
   allowed: boolean;
+  /** výška kamery v m n. m., když podle ní poznáváme mlhu na sjezdovkách; bez ní se na mlhu neptáme */
+  fogAt?: number;
   /** id živého přenosu na YouTube, když ho areál má */
   youtube?: () => Promise<string | null>;
 }

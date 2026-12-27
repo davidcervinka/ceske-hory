@@ -1,0 +1,32 @@
+/** Pravidla, která musí splnit každé středisko. Nové stačí zapsat do obou index.ts a tyhle testy ho projdou samy. */
+import { existsSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import type { Network, TerrainMeta } from '../src/shared/types.ts';
+import { AREALY } from '../lib/strediska/index.ts';
+import { byPath, isSlug, STREDISKA, type Slug } from '../src/strediska/index.ts';
+
+const read = <T>(slug: Slug, f: string) => JSON.parse(readFileSync(`public/data/${slug}/${f}`, 'utf8')) as T;
+describe('adresy', () => {
+  it('kořen a neznámá adresa vedou na Deštné', () => { for (const p of ['/', '/neni', '/index.html']) expect(byPath(p).slug).toBe('destne'); expect(byPath('/ricky/').slug).toBe('ricky'); expect(byPath('/spindl').slug).toBe('spindl'); });
+  it('slug z cizího vstupu', () => { expect(isSlug('ricky')).toBe(true); for (const x of ['constructor', '__proto__', '', null, undefined]) expect(isSlug(x)).toBe(false); });
+});
+describe.each(Object.keys(STREDISKA) as Slug[])('%s', (slug) => {
+  const r = STREDISKA[slug], areal = AREALY[slug], half = r.size / 2;
+  it('nastavení sedí s mapou', () => {
+    const t = read<TerrainMeta>(slug, 'teren.json'); expect(t.size).toBe(r.size); expect(t.center.lat).toBeCloseTo(r.center.lat, 4); expect(t.center.lon).toBeCloseTo(r.center.lon, 4);
+    for (const l of Object.values(r.levels)) { expect(l.elevation).toBeGreaterThanOrEqual(t.hMin - 5); expect(l.elevation).toBeLessThanOrEqual(t.hMax + 5); }
+    expect(r.levels.vrchol.elevation).toBeGreaterThanOrEqual(r.levels.nahore.elevation); expect(r.levels.nahore.elevation).toBeGreaterThan(r.levels.dole.elevation);
+    for (const f of ['vyska.bin', 'stromy.bin', 'budovy.json', 'maska1.webp', 'maska2.webp']) expect(existsSync(`public/data/${slug}/${f}`), f).toBe(true);
+  });
+  it('pohledy míří na desku', () => {
+    expect(r.views.map((v) => v.id)).toEqual(expect.arrayContaining(['areal', 'celek'])); expect(new Set(r.views.map((v) => v.id)).size).toBe(r.views.length);
+    for (const s of [...r.views.map((v) => v.shot), ...(r.nordic ? [r.nordic.view] : [])]) { expect(Math.abs(s.x)).toBeLessThan(half); expect(Math.abs(s.z)).toBeLessThan(half); }
+  });
+  it('popis se vejde do vyhledávače', () => { expect(r.description.length).toBeLessThanOrEqual(165); expect(r.description).not.toMatch(/[<>"]/); });
+  it('sjezdovky a vleky na mapě mají jedinečná id a leží na desce', () => {
+    const n = read<Network>(slug, 'sit.json'), ids = [...n.pistes, ...n.lifts].map((x) => x.id); expect(new Set(ids).size).toBe(ids.length);
+    for (const l of n.lifts) { expect(l.line.length).toBeGreaterThan(1); for (const [x, z] of l.line) { expect(Math.abs(x)).toBeLessThan(half); expect(Math.abs(z)).toBeLessThan(half); } }
+    for (const p of n.pistes) expect(p.lines.flat().length, p.id).toBeGreaterThan(1);
+  });
+  it('kamery bez svolení nemají snímek ani video', () => { for (const c of areal.cameras) { expect(c.pageUrl).toMatch(/^https:/); if (!c.allowed) expect(c.fogAt).toBeUndefined(); } if (slug !== 'destne') expect(areal.cameras.some((c) => c.allowed)).toBe(false); });
+});

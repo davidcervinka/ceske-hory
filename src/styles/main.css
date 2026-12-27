@@ -56,6 +56,11 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .railbtn b { font: 780 15px/1.2 var(--display); font-stretch: 108%; } .railbtn small { font-size: 14px; color: var(--ink2); }
 .dots { display: flex; flex-wrap: wrap; gap: 4px; } .thumbs3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; } .thumbs3 img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 5px; background: var(--shade); display: block; }
 
+#zoom { position: fixed; z-index: 3; right: calc(var(--gap) + env(safe-area-inset-right)); bottom: calc(var(--band, 240px) + 34px); display: grid; background: #fff; color: var(--ink); border-radius: 23px; overflow: hidden; opacity: 0; transition: right .35s, opacity .4s; } .ready #zoom { opacity: 1; } .nogl #zoom, #zoom:empty { display: none; }
+#zoom button { width: 46px; height: 46px; display: grid; place-items: center; touch-action: none; -webkit-user-select: none; user-select: none; } #zoom button + button { box-shadow: inset 0 1px 0 var(--line); } #zoom button:hover { background: var(--shade); } #zoom button:active { background: var(--line); } #zoom button:focus-visible { outline-offset: -4px; box-shadow: none; }
+@media (min-width: 821px) { #zoom.aside { right: calc(var(--gap) + 250px + env(safe-area-inset-right)); } .open #zoom { right: calc(var(--panel) + 20px); } }
+@media (max-width: 820px) { #zoom { right: 10px; bottom: calc(var(--band, 300px) + 70px); border-radius: 22px; } #zoom button { width: 44px; height: 44px; } .open #zoom { visibility: hidden; } }
+
 /* ---- značky ---- */
 .mark { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; font: 780 12.5px/1 var(--display); font-stretch: 90%; color: #fff; background: var(--ink); } .mark.modra { background: var(--modra); } .mark.cervena { background: var(--cervena); } .mark.cerna { background: var(--cerna); } .mark.detska { background: var(--detska); } .mark.lift { border-radius: 7px; background: #fff; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
 .mark.off { background: #fff; color: #76839a; box-shadow: inset 0 0 0 1.5px #a5afbf; position: relative; } .mark.off::after { content: ''; position: absolute; width: 76%; height: 2px; background: var(--red); transform: rotate(-45deg); border-radius: 1px; }

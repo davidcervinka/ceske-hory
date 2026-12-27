@@ -81,9 +81,9 @@ describe('Šerlišský mlýn', () => {
   it('v provozu', () => expect(parseSerlich(fx('serlich'), 700)).toEqual({ open: true, hours: { from: '08:30', to: '16:00' }, liftsText: '2 / 2 · Oba vleky v provozu', groomingText: 'Denně · rolba jezdí denně večer' }));
   it('po zavírací době web hlásí zavřeno, ale dnes se jezdilo', () => {
     const closed = fx('serlich').replace('state="open"', 'state="closed"');
-    expect(parseSerlich(closed, 20 * 60).open).toBe(true);
-    expect(parseSerlich(closed, 12 * 60).open).toBe(false);
-    expect(parseSerlich(closed.replace('2 / 2', '0 / 2'), 20 * 60).open).toBe(false);
+    expect(parseSerlich(closed, 20 * 60)!.open).toBe(true);
+    expect(parseSerlich(closed, 12 * 60)!.open).toBe(false);
+    expect(parseSerlich(closed.replace('2 / 2', '0 / 2'), 20 * 60)!.open).toBe(false);
   });
   it('změna stránky je chyba', () => expect(() => parseSerlich('<html></html>', 700)).toThrow());
 });

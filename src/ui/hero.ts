@@ -1,6 +1,6 @@
 import { ago, capital, clock, cm, dayKey, dayMonth, degrees1, nb, onDay, time, weekday, weekdayShort } from '../logic/format.ts';
 import { nordicLead } from '../logic/nordic.ts';
-import type { LevelView } from '../logic/state.ts';
+import { fogNow, type LevelView } from '../logic/state.ts';
 import { $, fill, h, rate } from './dom.ts';
 import { openAbout } from './about.ts';
 import { R, S, best, day, goDay, now, on, refresh, verdict, view } from './store.ts';
@@ -23,7 +23,7 @@ export function problems(): string[] {
 export const atStation = (st: { name: string }) => (st.name === R.summit.name ? R.summit.at : `na stanici ${st.name}`);
 /** titulek a řádky pro právě zapnutou vrstvu, používá je i sdílený obrázek */
 export function headline(): { title: string; best: string | null; reasons: string[] } {
-  if (S.layer === 'bezky') { const st = S.status?.stations.find(s => s.id === 'vrchol') ?? null; return { ...nordicLead(S.nordic, st, now(), st ? capital(atStation(st)) : ''), best: null }; }
+  if (S.layer === 'bezky') { const st = S.status?.stations.find(s => s.id === 'vrchol') ?? null; return { ...nordicLead(S.nordic, st, now(), fogNow(now(), S.status, S.forecast), st ? capital(atStation(st)) : ''), best: null }; }
   const d = day(), v = verdict(d);
   const title = d === dayKey(now()) || v.title.toLowerCase().includes(onDay(d, now()).toLowerCase()) ? v.title : `${capital(weekday(d))} ${dayMonth(d)}: ${v.title}`;
   return { title, reasons: v.reasons, best: v.window && `Nejlíp to vychází mezi ${clock(v.window.from)} a ${clock(v.window.to)}.` };

@@ -38,8 +38,8 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** destne.cz umí jen náhled 400 px, nebo originál ve 4K (1,2 MB); jiné šířky vrací originál. Id přenosu na YouTube se mění, proto ho čteme z webu. */
-const own = (id: string, name: string): CameraDef => ({
-  id, name, place: 'Skicentrum Deštné', pageUrl: `${DESTNE}/webcams?webcamid=${id}`, allowed: true,
+const own = (id: string, name: string, fogAt: number): CameraDef => ({
+  id, name, fogAt, place: 'Skicentrum Deštné', pageUrl: `${DESTNE}/webcams?webcamid=${id}`, allowed: true,
   snapshot: (w) => `${DESTNE}/webcams/img/${id}?width=${w <= 400 ? 400 : 1920}`,
   youtube: async () => parseYoutube(await getText(`${DESTNE}/mapa/_modal/webkamera?id=${id}`)),
 });
@@ -52,7 +52,8 @@ export const destne: Areal = {
     { id: 'dole', name: 'Deštné', elevation: 656, wsi: '0-203-0-11674', rainWsi: '0-203-0-11674' },
   ],
   cameras: [
-    own('0', 'Kikirikiii, dolní stanice'), own('4', 'Marta, dolní stanice'), own('1', 'Kikirikiii, horní stanice'), own('6', 'Marta, sjezdovka'), own('7', 'Marta, snowpark'),
+    own('0', 'Kikirikiii, dolní stanice', 663), own('4', 'Marta, dolní stanice', 650), own('1', 'Kikirikiii, horní stanice', 872), own('6', 'Marta, sjezdovka', 751), own('7', 'Marta, snowpark', 648),
+    // Šerlišský mlýn je za hřebenem, o mlze na sjezdovkách v Deštném nic neříká, proto bez fogAt
     // bez parametru vrací jejich CDN snímek starý i desítky minut
     { id: 'serlich', name: 'Šerlišský mlýn, sjezdovka', place: 'Skiareál Šerlišský mlýn', pageUrl: `${SERLICH}/webkamera/`, allowed: true, snapshot: () => `${SERLICH}/kamery/webkamera1/latest.jpg?t=${Math.floor(Date.now() / 45_000)}` },
   ],
