@@ -9,6 +9,7 @@ import { $, fill, h, icon, narrow, reduced } from './ui/dom.ts';
 import { initHero } from './ui/hero.ts';
 import { initKeys, initZoom } from './ui/klavesy.ts';
 import { initLabels } from './ui/labels.ts';
+import { initNapoveda } from './ui/napoveda.ts';
 import { connectPanel, initPanel, legend } from './ui/panel.ts';
 import { openShare } from './ui/share.ts';
 import { LAYERS, R, S, STUB, emit, linkFor, loadNetwork, loadTrails, on, readUrl, refresh, select, setFold, setLayer, setPanel, startClock, trails, view, type Layer } from './ui/store.ts';
@@ -86,7 +87,7 @@ async function start() {
   new ResizeObserver(padding).observe($('band')); new ResizeObserver(padding).observe($('hero')); addEventListener('resize', padding);
   canvas.addEventListener('pointerdown', () => { if (current) { const once = () => { current = null; drawTop(); off(); }, off = () => { canvas.removeEventListener('pointermove', mv); removeEventListener('pointerup', off); }; let n = 0; const mv = () => { if (++n > 6) once(); }; canvas.addEventListener('pointermove', mv); addEventListener('pointerup', off); } });
   const free = () => { if (current) { current = null; drawTop(); } }; initKeys(s, free); initZoom(s, free);
-  initLabels(s); root.classList.add('ready');
+  initLabels(s); root.classList.add('ready'); initNapoveda();
 }
 start().catch(noGl);
 /* adresa v řádku odpovídá tomu, co je vidět */

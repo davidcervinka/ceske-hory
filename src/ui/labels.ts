@@ -32,7 +32,7 @@ export function initLabels(scene: SceneApi) {
     } else {
       if (S.layer === 'skialp') for (const t of S.tours ?? []) { const name = R.tours?.items.find(x => x.id === t.id)?.name ?? ''; keep.add(put(t.id, t.label, LIFT.piste, 98, '', '1', () => h('button', { 'aria-label': `Skialpová trasa ${t.code}, ${name}`, onclick: () => pick(t.id) }, h('span', { class: 'pin' }, mark({ code: t.code, kind: 'skialp', open: true })), h('span', { class: 'name' }, name)))); }
       if (S.layer === 'bezky') for (const g of S.nordic?.groomers ?? []) if (g.at) keep.add(put(`rolba:${g.id}`, g.at, LIFT.groom, g.active ? 96 : 60, `groomlb${g.active ? ' going' : ''}`, `${g.active}|${g.seenAt}`, () => h('button', { class: 'plate', onclick: () => pick(`rolba:${g.id}`) }, icon('rolba'), h('span', null, h('b', null, g.name), h('small', null, groomerState(g, now()))))));
-      for (const p of n.places) if (p.kind === 'vrchol' || (p.kind === 'sluzba' && !p.name.startsWith('Rozhledna'))) { if (p.name === R.summit.name && n.places.some(x => x.station && x.name === p.name)) continue; keep.add(put(`misto:${p.name}`, p.at, LIFT.place, 50, 'placelb', p.name, () => h('button', { class: 'plate', tabindex: '-1' }, h('b', null, p.name), h('small', null, `${p.elevation} m`)))); }
+      for (const p of n.places) if (p.kind === 'vrchol' || (p.kind === 'sluzba' && !p.name.startsWith('Rozhledna'))) { if (p.name === R.summit.name && n.places.some(x => x.station && x.name === p.name)) continue; keep.add(put(`misto:${p.name}`, p.at, LIFT.place, 50, 'placelb', p.name, () => h('div', { class: 'plate' }, h('b', null, p.name), h('small', null, `${p.elevation} m`)))); }
     }
     for (const c of n.cameras) { const info = S.cameras.find(x => x.id === c.id); if (!info) continue; keep.add(put(`kamera:${c.id}`, c.at, LIFT.cam, ski ? 58 : 20, 'cam', '1', () => !info.image ? h('a', { href: info.pageUrl, target: '_blank', rel: 'noopener', 'aria-label': `Kamera ${info.name} na webu areálu` }, h('span', { class: 'pin' }, h('span', { class: 'mark' }, icon('cam'))), h('span', { class: 'name' }, h('span', null, info.name))) : h('button', { 'aria-label': `Kamera ${info.name}`, onclick: () => openCamera(c.id), onpointerenter: () => wantCamera(c.id), onfocus: () => wantCamera(c.id) }, h('span', { class: 'pin' }, h('span', { class: 'mark' }, icon('cam'))), h('span', { class: 'name' }, camImage(c.id, ''), h('span', null, info.name))))); }
     const past = !S.live && S.t > now();
@@ -54,7 +54,7 @@ export function initLabels(scene: SceneApi) {
 
   /* překryvy se přepočítají 6× za sekundu; kdo už je vidět, má malou výhodu, takže nic neproblikává */
   let last = 0, blocks: DOMRect[] = [];
-  const obstacles = () => { blocks = [...document.querySelectorAll<HTMLElement>('#hero, #rail, #panel, #band, #legend, #zoom, #top > *, .viewsel')].filter(e => !e.hidden && getComputedStyle(e).opacity !== '0').map(e => e.getBoundingClientRect()).filter(r => r.width > 0); };
+  const obstacles = () => { blocks = [...document.querySelectorAll<HTMLElement>('#hero, #rail, #panel, #band, #peek, #legend, #zoom, #top > *, .viewsel')].filter(e => !e.hidden && getComputedStyle(e).opacity !== '0').map(e => e.getBoundingClientRect()).filter(r => r.width > 0); };
   setInterval(obstacles, 700); on(['panel', 'layer'], () => setTimeout(obstacles, 380));
   const solve = () => {
     const m = narrow.matches, list = [...items.values()];
