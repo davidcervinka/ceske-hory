@@ -1,12 +1,12 @@
 /** Pravý panel (na mobilu výsuvný list): provoz, běžky, kamery. */
 import type { LiftInfo, NordicNews, PisteInfo } from '../shared/types.ts';
-import { HOUR, atHour, ago, capital, cm, dayKey, nb, num, onDay, outOf, plural, temp, time } from '../logic/format.ts';
+import { HOUR, atHour, ago, capital, cm, dayKey, dayMonth, nb, num, onDay, outOf, plural, temp, time, weekdayShort } from '../logic/format.ts';
 import { TRAIL, clip, groomerState, moment, nordicLead, trailAge, type TrailAge } from '../logic/nordic.ts';
 import { eveningFor, split } from '../logic/state.ts';
 import { problemsText, trailsTitle } from '../logic/trasy.ts';
 import { camImage, openCamera, refreshCameras } from './camera.ts';
 import { $, fill, h, icon, mark, narrow } from './dom.ts';
-import { R, S, now, on, select, setFold, setPanel, view, type PanelId } from './store.ts';
+import { R, S, best, now, on, select, setFold, setPanel, view, type PanelId } from './store.ts';
 import { atStation } from './hero.ts';
 
 export const DIFF = { modra: 'lehká', cervena: 'střední', cerna: 'těžká', detska: 'dětská' } as const;
@@ -52,15 +52,16 @@ function rows() {
 function ride() {
   const s = S.status; if (!s) return [h('p', { class: 'warn' }, 'Provoz areálu se teď nedaří načíst. Podívejte se přímo na ', out(R.web.url, R.web.host), '.')];
   const { piste, lift } = rows(), op = view().op, src = s.sources.find(x => x.id === 'areal'), ser = s.serlich, sOpen = op.open['serlich:vlek'];
+  const running = <T extends { id: string }>(l: T[]) => l.slice().sort((a, b) => +(op.open[b.id] === true) - +(op.open[a.id] === true));   // v dlouhém seznamu nejdřív to, co jede
   const x = split(s.resort), areas = [...new Set([...x.pistes, ...x.lifts].map(i => i.area ?? ''))];   // velké středisko dělíme po částech
   return [
     ...lead(), src && !src.ok && h('p', { class: 'warn' }, 'Web areálu neodpovídá. Tohle je poslední známý stav', src.fetchedAt ? ` (${ago(src.fetchedAt, now())}).` : '.'),
     s.resort.message && dayKey(S.t) === dayKey(now()) && h('p', { class: 'say' }, `„${s.resort.message.replace(/["„“”]/g, '')}“ `, out(R.web.news, R.web.host)),
-    ...(areas.length > 1 ? areas.flatMap(a => [h('h3', null, a || 'Ostatní'), ...x.lifts.filter(l => (l.area ?? '') === a).map(lift), ...x.pistes.filter(p => (p.area ?? '') === a).map(piste)])
+    ...(areas.length > 1 ? areas.flatMap(a => [h('h3', null, a || 'Ostatní'), ...running(x.lifts.filter(l => (l.area ?? '') === a)).map(lift), ...running(x.pistes.filter(p => (p.area ?? '') === a)).map(piste)])
       : [h('h3', null, 'Sjezdovky'), ...x.pistes.map(piste), h('h3', null, 'Lanovky a vleky'), ...x.lifts.map(lift)]),
     x.kidPistes.length > 0 && h('h3', null, 'Dětské hřiště'), ...x.kidPistes.map(piste), ...x.kidLifts.map(lift),
     ...(ser ? [h('h3', null, 'Šerlišský mlýn'), h('p', { class: 'note' }, 'Menší areál 3 km severně, samostatný skipas.'),
-    item({ id: 'serlich:sjezdovka', code: 'Š', name: 'Šerlišský mlýn', lengthM: null, lit: false, difficulty: 'modra', open: null }, 'modra', [ser.hours && `${ser.hours.from.replace(/^0/, '')}–${ser.hours.to}`, sOpen != null && ser.liftsText?.split('·').pop()?.trim()].filter(Boolean).join(', ') || 'plán na tento den neznáme', sOpen)] : []),
+    item({ id: 'serlich:sjezdovka', code: 'Š', name: 'Šerlišský mlýn', lengthM: null, lit: false, difficulty: 'modra', open: null }, 'modra', [ser.hours && `${ser.hours.from.replace(/^0/, '')}–${ser.hours.to}`, sOpen && ser.liftsText?.split('·').pop()?.trim()].filter(Boolean).join(', ') || 'plán na tento den neznáme', sOpen)] : []),
   ];
 }
 /** vysvětlivky; v mapě jen to, co na ní opravdu je */
@@ -109,7 +110,7 @@ function tours() {
     h('h2', null, 'Lavinové nebezpečí'),
     a ? h('div', { class: 'lavina' }, h('span', { class: `lav l${a.level}`, 'aria-hidden': 'true' }, String(a.level)), h('span', null, h('b', null, `${a.level}. stupeň, ${a.name}`), h('small', null, `Horská služba, ${moment(a.issuedAt, now())}`))) : h('p', { class: 'warn' }, 'Předpověď Horské služby teď nemáme.'),
     a && a.problems.length > 0 && h('p', null, nb(problemsText(a))),
-    h('p', { class: 'note' }, out(a?.url ?? 'https://www.horskasluzba.cz', 'Celá předpověď Horské služby'), '. Tísňová linka ', h('a', { href: 'tel:1210' }, '1210'), '.'),
+    h('p', { class: 'note' }, out(a?.url ?? 'https://www.horskasluzba.cz', 'Celá předpověď Horské služby'), '.'), h('a', { class: 'sos', href: 'tel:1210' }, 'Tísňová linka 1210'),
     h('div', { class: 'facts' }, ...summitFacts()),
     h('h3', null, 'Než vyrazíte'), ...T.rules.map(r => h('p', { class: 'note' }, nb(r.text), ' ', out(r.url, r.label))),
     h('h3', null, 'Trasy'), !lines && h('p', { class: 'note' }, S.errors.bezky ? 'Čáry na mapu se teď nedaří načíst.' : 'Načítám trasy…'),
@@ -144,10 +145,20 @@ function cameras() {
     return h('button', { class: 'camcard', onclick: () => openCamera(c.id), onpointerenter: () => hover(`kamera:${c.id}`), onpointerleave: () => hover(null) }, box, h('span', { class: 'cap' }, c.name, cap));
   })), links.length > 0 && h('p', { class: 'note' }, shown.length ? 'Další kamery najdete na webu areálu:' : 'Živé záběry najdete přímo na webu areálu:'), ...links.map(c => h('a', { class: 'item camlink', href: c.pageUrl, target: '_blank', rel: 'noopener', onpointerenter: () => hover(`kamera:${c.id}`), onpointerleave: () => hover(null) }, h('span', { class: 'mark camm', 'aria-hidden': 'true' }, icon('cam')), h('span', null, h('b', null, c.name), h('small', null, c.place)), h('span', { class: 'st' }, 'otevřít')))];
 }
+/** druhý řádek v dolní liště telefonu: to hlavní, aniž by se muselo cokoli otevírat */
+function tabNote(p: PanelId | null): string {
+  if (!p) { const d = S.layer === 'sjezdovky' ? best()?.days[0]?.date : null; return d ? nb(`nejlíp ${d === dayKey(now()) ? 'dnes' : `${weekdayShort(d)} ${dayMonth(d)}`}`) : 'na týden'; }
+  if (p === 'kamery') { const n = S.cameras.filter(c => c.image).length, all = S.cameras.length; return n ? nb(`${n} živě`) : all ? nb(`${all} ${plural(all, 'odkaz', 'odkazy', 'odkazů')}`) : ''; }
+  if (p === 'skialp') return 'laviny, trasy';
+  if (p === 'bezky') { const s = !R.nordic?.report && S.nordic?.summary; return s ? nb(s.km24h >= 1 ? `dnes ${Math.round(s.km24h)} km` : `3 dny ${Math.round(s.km72h)} km`) : 'trasy a tipy'; }
+  const c = counts(); if (!c) return 'bez dat';
+  const word = { den: 'jezdí', vecer: 'svítí', pred: 'plán', pauza: 'večer', po: '', zavreno: '' }[c.op.phase];
+  return word ? nb(`${word} ${outOf(c.p, c.pAll)}`) : 'zavřeno';
+}
 export function initPanel() {
-  const el = $('panel'), rail = $('rail'), tabs = $('tabs'), best = $('best');
+  const el = $('panel'), rail = $('rail'), tabs = $('tabs'), week = $('best');
   // doporučení na týden: na počítači v pravém sloupci, na telefonu nad předpovědí
-  const placeBest = () => { if (narrow.matches) $('band').querySelector('.bhead')!.before(best); else rail.prepend(best); }; placeBest(); narrow.addEventListener('change', placeBest);
+  const placeBest = () => { if (narrow.matches) $('band').querySelector('.bhead')!.before(week); else rail.prepend(week); }; placeBest(); narrow.addEventListener('change', placeBest);
   const body = h('div', { class: 'pbody', id: 'pbody', role: 'tabpanel', tabindex: '-1' });
   const tb = (Object.keys(TABS) as PanelId[]).map(id => h('button', { role: 'tab', 'data-p': id, 'aria-controls': 'pbody', onclick: () => setPanel(id) }, TABS[id]));
   const head = h('div', { class: 'phead' }, h('div', { role: 'tablist', 'aria-label': 'Obsah panelu', class: 'tl' }, tb), h('button', { class: 'icon', 'aria-label': 'Zavřít panel', onclick: () => setPanel(null) }, icon('close')));
@@ -159,7 +170,8 @@ export function initPanel() {
   head.addEventListener('pointermove', e => { if (grab != null) el.style.transform = `translateY(${Math.max(0, e.clientY - grab)}px)`; });
   const drop = (e: PointerEvent) => { if (grab == null) return; const far = e.type === 'pointerup' && e.clientY - grab > 70; grab = null; el.style.transition = 'transform .2s'; el.style.transform = ''; if (far) setPanel(null); };
   head.addEventListener('pointerup', drop); head.addEventListener('pointercancel', drop);
-  let shown: PanelId | null = null, sig = '';
+  let shown: PanelId | null = null, sig = '', seen = 0; const pos: Partial<Record<PanelId, number>> = {};   // kde člověk v seznamu skončil
+  body.addEventListener('scroll', () => { if (shown) pos[shown] = body.scrollTop; if (shown === 'kamery' && performance.now() - seen > 250) { seen = performance.now(); refreshCameras(); } }, { passive: true });
   const draw = (force = false) => {
     const p = S.panel; el.hidden = !p; document.documentElement.classList.toggle('open', !!p);
     for (const b of tb) { b.setAttribute('aria-selected', String(b.dataset.p === p)); b.tabIndex = b.dataset.p === p ? 0 : -1; }
@@ -167,8 +179,8 @@ export function initPanel() {
     head.dataset.title = TITLES[p]; el.setAttribute('aria-label', TITLES[p]);
     const op = view().op, k = p === 'kamery' ? S.cameras.map(c => c.id).join() : p === 'jizda' ? JSON.stringify([op.phase, op.open, S.live, S.live ? Math.floor(now() / 60000) : dayKey(S.t) + Math.floor(S.t / HOUR), S.status?.generatedAt]) : `${S.nordic?.generatedAt}|${S.nordic?.sections.length}|${S.tours?.length}|${JSON.stringify(S.nordic?.groomers)}|${S.errors.bezky}|${S.status?.generatedAt}|${Math.floor(now() / 60000)}`;
     if (!force && shown === p && k === sig) return;
-    const y = shown === p ? body.scrollTop : 0, f = shown === p ? (document.activeElement as HTMLElement | null)?.dataset?.id : null;
-    fill(body, p === 'jizda' ? ride() : p === 'bezky' ? trails() : p === 'skialp' ? tours() : cameras()); body.scrollTop = y; shown = p; sig = k;
+    const y = pos[p] ?? 0, f = shown === p ? (document.activeElement as HTMLElement | null)?.dataset?.id : null;
+    shown = null; fill(body, p === 'jizda' ? ride() : p === 'bezky' ? trails() : p === 'skialp' ? tours() : cameras()); body.scrollTop = y; shown = p; sig = k;
     if (f) body.querySelector<HTMLElement>(`[data-id="${CSS.escape(f)}"]`)?.focus({ preventScroll: true });
     if (p === 'kamery') setTimeout(refreshCameras, 60);
   };
@@ -180,9 +192,10 @@ export function initPanel() {
     else if (s) cards.push(h('button', { class: 'railbtn', onclick: () => setPanel('jizda') }, h('b', null, TITLES.jizda), h('span', { class: 'dots' }, s.resort.pistes.map(p => x(p, p.difficulty)), s.resort.lifts.map(l => x(l, 'lift'))), h('small', null, capital(countsText()))));
     let cam = rail.querySelector<HTMLElement>('.camrail');
     if (!cam && S.cameras.length) cam = h('button', { class: 'railbtn camrail', onclick: () => setPanel('kamery') }, h('b', null, 'Kamery'), S.cameras.some(c => c.image) && h('span', { class: 'thumbs3' }, S.cameras.filter(c => c.image).slice(0, 3).map(c => camImage(c.id, ''))), h('small', null, S.cameras.some(c => c.image) ? `Živě z ${S.cameras.length} míst` : `${S.cameras.length} ${plural(S.cameras.length, 'kamera', 'kamery', 'kamer')} na webu areálu`));
-    rail.replaceChildren(...(narrow.matches ? [] : [best]), ...cards, ...(cam ? [cam] : []));
+    rail.replaceChildren(...(narrow.matches ? [] : [week]), ...cards, ...(cam ? [cam] : []));
   };
-  const drawTabs = () => fill(tabs, ([[null, 'Předpověď', 'cloud'], [S.layer === 'sjezdovky' ? 'jizda' : S.layer, S.layer === 'sjezdovky' ? 'Sjezdovky' : TITLES[S.layer], 'ski'], ['kamery', 'Kamery', 'cam']] as const).map(([p, t, i]) => h('button', { 'aria-pressed': String(p ? S.panel === p : !S.panel && !S.fold), onclick: () => { if (p) return setPanel(S.panel === p ? null : p); const open = !S.panel && !S.fold; setPanel(null); setFold(open); } }, icon(i), t)));
+  const drawTabs = () => fill(tabs, ([[null, 'Předpověď', 'cloud'], [S.layer === 'sjezdovky' ? 'jizda' : S.layer, S.layer === 'sjezdovky' ? 'Sjezdovky' : TITLES[S.layer], 'ski'], ['kamery', 'Kamery', 'cam']] as const).map(([p, t, i]) => h('button', { 'aria-pressed': String(p ? S.panel === p : !S.panel && !S.fold), onclick: () => { if (p) return setPanel(S.panel === p ? null : p); const open = !S.panel && !S.fold; setPanel(null); setFold(open); } }, icon(i), h('span', null, h('b', null, t), h('small', null, tabNote(p))))));
+  let tabSig = ''; on(['data', 'time', 'nordic'], () => { const k = ([null, 'jizda', 'bezky', 'kamery'] as const).map(tabNote).join(); if (k !== tabSig) { tabSig = k; drawTabs(); } });
   let railSig = '';
   on(['data', 'time', 'layer'], () => { const k = `${S.layer}|${S.cameras.length}|${JSON.stringify(view().op.open)}|${view().op.phase}`; if (k !== railSig) { railSig = k; drawRail(); setTimeout(refreshCameras, 60); } });
   on(['data', 'time', 'nordic'], () => draw()); on(['panel', 'layer'], () => { draw(true); drawTabs(); }); on(['fold'], drawTabs);

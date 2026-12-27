@@ -48,6 +48,10 @@ export function openCamera(id: string) {
   const list = S.cameras.filter(c => c.image); let i = Math.max(0, list.findIndex(c => c.id === id)); if (!list.length) return;
   const big = h('div', { class: 'big' }), foot = h('div', { class: 'foot' });
   const d = dialog('camview', 'Kamera', big, foot), title = d.querySelector('h2')!;
+  const step = (k: number) => { i = (i + k + list.length) % list.length; show(); };
+  // na telefonu se mezi kamerami dá i listovat prstem
+  let from: number | null = null; big.addEventListener('touchstart', e => { from = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+  big.addEventListener('touchend', e => { const dx = from == null ? 0 : e.changedTouches[0].clientX - from; from = null; if (Math.abs(dx) > 50 && list.length > 1) step(dx < 0 ? 1 : -1); });
   const show = () => {
     const c: CameraInfo = list[i], cap = h('span', { class: 'note' });
     title.textContent = c.name; d.setAttribute('aria-label', c.name);
@@ -57,9 +61,9 @@ export function openCamera(id: string) {
     const video = c.youtube && h('button', { class: 'act', onclick: () => {
       fill(big, h('iframe', { src: `https://www.youtube-nocookie.com/embed/${c.youtube}?autoplay=1&mute=1&playsinline=1`, title: `Živé video: ${c.name}`, allow: 'autoplay; fullscreen; encrypted-media', allowfullscreen: true })); (video as HTMLElement).remove(); toast('Video běží z YouTube areálu');
     } }, icon('play'), 'Živé video');
-    const go = (k: number) => h('button', { class: 'icon', style: 'margin:0', 'aria-label': k < 0 ? 'Předchozí kamera' : 'Další kamera', onclick: () => { i = (i + k + list.length) % list.length; show(); } }, icon(k < 0 ? 'prev' : 'next'));
+    const go = (k: number) => h('button', { class: 'icon', style: 'margin:0', 'aria-label': k < 0 ? 'Předchozí kamera' : 'Další kamera', onclick: () => step(k) }, icon(k < 0 ? 'prev' : 'next'));
     fill(foot, go(-1), go(1), video, cap, h('a', { href: c.pageUrl, target: '_blank', rel: 'noopener' }, `Zdroj: ${c.place}`));
   };
-  d.addEventListener('keydown', e => { const k = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (k) { i = (i + k + list.length) % list.length; show(); } });
+  d.addEventListener('keydown', e => { const k = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (k) step(k); });
   show();
 }

@@ -21,7 +21,7 @@ describe('trasy bez živých dat', () => {
   });
 });
 describe('tourLead', () => {
-  it('stupeň, kdo ho vydal a na co pozor', () => { const l = tourLead(bulletin, now, '2026-12-27'); expect(l.title).toBe('Laviny: 2.\u00a0stupeň, mírné'); expect(l.reasons.join(' ')).toMatch(/^Hlavní problémy: navátý sníh.*n\. m\. Vydala Horská služba dnes v 7:28.*Trasy nejsou zabezpečené/); });
+  it('stupeň, kdo ho vydal a na co pozor', () => { const l = tourLead(bulletin, now, '2026-12-27'); expect(l.title).toBe('Laviny: 2.\u00a0stupeň, mírné'); expect(l.reasons.join(' ')).toMatch(/^Hlavní problémy: navátý sníh.*n\. m\. Trasy nejsou zabezpečené.*Vydala Horská služba dnes v 7:28/); });
   it('na jiný den stupeň nepřenáší', () => { expect(tourLead(bulletin, now, '2026-12-29').reasons[0]).toMatch(/platí pro dnešek/); });
   it('bez předpovědi nic nehádá', () => { const l = tourLead(null, now, '2026-12-27'); expect(l.title).toMatch(/nemáme/); expect(l.title).not.toMatch(/stupeň/); expect(l.reasons[0]).toMatch(/Horské služby/); });
 });

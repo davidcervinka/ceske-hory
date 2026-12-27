@@ -30,6 +30,7 @@
   var h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Prague', hour: '2-digit', hourCycle: 'h23' }).format(new Date());
   var s = h < 6 || h > 17 ? 'noc' : h < 8 || h > 15 ? 'sero' : 'den';
   var d = document.documentElement; d.dataset.sky = s; d.dataset.tone = s === 'den' ? 'light' : 'dark';
+  document.querySelector('meta[name="theme-color"]').content = s === 'den' ? '#a9c4e0' : '#16223f';
 })();
 </script>
 </head>

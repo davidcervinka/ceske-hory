@@ -65,8 +65,8 @@ export function setTime(t: number) {
   const [a, b] = range();
   S.t = Math.max(a, Math.min(b, t)); S.live = false; emit('time');
 }
-/** skok na jiný den; přes den drží zvolenou hodinu, jinak ukáže dopoledne */
-export function goDay(d: string) { if (d === dayKey(now())) return goLive(); const hh = Math.floor((S.t - pragueTime(day(), 0)) / HOUR); setTime(pragueTime(d, hh >= 8 && hh <= 16 ? hh : 10)); }
+/** skok na jiný den; drží hodinu, kterou si člověk zvolil, jinak ukáže dopoledne */
+export function goDay(d: string) { if (d === dayKey(now())) return goLive(); const hh = Math.floor((S.t - pragueTime(day(), 0)) / HOUR); setTime(pragueTime(d, !S.live && hh >= 8 && hh <= 16 ? hh : 10)); }
 export function goLive() { S.live = true; S.t = now(); if (S.playing) { S.playing = false; emit('play'); } emit('time'); }
 export function setPlaying(p: boolean) {
   if (p && S.t >= range()[1] - HOUR) S.t = range()[0];

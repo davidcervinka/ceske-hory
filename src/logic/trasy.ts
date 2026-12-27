@@ -26,10 +26,10 @@ export const problemsText = (a: Avalanche) => `${a.problems.length > 1 ? 'Hlavn�
 export function tourLead(a: Avalanche | null | undefined, now: number, day: string, fog: string | null = null): { title: string; reasons: string[] } {
   const rules = 'Trasy nejsou zabezpečené a z velké části ani vyznačené.';
   if (!a) return { title: 'Lavinovou předpověď teď nemáme', reasons: ['Než vyrazíte, najděte si ji na webu Horské služby.', rules] };
-  // nejdřív na co pozor: na telefonu je vidět jen první řádek
-  const reasons = a.problems.length ? [problemsText(a)] : [];
+  // nejdřív na co pozor: na telefonu jsou vidět jen první dva řádky
+  const reasons = [...(a.problems.length ? [problemsText(a)] : []), rules];
   reasons.push(`Vydala Horská služba ${moment(a.issuedAt, now)}${a.varies ? ', během dne nebo podle výšky se mění a tohle je ten vyšší stupeň' : ''}.`);
   if (day !== dayKey(now)) reasons.unshift('Stupeň platí pro dnešek, na další dny ho zatím nikdo nezná.');
   if (fog) reasons.push(fog);
-  return { title: `Laviny: ${a.level}.\u00a0stupeň, ${a.name}`, reasons: [...reasons, rules] };
+  return { title: `Laviny: ${a.level}.\u00a0stupeň, ${a.name}`, reasons };
 }

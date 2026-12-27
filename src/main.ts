@@ -14,6 +14,7 @@ import { openShare } from './ui/share.ts';
 import { LAYERS, R, S, STUB, emit, linkFor, loadNetwork, loadTrails, on, readUrl, refresh, select, setFold, setLayer, setPanel, startClock, trails, view, type Layer } from './ui/store.ts';
 import { initPlaces } from './ui/strediska.ts';
 import { initTimeline } from './ui/timeline.ts';
+import { initBack } from './ui/zpet.ts';
 
 const root = document.documentElement;
 const urlCamera = readUrl();
@@ -63,7 +64,7 @@ async function start() {
   }
   const s = scene, bar = $('load').firstElementChild as HTMLElement;
   s.onProgress(p => { bar.style.width = `${Math.round(p * 100)}%`; $('load').setAttribute('aria-valuenow', String(Math.round(p * 100))); });
-  const tone = (t: 'light' | 'dark') => { root.dataset.tone = t; }; s.onTone(tone);
+  const tone = (t: 'light' | 'dark') => { root.dataset.tone = t; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#16223f' : '#a9c4e0'); }; s.onTone(tone);
   await Promise.all([s.ready, loadNetwork()]);
   tone(s.tone());
   const push = () => s.setState(view().scene);
@@ -79,8 +80,9 @@ async function start() {
   s.onPick(id => { if (id?.startsWith('kamera:')) return void import('./ui/camera.ts').then(m => m.openCamera(id.slice(7)));
     // klepnutí vedle zavře, co je na telefonu vysunuté
     if (!id && narrow.matches && (S.panel || !S.fold)) { setPanel(null); setFold(true); return; }
-    select(id); });
-  on(['select'], () => s.highlight(S.selected)); on(['panel'], () => requestAnimationFrame(padding));
+    const c = current; select(id); if (c) { current = c; drawTop(); } });
+  // klepnutí na cedulku k ní přiletí, takže zvolený pohled už neplatí a jde znovu vybrat
+  on(['select'], () => { s.highlight(S.selected); if (S.selected && current) { current = null; drawTop(); } }); on(['panel'], () => requestAnimationFrame(padding));
   new ResizeObserver(padding).observe($('band')); new ResizeObserver(padding).observe($('hero')); addEventListener('resize', padding);
   canvas.addEventListener('pointerdown', () => { if (current) { const once = () => { current = null; drawTop(); off(); }, off = () => { canvas.removeEventListener('pointermove', mv); removeEventListener('pointerup', off); }; let n = 0; const mv = () => { if (++n > 6) once(); }; canvas.addEventListener('pointermove', mv); addEventListener('pointerup', off); } });
   const free = () => { if (current) { current = null; drawTop(); } }; initKeys(s, free); initZoom(s, free);
@@ -88,6 +90,6 @@ async function start() {
 }
 start().catch(noGl);
 /* adresa v řádku odpovídá tomu, co je vidět */
-let urlTimer = 0; const sync = () => { clearTimeout(urlTimer); urlTimer = window.setTimeout(() => { if (!S.playing) history.replaceState(null, '', linkFor(null, '')); }, 400); };
-on(['time', 'layer'], sync);
+let urlTimer = 0; const sync = () => { clearTimeout(urlTimer); urlTimer = window.setTimeout(() => { if (!S.playing) history.replaceState(history.state, '', linkFor(null, '')); }, 400); };
+on(['time', 'layer'], sync); initBack(sync);
 if (import.meta.env.DEV) Object.assign(window, { __app: { S, emit, get scene() { return scene; } } });
