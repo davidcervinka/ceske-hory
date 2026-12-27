@@ -28,6 +28,17 @@ describe('verdikt', () => {
     const v = rateDay(addDays(D, 1), at(12), status(at(12)), flat(rain(1)));
     expect(v.level).toBe('spisne'); expect(v.title).toContain('má pršet');
   });
+  it('mrholení rozložené po setinách do celého dne výpočet nerozbije', () => {
+    const v = rateDay(addDays(D, 1), at(12), status(at(12)), flat(rain(0.05)));
+    expect(v.reasons.join(' ')).toContain('Občas může zamrholit.');
+  });
+  it('ani náhodné počasí ho nerozbije', () => {
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 300; i++) {
+      const wet = rnd() * rnd(), t = rnd() * 30 - 18, f = flat({}, () => { const mm = rnd() < .5 ? wet * rnd() : 0; return { precip: mm, rainMm: t > 0 ? mm : 0, snowCm: t > 0 ? 0 : mm, temp: t + rnd() * 4, gust: rnd() * 110, visibility: rnd() < .1 ? null : rnd() * 20000, humidity: 70 + rnd() * 30 }; });
+      for (let d = 0; d < 4; d++) { const v = rateDay(addDays(D, d), at(rnd() * 24), status(at(12)), f); expect(v.title).toBeTruthy(); expect(v.reasons.join(' ')).not.toMatch(/undefined|NaN/); }
+    }
+  });
   it('odpolední déšť → lepší je dopoledne', () => {
     const v = rateDay(addDays(D, 1), at(12), status(at(12)), flat({ temp: 1 }, h => (h >= 13 ? { ...rain(0.8), temp: 2 } : {})));
     expect(v.level).toBe('jdeto'); expect(v.window).toEqual({ from: 8.5, to: 13 }); expect(v.reasons.join(' ')).toContain('od 13:00');

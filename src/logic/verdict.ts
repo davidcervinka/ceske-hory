@@ -97,8 +97,9 @@ export function rateDay(date: string, now: number, status: Status | null, foreca
   if (f.rain >= 4) hit(2.2, 'dest'); else if (f.rain >= 1) hit(1.2, 'dest');
   if (f.rain >= 0.3) {
     const wet = f.hours.filter(x => (x.top.rainMm + x.low.rainMm) / 2 >= 0.1);
-    const a = wet[0].h, all = wet.length >= f.hours.length - 1;
-    reasons.push(f.rain < 1 ? `Občas může ${f.tempAvg > 0 ? 'zamrholit' : 'mrznoucně mrholit'}.` : all ? `Déšť po celý den, dohromady kolem ${mm(Math.round(f.rain))}.` : `Déšť hlavně od ${clock(Math.max(from, a))}, dohromady kolem ${mm(Math.round(f.rain))}.`);
+    // déšť po setinách milimetru nemusí v žádné hodině dosáhnout na desetinu
+    const a = wet[0]?.h, all = wet.length >= f.hours.length - 1;
+    reasons.push(f.rain < 1 || a === undefined ? `Občas může ${f.tempAvg > 0 ? 'zamrholit' : 'mrznoucně mrholit'}.` : all ? `Déšť po celý den, dohromady kolem ${mm(Math.round(f.rain))}.` : `Déšť hlavně od ${clock(Math.max(from, a))}, dohromady kolem ${mm(Math.round(f.rain))}.`);
   }
   // sníh pod lyžemi
   const live = today && now >= pragueTime(date, from) && now < pragueTime(date, to) ? stateAt(now, now, status, forecast).levels : null;
