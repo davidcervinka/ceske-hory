@@ -194,3 +194,5 @@ h3 + .news { border-top: 0; padding-top: 4px; }
 .only input:checked { background: var(--ink); } .only input:checked::before { transform: translateX(18px); } .only input:focus-visible { border-radius: 14px; }
 .hid { margin-top: 16px; } .hid button { min-height: 44px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 @media (forced-colors: active) { .only input { appearance: auto; -webkit-appearance: auto; } .only input::before { content: none; } }
+/* poslední známý stav: výrazně, ať si ho nikdo nesplete s aktuálním */
+#fresh.old button { background: #fff3d1; color: var(--ink); text-decoration: none; text-align: left; text-shadow: none; line-height: 1.35; border-radius: 9px; padding: 9px 12px; margin: 0; max-width: 340px; }

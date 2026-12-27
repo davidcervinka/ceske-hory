@@ -96,7 +96,13 @@ export function setLayer(l: Layer, openPanel = true) {
 async function get<T>(url: string, cache: RequestCache = 'no-store'): Promise<T> {
   const r = await fetch(url, { cache, signal: AbortSignal.timeout(25_000) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  if (url.startsWith('/api/') && !url.startsWith('/api/rolby')) { const copy = r.clone(); void shelf()?.then(c => c.put(url, copy)).catch(() => {}); }
   return r.json() as Promise<T>;
+}
+/* poslední odpovědi zůstávají v prohlížeči, ať je na sjezdovce bez signálu vidět aspoň poslední známý stav (zbytek dělá public/sw.js) */
+const SHELF = 'data-1', KEEP = 48 * HOUR, PATIENCE = 3000, shelf = () => ('caches' in window ? caches.open(SHELF) : null);
+async function kept<T>(url: string): Promise<T | null> {
+  try { const r = await (await shelf())?.match(url, { ignoreVary: true }), x = r ? ((await r.json()) as T & { generatedAt?: number }) : null; return x && now() - (x.generatedAt ?? now()) < KEEP ? x : null; } catch { return null; }
 }
 const data = <T>(file: string) => get<T>(dataUrl(R.slug, file), 'default');
 const last = { stav: 0, predpoved: 0, bezky: 0, rolby: 0 };
@@ -105,7 +111,11 @@ const MIN = 60_000;
 function poll<T>(key: 'stav' | 'predpoved' | 'bezky', every: number, force: boolean, take: (x: T) => void, topic: Topic): Promise<void> | null {
   const n = now(); if (!force && n - last[key] < every) return null;
   last[key] = n;
-  return get<T>(api(key)).then(x => { take(x); S.errors[key] = null; }, e => { S.errors[key] = String(e); last[key] = n - every + MIN; }).then(() => { version++; emit(topic); });
+  const url = api(key), FIELD = { stav: 'status', predpoved: 'forecast', bezky: 'nordic' } as const; let done = false;
+  // bez odpovědi (slabý signál i chyba) ukážeme aspoň to, co máme uložené; čerstvá data to pak přepíšou
+  const old = async (why: string) => { if (S[FIELD[key]]) return; const x = await kept<T>(url); if (!x || done || S[FIELD[key]]) return; take(x); S.errors[key] ??= why; version++; emit(topic); };
+  const slow = setTimeout(() => void old('server zatím neodpověděl'), PATIENCE);
+  return get<T>(url).then(x => { done = true; take(x); S.errors[key] = null; }, async e => { S.errors[key] = String(e); last[key] = n - every + MIN; await old(String(e)); }).then(() => { clearTimeout(slow); version++; emit(topic); });
 }
 export async function refresh(force = false) {
   if (STUB) {
@@ -115,7 +125,7 @@ export async function refresh(force = false) {
   await Promise.all([
     poll<Status>('stav', 5 * MIN, force, s => (S.status = s), 'data'), poll<Forecast>('predpoved', 15 * MIN, force, f => (S.forecast = f), 'data'),
     liveTrails && (S.layer === 'bezky' || !S.nordic) ? poll<Nordic>('bezky', 2 * MIN, force, x => (S.nordic = x), 'nordic') : null,
-    S.cameras.length ? null : get<CameraInfo[]>(api('kamery')).then(c => { S.cameras = c; version++; emit('data'); }, () => {}),
+    S.cameras.length ? null : get<CameraInfo[]>(api('kamery')).catch(() => kept<CameraInfo[]>(api('kamery'))).then(c => { if (c) { S.cameras = c; version++; emit('data'); } }),
   ]);
 }
 async function pollGroomers() {

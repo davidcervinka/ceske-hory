@@ -6,6 +6,7 @@ import type { SceneApi, ViewId } from './shared/types.ts';
 import { trailAge } from './logic/nordic.ts';
 import { openAbout } from './ui/about.ts';
 import { startCameras } from './ui/camera.ts';
+import { keepOffline } from './ui/bez-signalu.ts';
 import { $, fill, h, icon, narrow, reduced } from './ui/dom.ts';
 import { initHero } from './ui/hero.ts';
 import { initKeys, initZoom } from './ui/klavesy.ts';
@@ -92,7 +93,8 @@ async function start() {
   const free = () => { if (current) { current = null; drawTop(); } }; initKeys(s, free); initZoom(s, free);
   initLabels(s); root.classList.add('ready'); initNapoveda();
 }
-start().catch(noGl);
+// až je vše důležité stažené; i když se mapa nespustila
+start().catch(noGl).finally(() => setTimeout(() => void keepOffline(), 3000));
 /* adresa v řádku odpovídá tomu, co je vidět */
 let urlTimer = 0; const sync = () => { clearTimeout(urlTimer); urlTimer = window.setTimeout(() => { if (!S.playing) history.replaceState(history.state, '', linkFor(null, '')); }, 400); };
 on(['time', 'layer'], sync); initBack(sync);

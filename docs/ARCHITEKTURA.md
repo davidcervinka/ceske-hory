@@ -34,6 +34,10 @@ Každý soubor v `lib/api/` exportuje `GET(request: Request): Promise<Response>`
 - /api/stav → Status (cache 5 min) · /api/predpoved → Forecast (15 min) · /api/kamery → CameraInfo[] · /api/kamera?id=0&w=640 → JPEG (cache 25 s, hlavička X-Snapshot-At) · /api/bezky → Nordic (1 min) · /api/rolby → Groomer[] (15 s) · /api/og → JPEG 1200×630 pro náhledy odkazu.
 - Podpora stale-while-revalidate: při chybě zdroje vrátit poslední dobrá data a ok:false se stářím.
 
+## Bez signálu
+- `public/sw.js` (jen v sestavené verzi, spouští ho `src/ui/bez-signalu.ts` tři vteřiny po načtení): stránka jde nejdřív ze sítě a uložená se použije, když síť do 3 s neodpoví; `/assets/*` a `/data/*?v=` se berou z úložiště, protože se nemění. Volání `/api/*` nechává být.
+- Poslední odpovědi `/api/*` ukládá `src/ui/store.ts` (úložiště `data-1`). Když nová data nepřijdou do 3 s nebo dotaz spadne, ukážou se uložená, nejvýš 48 hodin stará. `outdated()` v `src/ui/hero.ts` k nim vždycky napíše, z kdy jsou.
+
 ## Scéna
 Vstup je `src/scene/index.ts`: `createScene(canvas)` vrací `SceneApi`. Scéna nic nestahuje z API, jen kreslí stav, který dostane přes `setState` a `setNordic`. Samostatně se dá zkoušet na `scena.html`. Na pomalém zařízení si sama ubere rozlišení a pak stromy.
 

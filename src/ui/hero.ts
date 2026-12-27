@@ -1,5 +1,5 @@
 import { ago, capital, clock, cm, dayKey, dayMonth, degrees1, nb, onDay, time, weekday, weekdayShort } from '../logic/format.ts';
-import { nordicLead, softNote } from '../logic/nordic.ts';
+import { moment, nordicLead, softNote } from '../logic/nordic.ts';
 import { tourLead, trailsTitle } from '../logic/trasy.ts';
 import { fogNow, type LevelView } from '../logic/state.ts';
 import { $, fill, h, icon, rate } from './dom.ts';
@@ -11,14 +11,20 @@ function level(cls: string, name: string, v: LevelView) {
   const m = v.elevation ? `${Math.round(v.elevation)}\u00a0m` : '', place = v.source === 'mereno' ? [`, ${nb(v.place ?? '')}`, m && h('span', { class: 'el' }, `, ${m}`)] : m && `, ${m}\u00a0n.\u00a0m.`;
   return h('div', { class: `temp ${cls}` }, h('b', null, degrees1(v.temp)), h('span', null, h('strong', null, name), h('span', { class: 'pl' }, place)), h('span', null, v.snowCm != null && h('strong', null, `${nb(cm(v.snowCm))} sněhu`), h('span', { class: v.snowCm != null ? 'wh' : null }, v.snowCm != null && ', ', when(v)[0]), h('span', { class: 'wh' }, when(v)[1])));
 }
+/** nová data nejdou stáhnout a to, co ukazujeme, už není čerstvé */
+export function outdated(): string | null {
+  const walk = S.layer === 'bezky' && !R.nordic?.report, x = walk ? S.nordic : S.status ?? S.forecast, e = walk ? S.errors.bezky : S.errors.stav ?? S.errors.predpoved, off = !navigator.onLine;
+  if (!x || !e || (!off && now() - x.generatedAt < 15 * 60_000)) return null;
+  return nb(`${off ? 'Jste bez signálu' : 'Nová data se nedaří stáhnout'}. Ukazuju poslední známý stav, ${moment(x.generatedAt, now())}.`);
+}
 /** které zdroje právě vázne a co to znamená */
 export function problems(): string[] {
-  const out: string[] = [], s = S.status;
+  const s = S.status, old = outdated(), out: string[] = old ? [old] : [];
   if (S.errors.stav && !s) out.push('Provoz areálu a měření se teď nedaří načíst.');
   for (const x of s?.sources ?? []) if (!x.ok && (x.id !== 'horska' || S.layer === 'skialp')) out.push({ areal: 'Web areálu neodpovídá, provoz ukazuju podle posledních známých údajů.', serlich: 'Web Šerlišského mlýna teď neodpovídá.', chmu: 'Stanice ČHMÚ teď neposílají data.', openmeteo: 'Předpověď teď není dostupná.', horska: 'Lavinovou předpověď Horské služby se teď nedaří načíst.' }[x.id]);
   if ((S.errors.predpoved && !S.forecast) || S.forecast?.source.ok === false) out.push(S.forecast ? 'Předpověď je starší, novou se nedaří stáhnout.' : 'Předpověď počasí se teď nedaří načíst.');
-  if (S.errors.bezky && ((S.layer === 'skialp' && !S.tours) || (S.layer === 'bezky' && R.nordic?.report && !S.nordic))) out.unshift('Trasy se teď nedaří načíst.');
-  else if (S.layer === 'bezky' && ((S.errors.bezky && !S.nordic) || S.nordic?.sources.find(x => x.id === 'bezky')?.ok === false)) out.unshift('Údaje o stopách teď vázne, web běžek neodpovídá.');
+  if (S.errors.bezky && ((S.layer === 'skialp' && !S.tours) || (S.layer === 'bezky' && R.nordic?.report && !S.nordic))) out.splice(old ? 1 : 0, 0, 'Trasy se teď nedaří načíst.');
+  else if (S.layer === 'bezky' && ((S.errors.bezky && !S.nordic) || S.nordic?.sources.find(x => x.id === 'bezky')?.ok === false)) out.splice(old ? 1 : 0, 0, 'Údaje o stopách teď vázne, web běžek neodpovídá.');
   return out;
 }
 /** „na Velké Deštné“, nebo „na stanici Labská bouda“ */
@@ -57,9 +63,9 @@ export function initHero() {
     fill($('temps'), ski ? level('', 'Nahoře', w.levels.nahore) : level('', 'Hřeben', w.levels.vrchol), level('low', 'Dole', w.levels.dole));
     const bk = `${S.layer}|${day()}|${JSON.stringify(best())}`; if (bk !== bestKey) { bestKey = bk; drawBest(); }
     const p = problems(), at = Math.max(S.status?.generatedAt ?? 0, S.forecast?.generatedAt ?? 0, ski ? 0 : S.nordic?.generatedAt ?? 0);
-    fill($('fresh'), p.length ? h('button', { onclick: openAbout }, p[0]) : `Aktualizováno ${ago(at, now())}`);
+    $('fresh').classList.toggle('old', !!outdated()); fill($('fresh'), p.length ? h('button', { onclick: openAbout }, p[0]) : `Aktualizováno ${ago(at, now())}`);
     if (first) { first = false; $('hero').classList.add('rise'); }
   };
   on(['data', 'time', 'layer', 'nordic'], () => { if (!S.nordic && S.layer === 'bezky') key = ''; draw(); });
-  window.addEventListener('online', () => void refresh(true));
+  for (const t of ['online', 'offline']) window.addEventListener(t, () => void refresh(true));
 }

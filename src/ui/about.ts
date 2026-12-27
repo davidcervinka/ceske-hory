@@ -26,6 +26,8 @@ export function openAbout() {
     h('p', null, 'Jsou to jednoduchá pravidla: kolik tratí jede, jestli prší, jak moc je nad nulou, jestli v noci přimrzlo, kolik napadlo a jestli nárazy větru nepřesáhnou 60 km/h. Je to vodítko, ne záruka. Nejlepší dny vybíráme podle stejných pravidel; předpověď na víc než tři dny dopředu se ještě může změnit.'),
     h('h3', null, 'Ovládání mapy'),
     h('p', null, 'Tažením mapu otáčíte, kolečkem nebo tlačítky + a − přibližujete. Na klávesnici ji posouvají šipky, + a − fungují taky. Předpověď dole jde skrýt tlačítkem vpravo.'),
+    h('h3', null, 'Na svahu bez signálu'),
+    h('p', null, 'Po první návštěvě se stránka otevře i bez připojení. Ukáže poslední známý stav, nejvýš dva dny starý, a napíše, z kdy je.'),
     h('h3', null, 'Co je jen na okrasu'),
     h('p', null, 'Terén, lesy, domy, tratě a vleky stojí na skutečných místech podle výškopisu ČÚZK, OpenStreetMap a mapy areálu. Pro přehlednost je krajina svisle převýšená a stromy, domy a sedačky větší než ve skutečnosti. Lyžaři, mraky a hustota sněžení jsou ilustrace.'),
     h('h3', null, 'Autoři podkladů'),

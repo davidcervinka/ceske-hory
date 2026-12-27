@@ -26,6 +26,7 @@ Další česká střediska budou přibývat. [Jak přidat další](#další-stř
 - **Běžky** (Orlické hory): kdy kudy projela rolba, kde rolby právě jsou a poslední zprávy z hor.
 - **Webkamery** tam, kde s nimi areál souhlasí, jinde odkaz na jeho web.
 - **Sdílení:** odkaz na konkrétní den a hodinu a obrázek do zpráv.
+- **Bez signálu:** kdo už na stránce jednou byl, otevře si ji na svahu i offline s posledním známým stavem.
 
 Stránka je neoficiální. Rozhodující je vždycky to, co hlásí areál, a značení na svahu.
 
