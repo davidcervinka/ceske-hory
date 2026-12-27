@@ -23,6 +23,7 @@
     "@fontsource/anybody": "^6.0.1",
     "@fontsource/instrument-sans": "^6.0.0",
     "@resvg/resvg-js": "^2.6.2",
+    "jpeg-js": "^0.4.4",
     "satori": "^0.67.1",
     "suncalc": "^2.1.4",
     "three": "^0.188.0"

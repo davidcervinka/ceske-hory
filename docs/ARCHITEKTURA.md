@@ -28,7 +28,7 @@ Deska 5120 × 5120 m, střed 50.3080 N 16.3715 E, UTM 33N (scripts/geo.py). Lok�
 
 ## API
 Každý soubor v `lib/api/` exportuje `GET(request: Request): Promise<Response>`. Ve vývoji ho obslouží Vite, v provozu `server.ts`, na Vercelu jedna společná funkce `lib/vercel.ts`.
-- /api/stav → Status (cache 5 min) · /api/predpoved → Forecast (15 min) · /api/kamery → CameraInfo[] · /api/kamera?id=0&w=640 → JPEG (cache 25 s, hlavička X-Snapshot-At) · /api/bezky → Nordic (1 min) · /api/rolby → Groomer[] (15 s) · /api/og → PNG 1200×630 pro náhledy odkazu.
+- /api/stav → Status (cache 5 min) · /api/predpoved → Forecast (15 min) · /api/kamery → CameraInfo[] · /api/kamera?id=0&w=640 → JPEG (cache 25 s, hlavička X-Snapshot-At) · /api/bezky → Nordic (1 min) · /api/rolby → Groomer[] (15 s) · /api/og → JPEG 1200×630 pro náhledy odkazu.
 - Podpora stale-while-revalidate: při chybě zdroje vrátit poslední dobrá data a ok:false se stářím.
 
 ## Scéna

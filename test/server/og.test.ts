@@ -1,3 +1,4 @@
+import { decode } from 'jpeg-js';
 import { expect, it } from 'vitest';
 import type { Status } from '../../src/shared/types.ts';
 import { CATALOG } from '../../lib/destne.ts';
@@ -30,8 +31,8 @@ it('česká čísla', () => {
   expect([1, 3, 5].map((n) => plural(n, 'sjezdovka', 'sjezdovky', 'sjezdovek'))).toEqual(['sjezdovka', 'sjezdovky', 'sjezdovek']);
   expect(measuredAt(make(two).stations)).toBe('13:10');
 });
-it('vykreslí PNG i s chybějícími daty', async () => {
-  const png = await renderOg(make(null), at('10:00'));
-  expect(png.subarray(1, 4).toString()).toBe('PNG');
-  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+it('vykreslí JPEG pod limitem WhatsAppu i s chybějícími daty', async () => {
+  const img = await renderOg(make(null), at('10:00')), { width, height } = decode(img);
+  expect([width, height]).toEqual([1200, 630]);
+  expect(img.length).toBeLessThan(400_000);
 });

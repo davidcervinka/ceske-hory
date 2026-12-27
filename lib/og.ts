@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { Resvg } from '@resvg/resvg-js';
+import { encode } from 'jpeg-js';
 import satori from 'satori';
 import { getPosition } from 'suncalc';
 import type { StationReading, Status } from '../src/shared/types.ts';
@@ -92,5 +93,7 @@ export async function renderOg(s: Status, now = Date.now()): Promise<Buffer> {
         el({}, measured ? `Měření ČHMÚ ${measured}. Provoz podle destne.cz` : 'Provoz podle destne.cz'),
         el({}, `${when}, ${prague(now).hhmm.replace(/^0/, '')}`))));
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width: W, height: H, fonts: await loadFonts() });
-  return Buffer.from(new Resvg(svg, { fitTo: { mode: 'width', value: W }, font: { loadSystemFonts: false } }).render().asPng());
+  // JPEG, protože WhatsApp náhled nad 600 KB nezobrazí a PNG s fotkou hory má přes 700
+  const out = new Resvg(svg, { fitTo: { mode: 'width', value: W }, font: { loadSystemFonts: false } }).render();
+  return Buffer.from(encode({ data: out.pixels, width: out.width, height: out.height }, 86).data);
 }
