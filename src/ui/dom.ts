@@ -40,7 +40,7 @@ export const mark = (x: { code: string; kind: string; open: boolean | null }) =>
 let toastTimer = 0;
 export function toast(msg: string) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = window.setTimeout(() => t.classList.remove('on'), 2600); }
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-export const narrow = matchMedia('(max-width: 820px)');
+export const narrow = matchMedia('(max-width: 820px), (max-height: 500px)');
 /** modální okno; zavírá se křížkem, Esc i klikem mimo */
 export function dialog(cls: string, title: string, ...body: (Child | Child[])[]) {
   const d = h('dialog', { class: cls, 'aria-label': title }, h('div', { class: 'dlg' }, h('div', { class: 'bar' }, h('h2', null, title), h('button', { class: 'icon', 'aria-label': 'Zavřít', onclick: () => d.close() }, icon('close'))), ...body));

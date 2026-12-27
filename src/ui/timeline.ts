@@ -4,7 +4,7 @@ import { HOUR, addDays, capital, clock, cm, dayKey, dayMonth, degrees, degrees1,
 import { operationAt, stateAt } from '../logic/state.ts';
 import { LEVEL_LABEL } from '../logic/verdict.ts';
 import { $, fill, h, icon, narrow, rate, reduced, svg } from './dom.ts';
-import { S, best, day, days, emit, goDay, goLive, now, on, setPlaying, setTime, verdict } from './store.ts';
+import { S, best, day, days, emit, goDay, goLive, now, on, setFold, setPlaying, setTime, verdict } from './store.ts';
 
 const KIND = { snih: 'sníh', dest: 'déšť', smisene: 'sníh s deštěm' } as const;
 const amount = (p: HourPoint) => (p.kind === 'snih' ? cm(p.snowCm) : p.kind === 'smisene' ? `${cm(p.snowCm)} + ${mm(p.rainMm)}` : mm(p.rainMm));
@@ -33,17 +33,15 @@ export function initTimeline() {
   const plot = h('div', { class: 'plot', role: 'slider', tabindex: '0', id: 'osa', 'aria-label': 'Čas', 'aria-valuemin': '0', 'aria-valuemax': '24' }), knob = h('div', { class: 'knob' }), tip = h('div', { class: 'tip', hidden: true });
   const names = h('div', { class: 'names' }), key = h('p', { class: 'key' }), table = h('div', { class: 'sr' });
   const drift = svg('<path d="M0 26V15C150 3 330 1 520 9s330 13 520 5 270-14 400-6V26Z" fill="#fff"/>', 'drift', '0 0 1440 26'); drift.setAttribute('preserveAspectRatio', 'none');
-  /* skrytá předpověď: zůstane jen úzký proužek, volba platí i příště */
-  const KEY = 'predpoved-skryta', load = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
-  let folded = load();
-  const fold = h('button', { class: 'fold', 'aria-controls': 'pocasi', onclick: () => setFold(!folded) }), mini = h('button', { class: 'mini', onclick: () => setFold(false) }), miniLive = h('button', { class: 'live', onclick: goLive }, 'Teď');
-  const setFold = (x: boolean) => { folded = x; try { localStorage.setItem(KEY, x ? '1' : '0'); } catch { /* soukromé okno */ } paintFold(); if (!x) all(); };
+  /* skrytá předpověď: zůstane jen úzký proužek, na telefonu jen lišta (a řádek s časem, když mapa neukazuje teď) */
+  const fold = h('button', { class: 'fold', 'aria-controls': 'pocasi', onclick: () => setFold(!S.fold) }), mini = h('button', { class: 'mini', onclick: () => setFold(false) }), miniLive = h('button', { class: 'live', onclick: goLive }, 'Teď');
   const paintFold = () => {
+    const folded = S.fold; document.documentElement.classList.toggle('fopen', !folded);
     band.classList.toggle('folded', folded); fold.setAttribute('aria-expanded', String(!folded)); fold.setAttribute('aria-label', folded ? 'Zobrazit předpověď' : 'Skrýt předpověď'); fold.title = folded ? 'Zobrazit předpověď' : 'Skrýt předpověď';
     fill(fold, h('span', null, folded ? 'Zobrazit' : 'Skrýt'), icon(folded ? 'unfold' : 'fold')); drawMini();
   };
-  const drawMini = () => { if (!folded) return; fill(mini, h('b', { class: S.live ? null : 'off' }, 'Předpověď počasí'), !S.live && h('span', null, nb(`na mapě ${weekdayShort(day())} ${dayMonth(day())} ${time(S.t)}`))); miniLive.hidden = S.live; };
-  document.querySelector('.skip')?.addEventListener('click', () => { if (folded) setFold(false); });
+  const drawMini = () => { band.classList.toggle('ted', S.live); if (!S.fold) return; fill(mini, h('b', { class: S.live ? null : 'off' }, 'Předpověď počasí'), !S.live && h('span', null, nb(`${narrow.matches ? 'Na mapě' : 'na mapě'} ${weekdayShort(day())} ${dayMonth(day())} ${time(S.t)}`))); miniLive.hidden = S.live; };
+  document.querySelector('.skip')?.addEventListener('click', () => { setFold(false); });
   band.append(drift, h('div', { class: 'bhead' }, daysEl, mini, miniLive, fold), h('div', { class: 'time', id: 'pocasi' }, h('div', { class: 'now' }, h('div', null, clockEl, dateEl), h('div', { class: 'row' }, play, live)), h('div', null, h('div', { class: 'chart' }, names, plot), key)), table);
 
   let grid = '';
@@ -80,7 +78,7 @@ export function initTimeline() {
     grid = gridKey();
   };
   const drawTime = () => {
-    if (folded) return drawMini();
+    if (S.fold) return drawMini();
     const d = day(), x = (S.t - pragueTime(d, 0)) / HOUR;
     if (grid !== gridKey()) drawGrid();
     knob.style.left = pct(narrow.matches ? x : Math.floor(x) + 0.5); /* na šířku se rámuje celá hodina */ plot.classList.toggle('islive', S.live);
@@ -98,7 +96,7 @@ export function initTimeline() {
   on(['data', 'layer'], all);
   on(['time'], () => { const m = Math.floor(now() / 300_000); if (m !== slot) { slot = m; all(); } else drawTime(); });
   on(['play'], () => { fill(play, icon(S.playing ? 'pause' : 'play')); play.setAttribute('aria-label', S.playing ? 'Zastavit' : 'Přehrát počasí v čase'); if (S.playing) requestAnimationFrame(tick); });
-  narrow.addEventListener('change', all);
+  on(['fold'], () => { paintFold(); if (!S.fold) all(); }); narrow.addEventListener('change', all);
 
   /* tažení, klávesnice, bublina */
   const hourAt = (e: PointerEvent) => { const r = plot.getBoundingClientRect(); return Math.max(0, Math.min(23.75, ((e.clientX - r.left) / r.width) * 24)); };

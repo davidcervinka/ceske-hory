@@ -1,4 +1,5 @@
 import './styles/main.css';
+import './styles/telefon.css';
 import type { SceneOptions } from './scene/index.ts';
 import type { SceneApi, ViewId } from './shared/types.ts';
 import { trailAge } from './logic/nordic.ts';
@@ -10,7 +11,7 @@ import { initKeys, initZoom } from './ui/klavesy.ts';
 import { initLabels } from './ui/labels.ts';
 import { connectPanel, initPanel, legend } from './ui/panel.ts';
 import { openShare } from './ui/share.ts';
-import { LAYERS, R, S, STUB, emit, linkFor, loadNetwork, loadTrails, on, readUrl, refresh, select, setLayer, setPanel, startClock, trails, view, type Layer } from './ui/store.ts';
+import { LAYERS, R, S, STUB, emit, linkFor, loadNetwork, loadTrails, on, readUrl, refresh, select, setFold, setLayer, setPanel, startClock, trails, view, type Layer } from './ui/store.ts';
 import { initPlaces } from './ui/strediska.ts';
 import { initTimeline } from './ui/timeline.ts';
 
@@ -44,11 +45,11 @@ void refresh(true); void loadTrails();
 
 /* ---------- scéna ---------- */
 function padding() {
-  const m = narrow.matches, band = $('band').offsetHeight, panel = $('panel');
+  const m = narrow.matches, band = $('band').offsetHeight, panel = $('panel'), text = $('hero').getBoundingClientRect();
+  // telefon: volné místo je mezi textem a tlačítky, na šířku vpravo od textu
+  if (m) return scene?.setPadding(innerWidth > innerHeight ? { top: 16, right: panel.hidden ? 0 : panel.offsetWidth, bottom: band, left: Math.round(text.right * 0.8) } : { top: Math.min(text.bottom, innerHeight * 0.4), right: 0, bottom: panel.hidden ? band + (S.fold ? 60 : 0) : panel.offsetHeight + 54, left: 0 });
   // na šířku je vlevo text, takže se střed záběru posune kus doprava
-  const left = m ? 0 : Math.round($('hero').getBoundingClientRect().right * 0.42);
-  const top = m ? Math.min($('hero').getBoundingClientRect().bottom, innerHeight * 0.42) : 70;
-  scene?.setPadding({ top, right: m ? 0 : panel.hidden ? Math.round($('rail').offsetWidth * 0.5) : panel.offsetWidth, bottom: m && !panel.hidden ? panel.offsetHeight + 52 : band, left });
+  scene?.setPadding({ top: 70, right: panel.hidden ? Math.round($('rail').offsetWidth * 0.5) : panel.offsetWidth, bottom: band, left: Math.round(text.right * 0.42) });
 }
 const noGl = (why: unknown) => { console.info('3D se nespustilo:', why); root.classList.add('nogl'); $('scene').hidden = true; if (!narrow.matches && !S.panel) setPanel(S.layer === 'sjezdovky' ? 'jizda' : S.layer); };
 async function start() {
@@ -75,7 +76,10 @@ async function start() {
   if (urlCamera) { s.setCamera(urlCamera); current = null; } else { current = home(); s.setView(current, false); }
   drawTop();
   connectPanel({ hover: id => s.highlight(id ?? S.selected), focus: id => { current = null; s.focus(id); drawTop(); } });
-  s.onPick(id => { if (id?.startsWith('kamera:')) return void import('./ui/camera.ts').then(m => m.openCamera(id.slice(7))); select(id); });
+  s.onPick(id => { if (id?.startsWith('kamera:')) return void import('./ui/camera.ts').then(m => m.openCamera(id.slice(7)));
+    // klepnutí vedle zavře, co je na telefonu vysunuté
+    if (!id && narrow.matches && (S.panel || !S.fold)) { setPanel(null); setFold(true); return; }
+    select(id); });
   on(['select'], () => s.highlight(S.selected)); on(['panel'], () => requestAnimationFrame(padding));
   new ResizeObserver(padding).observe($('band')); new ResizeObserver(padding).observe($('hero')); addEventListener('resize', padding);
   canvas.addEventListener('pointerdown', () => { if (current) { const once = () => { current = null; drawTop(); off(); }, off = () => { canvas.removeEventListener('pointermove', mv); removeEventListener('pointerup', off); }; let n = 0; const mv = () => { if (++n > 6) once(); }; canvas.addEventListener('pointermove', mv); addEventListener('pointerup', off); } });

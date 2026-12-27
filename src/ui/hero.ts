@@ -2,14 +2,14 @@ import { ago, capital, clock, cm, dayKey, dayMonth, degrees1, nb, onDay, time, w
 import { nordicLead, softNote } from '../logic/nordic.ts';
 import { tourLead, trailsTitle } from '../logic/trasy.ts';
 import { fogNow, type LevelView } from '../logic/state.ts';
-import { $, fill, h, rate } from './dom.ts';
+import { $, fill, h, icon, rate } from './dom.ts';
 import { openAbout } from './about.ts';
 import { R, S, best, day, goDay, now, on, refresh, verdict, view } from './store.ts';
 
-const when = (v: LevelView) => (v.source === 'mereno' ? `měřeno ${time(v.at!)}` : v.source ? `předpověď na ${time(v.at!)}` : 'bez dat');
+const when = (v: LevelView) => (v.source === 'mereno' ? ['měřeno', `\u00a0${time(v.at!)}`] : v.source ? ['předpověď', ` na\u00a0${time(v.at!)}`] : ['bez dat', '']);
 function level(cls: string, name: string, v: LevelView) {
   const m = v.elevation ? `${Math.round(v.elevation)}\u00a0m` : '', place = v.source === 'mereno' ? [`, ${nb(v.place ?? '')}`, m && h('span', { class: 'el' }, `, ${m}`)] : m && `, ${m}\u00a0n.\u00a0m.`;
-  return h('div', { class: `temp ${cls}` }, h('b', null, degrees1(v.temp)), h('span', null, h('strong', null, name), place), h('span', null, v.snowCm != null && h('strong', null, `${nb(cm(v.snowCm))} sněhu`), v.snowCm != null && ', ', when(v).replace(/ (?=\d)/, '\u00a0')));
+  return h('div', { class: `temp ${cls}` }, h('b', null, degrees1(v.temp)), h('span', null, h('strong', null, name), h('span', { class: 'pl' }, place)), h('span', null, v.snowCm != null && h('strong', null, `${nb(cm(v.snowCm))} sněhu`), h('span', { class: v.snowCm != null ? 'wh' : null }, v.snowCm != null && ', ', when(v)[0]), h('span', { class: 'wh' }, when(v)[1])));
 }
 /** které zdroje právě vázne a co to znamená */
 export function problems(): string[] {
@@ -40,6 +40,10 @@ function drawBest() {
 }
 export function initHero() {
   let first = true, key = '', bestKey = '';
+  // telefon: krátká zpráva, zbytek až na klepnutí
+  const more = h('button', { class: 'more', 'aria-label': 'Podrobnosti', 'aria-expanded': 'false', onclick: () => full(!$('hero').classList.contains('full')) }, icon('fold')); $('temps').after(more);
+  const full = (x: boolean) => { $('hero').classList.toggle('full', x); more.setAttribute('aria-expanded', String(x)); };
+  on(['panel', 'fold', 'layer'], () => { if (S.panel || !S.fold) full(false); });
   const draw = () => {
     if (!S.status && !S.forecast) { if (S.errors.stav && S.errors.predpoved) { $('title').textContent = 'Data teď nedorazila'; fill($('reasons'), h('li', null, 'Zkouším to znovu. Provoz mezitím najdete na ', h('a', { href: R.web.url, target: '_blank', rel: 'noopener' }, R.web.host), '.')); $('hero').classList.add('nodata'); } return; }
     $('hero').classList.remove('nodata');

@@ -6,23 +6,26 @@ import { staticTrails, tourTrails } from '../logic/trasy.ts';
 import { bestDays, type Best } from '../logic/nejlepsi.ts';
 import { dayVerdict, type Verdict } from '../logic/verdict.ts';
 import { byPath } from '../strediska/index.ts';
+import { narrow } from './dom.ts';
 
 export const STUB = new URLSearchParams(location.search).has('stub');
 /** středisko téhle stránky, určuje ho adresa */
 export const R = byPath(location.pathname);
 /** adresa našeho /api; Deštné je výchozí a parametr nepotřebuje */
 export const api = (path: string) => `/api/${path}${R.slug === 'destne' ? '' : `${path.includes('?') ? '&' : '?'}misto=${R.slug}`}`;
-export type Topic = 'data' | 'time' | 'select' | 'panel' | 'play' | 'layer' | 'nordic';
+export type Topic = 'data' | 'time' | 'select' | 'panel' | 'play' | 'layer' | 'nordic' | 'fold';
 export type { Layer };
 export type PanelId = 'jizda' | 'bezky' | 'skialp' | 'kamery';
 /** co tohle středisko umí ukázat */
 export const LAYERS: Layer[] = ['sjezdovky', ...(R.nordic ? ['bezky' as const] : []), ...(R.tours ? ['skialp' as const] : [])];
 /** úprava stop se dá sledovat živě; jinde jsou jen trasy na mapě */
 const liveTrails = !!R.nordic && !R.nordic.report;
+/* předpověď: na telefonu je po otevření stránky vždycky zavřená, na počítači platí poslední volba */
+const FOLD = 'predpoved-skryta', folded = () => { try { return narrow.matches || localStorage.getItem(FOLD) === '1'; } catch { return narrow.matches; } };
 export const S = {
   status: null as Status | null, forecast: null as Forecast | null, cameras: [] as CameraInfo[], net: null as Network | null, nordic: null as Nordic | null, tours: null as TourLine[] | null,
   errors: { stav: null as string | null, predpoved: null as string | null, bezky: null as string | null },
-  t: Date.now(), live: true, playing: false, selected: null as string | null, panel: null as PanelId | null, layer: 'sjezdovky' as Layer,
+  t: Date.now(), live: true, playing: false, selected: null as string | null, panel: null as PanelId | null, layer: 'sjezdovky' as Layer, fold: folded(),
 };
 const subs: { on: Topic[]; f: () => void }[] = [];
 export const on = (topics: Topic[], f: () => void) => { subs.push({ on: topics, f }); };
@@ -70,8 +73,14 @@ export function setPlaying(p: boolean) {
   S.playing = p; if (p) S.live = false; emit('play', 'time');
 }
 export const select = (id: string | null) => { if (S.selected !== id) { S.selected = id; emit('select'); } };
+export function setFold(x: boolean) {
+  if (S.fold === x) return; S.fold = x;
+  if (!narrow.matches) try { localStorage.setItem(FOLD, x ? '1' : '0'); } catch { /* soukromé okno */ }
+  emit('fold');
+}
+narrow.addEventListener('change', () => { S.fold = folded(); emit('fold'); });
 export function setPanel(p: PanelId | null) {
-  if (S.panel === p) return;
+  if (S.panel === p) return; if (p && narrow.matches) setFold(true);
   S.panel = p; emit('panel');
   // obsah panelu a mapa mluví o tomtéž
   if (p === 'bezky' || p === 'skialp') setLayer(p, false); else if (p === 'jizda') setLayer('sjezdovky', false);

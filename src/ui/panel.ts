@@ -6,7 +6,7 @@ import { eveningFor, split } from '../logic/state.ts';
 import { problemsText, trailsTitle } from '../logic/trasy.ts';
 import { camImage, openCamera, refreshCameras } from './camera.ts';
 import { $, fill, h, icon, mark, narrow } from './dom.ts';
-import { R, S, now, on, select, setPanel, view, type PanelId } from './store.ts';
+import { R, S, now, on, select, setFold, setPanel, view, type PanelId } from './store.ts';
 import { atStation } from './hero.ts';
 
 export const DIFF = { modra: 'lehká', cervena: 'střední', cerna: 'těžká', detska: 'dětská' } as const;
@@ -41,13 +41,18 @@ function item(x: PisteInfo | LiftInfo, kind: string, sub: string, open: boolean 
     mark({ code: x.code, kind, open: open ?? null }), h('span', null, h('b', null, x.name), h('small', null, sub + extra)), h('span', { class: `st ${open == null ? 'un' : open ? '' : 'no'}` }, kind !== 'lift' || label !== 'svítí' ? label : 'jezdí'));
 }
 const m = (n: number | null) => (n == null ? '' : `${num(n)} m`);
-function ride() {
-  const s = S.status; if (!s) return [h('p', { class: 'warn' }, 'Provoz areálu se teď nedaří načíst. Podívejte se přímo na ', out(R.web.url, R.web.host), '.')];
-  const op = view().op, ev = new Set(eveningFor(s, dayKey(S.t))), src = s.sources.find(x => x.id === 'areal'), ser = s.serlich, sOpen = op.open['serlich:vlek'];
-  const x = split(s.resort), areas = [...new Set([...x.pistes, ...x.lifts].map(i => i.area ?? ''))];   // velké středisko dělíme po částech
+/** řádek jedné sjezdovky nebo vleku, stejný v seznamu i na kartě u mapy */
+function rows() {
+  const s = S.status!, op = view().op, ev = new Set(eveningFor(s, dayKey(S.t)));
   const night = (id: string) => (ev.has(id) && op.phase !== 'vecer' && op.phase !== 'pauza' ? ', večer v provozu' : '');
   const piste = (p: PisteInfo) => item(p, p.difficulty, [DIFF[p.difficulty], m(p.lengthM), p.snowCm != null ? `${cm(p.snowCm)} sněhu` : '', p.lit && 'osvětlená'].filter(Boolean).join(', '), op.open[p.id], night(p.id));
   const lift = (l: LiftInfo) => item(l, 'lift', [l.seats && l.seats > 1 ? `${l.seats}místná` : '', m(l.lengthM), l.perHour && `${num(l.perHour)} osob za hodinu`].filter(Boolean).join(', '), op.open[l.id], night(l.id));
+  return { piste, lift };
+}
+function ride() {
+  const s = S.status; if (!s) return [h('p', { class: 'warn' }, 'Provoz areálu se teď nedaří načíst. Podívejte se přímo na ', out(R.web.url, R.web.host), '.')];
+  const { piste, lift } = rows(), op = view().op, src = s.sources.find(x => x.id === 'areal'), ser = s.serlich, sOpen = op.open['serlich:vlek'];
+  const x = split(s.resort), areas = [...new Set([...x.pistes, ...x.lifts].map(i => i.area ?? ''))];   // velké středisko dělíme po částech
   return [
     ...lead(), src && !src.ok && h('p', { class: 'warn' }, 'Web areálu neodpovídá. Tohle je poslední známý stav', src.fetchedAt ? ` (${ago(src.fetchedAt, now())}).` : '.'),
     s.resort.message && dayKey(S.t) === dayKey(now()) && h('p', { class: 'say' }, `„${s.resort.message.replace(/["„“”]/g, '')}“ `, out(R.web.news, R.web.host)),
@@ -82,6 +87,21 @@ function mapTrails(report: { name: string; url: string }) {
     h('p', { class: 'note' }, 'Trasy jsou z ', out('https://www.openstreetmap.org/copyright', 'OpenStreetMap'), ', v terénu platí tyče a značky.'),
   ];
 }
+function tourRow(t: { id: string; name: string }, end = 'ukázat') {
+  const l = S.tours?.find(x => x.id === t.id);
+  return h('button', { class: 'item', 'data-id': t.id, disabled: !l, 'aria-current': S.selected === t.id ? 'true' : null, onclick: () => { select(t.id); if (narrow.matches) setPanel(null); requestAnimationFrame(() => focus(t.id)); } }, mark({ code: t.id.slice(7), kind: 'skialp', open: true }), h('span', null, h('b', null, t.name), h('small', null, l ? nb(`${num(l.lengthKm)} km, stoupání ${num(l.upM)} m, nejvýš ${num(l.topM)} m`) : '')), h('span', { class: 'st un' }, end));
+}
+/** telefon: karta s tím, co je na mapě vybrané; celý seznam se kvůli tomu neotvírá */
+function initPeek() {
+  const el = $('peek');
+  const draw = () => {
+    const id = S.selected, r = S.status?.resort, p = r?.pistes.find(x => x.id === id), l = r?.lifts.find(x => x.id === id), t = R.tours?.items.find(x => x.id === id);
+    const row = !narrow.matches || S.panel || !S.fold || !id ? null : p ? rows().piste(p) : l ? rows().lift(l) : t ? tourRow(t, '') : null;
+    if (row && t) row.addEventListener('click', e => { e.stopImmediatePropagation(); setPanel('skialp'); }, true);
+    el.hidden = !row; document.documentElement.classList.toggle('peeking', !!row); fill(el, row, row && h('button', { class: 'icon', 'aria-label': 'Zavřít', onclick: () => select(null) }, icon('close')));
+  };
+  on(['select', 'panel', 'fold', 'data', 'layer'], draw); narrow.addEventListener('change', draw);
+}
 /** skialp: nejdřív laviny a pravidla, pak trasy */
 function tours() {
   const T = R.tours!, a = S.status?.avalanche, lines = S.tours;
@@ -93,8 +113,7 @@ function tours() {
     h('div', { class: 'facts' }, ...summitFacts()),
     h('h3', null, 'Než vyrazíte'), ...T.rules.map(r => h('p', { class: 'note' }, nb(r.text), ' ', out(r.url, r.label))),
     h('h3', null, 'Trasy'), !lines && h('p', { class: 'note' }, S.errors.bezky ? 'Čáry na mapu se teď nedaří načíst.' : 'Načítám trasy…'),
-    ...T.items.map(t => { const l = lines?.find(x => x.id === t.id); return h('article', { class: 'tour' },
-      h('button', { class: 'item', 'data-id': t.id, disabled: !l, 'aria-current': S.selected === t.id ? 'true' : null, onclick: () => { select(t.id); if (narrow.matches) setPanel(null); requestAnimationFrame(() => focus(t.id)); } }, mark({ code: t.id.slice(7), kind: 'skialp', open: true }), h('span', null, h('b', null, t.name), h('small', null, l ? nb(`${num(l.lengthKm)} km, stoupání ${num(l.upM)} m, nejvýš ${num(l.topM)} m`) : '')), h('span', { class: 'st un' }, 'ukázat')),
+    ...T.items.map(t => { const l = lines?.find(x => x.id === t.id); return h('article', { class: 'tour' }, tourRow(t),
       h('p', null, nb(t.via)), t.warn && h('p', { class: 'risk' }, nb(t.warn)), l && !l.whole && h('p', { class: 'note' }, 'Část trasy vede mimo mapu.'),
       h('footer', null, out(t.url, t.gpx ? 'Popis a mapa' : 'Podrobnosti'), t.gpx && out(t.gpx, 'Trasa do GPS'))); }),
     h('p', { class: 'note' }, 'Čáry jsou jen pro představu, v terénu se podle nich neorientujte.'),
@@ -127,13 +146,19 @@ function cameras() {
 }
 export function initPanel() {
   const el = $('panel'), rail = $('rail'), tabs = $('tabs'), best = $('best');
-  // doporučení na týden: na šířku v pravém sloupci, na telefonu pod titulkem
-  const placeBest = () => { if (narrow.matches) $('reasons').after(best); else rail.prepend(best); }; placeBest(); narrow.addEventListener('change', placeBest);
+  // doporučení na týden: na počítači v pravém sloupci, na telefonu nad předpovědí
+  const placeBest = () => { if (narrow.matches) $('band').querySelector('.bhead')!.before(best); else rail.prepend(best); }; placeBest(); narrow.addEventListener('change', placeBest);
   const body = h('div', { class: 'pbody', id: 'pbody', role: 'tabpanel', tabindex: '-1' });
   const tb = (Object.keys(TABS) as PanelId[]).map(id => h('button', { role: 'tab', 'data-p': id, 'aria-controls': 'pbody', onclick: () => setPanel(id) }, TABS[id]));
   const head = h('div', { class: 'phead' }, h('div', { role: 'tablist', 'aria-label': 'Obsah panelu', class: 'tl' }, tb), h('button', { class: 'icon', 'aria-label': 'Zavřít panel', onclick: () => setPanel(null) }, icon('close')));
   head.addEventListener('keydown', e => { const i = tb.indexOf(document.activeElement as HTMLButtonElement), k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (i >= 0 && k) { const x = tb[(i + k + tb.length) % tb.length]; setPanel(x.dataset.p as PanelId); x.focus(); } });
   el.append(head, body);
+  // list se dá stáhnout dolů za hlavičku
+  let grab: number | null = null;
+  head.addEventListener('pointerdown', e => { if (narrow.matches && innerHeight > innerWidth && !(e.target as Element).closest('button')) { grab = e.clientY; head.setPointerCapture(e.pointerId); el.style.transition = 'none'; } });
+  head.addEventListener('pointermove', e => { if (grab != null) el.style.transform = `translateY(${Math.max(0, e.clientY - grab)}px)`; });
+  const drop = (e: PointerEvent) => { if (grab == null) return; const far = e.type === 'pointerup' && e.clientY - grab > 70; grab = null; el.style.transition = 'transform .2s'; el.style.transform = ''; if (far) setPanel(null); };
+  head.addEventListener('pointerup', drop); head.addEventListener('pointercancel', drop);
   let shown: PanelId | null = null, sig = '';
   const draw = (force = false) => {
     const p = S.panel; el.hidden = !p; document.documentElement.classList.toggle('open', !!p);
@@ -157,13 +182,13 @@ export function initPanel() {
     if (!cam && S.cameras.length) cam = h('button', { class: 'railbtn camrail', onclick: () => setPanel('kamery') }, h('b', null, 'Kamery'), S.cameras.some(c => c.image) && h('span', { class: 'thumbs3' }, S.cameras.filter(c => c.image).slice(0, 3).map(c => camImage(c.id, ''))), h('small', null, S.cameras.some(c => c.image) ? `Živě z ${S.cameras.length} míst` : `${S.cameras.length} ${plural(S.cameras.length, 'kamera', 'kamery', 'kamer')} na webu areálu`));
     rail.replaceChildren(...(narrow.matches ? [] : [best]), ...cards, ...(cam ? [cam] : []));
   };
-  const drawTabs = () => fill(tabs, ([[null, 'Počasí', 'cloud'], [S.layer === 'sjezdovky' ? 'jizda' : S.layer, S.layer === 'sjezdovky' ? 'Sjezdovky' : TITLES[S.layer], 'ski'], ['kamery', 'Kamery', 'cam']] as const).map(([p, t, i]) => h('button', { 'aria-pressed': String(S.panel === p), onclick: () => setPanel(p) }, icon(i), t)));
+  const drawTabs = () => fill(tabs, ([[null, 'Předpověď', 'cloud'], [S.layer === 'sjezdovky' ? 'jizda' : S.layer, S.layer === 'sjezdovky' ? 'Sjezdovky' : TITLES[S.layer], 'ski'], ['kamery', 'Kamery', 'cam']] as const).map(([p, t, i]) => h('button', { 'aria-pressed': String(p ? S.panel === p : !S.panel && !S.fold), onclick: () => { if (p) return setPanel(S.panel === p ? null : p); const open = !S.panel && !S.fold; setPanel(null); setFold(open); } }, icon(i), t)));
   let railSig = '';
   on(['data', 'time', 'layer'], () => { const k = `${S.layer}|${S.cameras.length}|${JSON.stringify(view().op.open)}|${view().op.phase}`; if (k !== railSig) { railSig = k; drawRail(); setTimeout(refreshCameras, 60); } });
-  on(['data', 'time', 'nordic'], () => draw()); on(['panel', 'layer'], () => { draw(true); drawTabs(); });
+  on(['data', 'time', 'nordic'], () => draw()); on(['panel', 'layer'], () => { draw(true); drawTabs(); }); on(['fold'], drawTabs);
   on(['select'], () => {
     for (const x of body.querySelectorAll<HTMLElement>('.item')) { const s = x.dataset.id === S.selected; x.toggleAttribute('aria-current', s); if (s) { x.setAttribute('aria-current', 'true'); x.scrollIntoView({ block: 'nearest' }); } }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.panel && !document.querySelector('dialog[open]')) setPanel(null); });
-  drawTabs();
+  drawTabs(); initPeek();
 }
