@@ -89,7 +89,9 @@ function cameras() {
   }))];
 }
 export function initPanel() {
-  const el = $('panel'), rail = $('rail'), tabs = $('tabs');
+  const el = $('panel'), rail = $('rail'), tabs = $('tabs'), best = $('best');
+  // doporučení na týden: na šířku v pravém sloupci, na telefonu pod titulkem
+  const placeBest = () => { if (narrow.matches) $('reasons').after(best); else rail.prepend(best); }; placeBest(); narrow.addEventListener('change', placeBest);
   const body = h('div', { class: 'pbody', id: 'pbody', role: 'tabpanel', tabindex: '-1' });
   const tb = (Object.keys(TABS) as PanelId[]).map(id => h('button', { role: 'tab', 'data-p': id, 'aria-controls': 'pbody', onclick: () => setPanel(id) }, TABS[id]));
   const head = h('div', { class: 'phead' }, h('div', { role: 'tablist', 'aria-label': 'Obsah panelu', class: 'tl' }, tb), h('button', { class: 'icon', 'aria-label': 'Zavřít panel', onclick: () => setPanel(null) }, icon('close')));
@@ -115,7 +117,7 @@ export function initPanel() {
     else if (s) cards.push(h('button', { class: 'railbtn', onclick: () => setPanel('jizda') }, h('b', null, TITLES.jizda), h('span', { class: 'dots' }, s.resort.pistes.map(p => x(p, p.difficulty)), s.resort.lifts.map(l => x(l, 'lift'))), h('small', null, capital(countsText()))));
     let cam = rail.querySelector<HTMLElement>('.camrail');
     if (!cam && S.cameras.length) cam = h('button', { class: 'railbtn camrail', onclick: () => setPanel('kamery') }, h('b', null, 'Kamery'), h('span', { class: 'thumbs3' }, ['0', '4', '1'].filter(i => S.cameras.some(c => c.id === i)).map(i => camImage(i, ''))), h('small', null, `Živě z ${S.cameras.length} míst`));
-    rail.replaceChildren(...cards, ...(cam ? [cam] : []));
+    rail.replaceChildren(...(narrow.matches ? [] : [best]), ...cards, ...(cam ? [cam] : []));
   };
   const drawTabs = () => fill(tabs, ([[null, 'Počasí', 'cloud'], [S.layer === 'bezky' ? 'bezky' : 'jizda', S.layer === 'bezky' ? 'Běžky' : 'Sjezdovky', 'ski'], ['kamery', 'Kamery', 'cam']] as const).map(([p, t, i]) => h('button', { 'aria-pressed': String(S.panel === p), onclick: () => setPanel(p) }, icon(i), t)));
   let railSig = '';

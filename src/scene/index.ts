@@ -151,6 +151,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions = {}):
   const setView = (v: ViewId, animate = true) => { pendingView = { v, animate }; if (world) { world.rig.go(world.rig.fitted(v), animate && !still.matches); dirty = 5; } };
 
   return {
+    drive: (x, y, zoom) => { world?.rig.drive(x, y, zoom); dirty = Math.max(dirty, 30); },
     ready, onProgress: cb => { progress.push(cb); }, setState: s => { want = s; applyState(); }, setView,
     focus: id => {
       if (id === 'bezky') return setView('hreben'); if (!world) return; const { net } = world.d, rig = world.rig, cat = id.startsWith('rolba:') ? world.nordic.position(id.slice(6)) : null, at = cat ?? (id.startsWith('kamera:') ? net.cameras.find(c => c.id === id.slice(7))?.at : null); let s: Shot;

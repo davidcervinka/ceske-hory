@@ -14,7 +14,7 @@ export function createStubScene(canvas: HTMLCanvasElement): SceneApi {
   return {
     ready: new Promise(r => setTimeout(r, 500)).then(() => loop()), onProgress: cb => { cb(0.4); setTimeout(() => cb(1), 400); },
     setState(x) { s = x; const t = hourOf(x.time), v = t < 8.5 || t > 15.5 ? 'dark' : 'light'; if (v !== tone) { tone = v; toneCb(v); } },
-    setView(v) { cam = VIEWS[v]; }, focus() {}, highlight() {}, setPadding(p) { pad = p; }, setNordic() {}, setLayer() {},
+    setView(v) { cam = VIEWS[v]; }, drive() {}, focus() {}, highlight() {}, setPadding(p) { pad = p; }, setNordic() {}, setLayer() {},
     project: ([x, z]: XZ, lift = 0) => { const w = innerWidth - pad.right, X = w * 0.6 + (x * w) / (cam === 0 ? 3600 : 6500), Y = innerHeight * 0.52 + (z - 900) * (cam === 0 ? 0.16 : 0.06) - lift * 0.3; return { x: X, y: Y, visible: X > 0 && X < innerWidth && Y > 0 && Y < innerHeight - pad.bottom, distance: 1000 + z }; },
     onFrame(cb) { frames.push(cb); return () => { frames = frames.filter(f => f !== cb); }; }, onPick() {}, tone: () => tone, onTone(cb) { toneCb = cb; }, getCamera: () => `s${cam}`, setCamera(c) { cam = +c.slice(1) || 0; },
     async capture(w, hh) { const c = document.createElement('canvas'); c.width = w; c.height = hh; paint(c, w, hh); return c; }, dispose() { cancelAnimationFrame(raf); },

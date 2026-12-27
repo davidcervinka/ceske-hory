@@ -21,6 +21,7 @@ export class Rig {
   private g: Ground; private w = 1; private h = 1;
   private pad = { top: 0, right: 0, bottom: 0, left: 0 }; private padT = { ...this.pad };
   private fly: { from: Shot; to: Shot; t: number; dur: number; hop: number } | null = null;
+  private push = { x: 0, y: 0, zoom: 0 }; private vel = { x: 0, y: 0, zoom: 0 };
   private v = new THREE.Vector3(); private q = new THREE.Vector3();
   constructor(el: HTMLElement, g: Ground) {
     this.g = g; const c = this.controls = new OrbitControls(this.camera, el);
@@ -55,6 +56,14 @@ export class Rig {
     }
     this.pad = pad; this.applyPad(); this.apply(keep); return o;
   }
+  drive(x: number, y: number, zoom: number): void { this.push = { x, y, zoom }; if (x || y || zoom) this.fly = null; }
+  /** posun z klávesnice: rychlost podle odstupu, rozjezd i dojezd měkký */
+  private walk(dt: number): boolean {
+    const V = this.vel, P = this.push; for (const k of ['x', 'y', 'zoom'] as const) { V[k] = damp(V[k], P[k], .11, dt); if (!P[k] && Math.abs(V[k]) < .004) V[k] = 0; }
+    if (!V.x && !V.y && !V.zoom) return false;
+    const tg = this.controls.target, c = this.camera.position, o = this.v.subVectors(c, tg), l = Math.hypot(o.x, o.z) || 1, fx = -o.x / l, fz = -o.z / l, s = this.distance * .7 * dt, dx = (fx * V.y - fz * V.x) * s, dz = (fz * V.y + fx * V.x) * s;
+    o.setLength(clamp(this.distance * Math.exp(-V.zoom * 1.5 * dt), this.controls.minDistance, this.controls.maxDistance)); tg.x += dx; tg.z += dz; c.copy(tg).add(o); return true;
+  }
   go(to: Shot, animate: boolean, dur = 1.9): void {
     if (!animate) { this.fly = null; this.apply(to); this.controls.update(); return; }
     const from = this.shot(), d = Math.hypot(to.x - from.x, to.z - from.z); let az = to.az; while (az - from.az > 180) az -= 360; while (az - from.az < -180) az += 360;
@@ -71,6 +80,7 @@ export class Rig {
       this.apply({ x: m(f.from.x, f.to.x), z: m(f.from.z, f.to.z), lift: m(f.from.lift, f.to.lift), dist, az: m(f.from.az, f.to.az), pitch: m(f.from.pitch, f.to.pitch) + Math.sin(Math.PI * e) * Math.min(f.hop / 120, 7) });
       if (f.t >= 1) this.fly = null; moved = true;
     } else {
+      if (this.walk(dt)) moved = true;
       const c = this.controls, tg = c.target, L = this.g.half * .98, cx = clamp(tg.x, -L, L), cz = clamp(tg.z, -L, L), dx = cx - tg.x, dz = cz - tg.z, base = this.g.at(cx, cz);
       // cíl držíme poblízku terénu, jinak by se při posunu kamera vznášela
       const D = this.distance, wy = clamp(tg.y, base - Math.max(100, D * .09), base + Math.max(60, D * .04)), dy = damp(tg.y, wy, .25, dt) - tg.y; tg.set(cx, tg.y + dy, cz); this.camera.position.x += dx; this.camera.position.y += dy; this.camera.position.z += dz;
