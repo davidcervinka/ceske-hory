@@ -39,7 +39,7 @@ export async function poster(scene: SceneApi | null, link: string): Promise<Blob
   g.fillStyle = INK; const ski = S.layer === 'sjezdovky', up = ski ? v.levels.nahore : v.levels.vrchol, lo = v.levels.dole;
   const col = (px: number, name: string, l: typeof up) => { g.fillStyle = INK; g.font = D(820, 86); g.fillText(degrees1(l.temp), px, y + 122); g.font = T(650, 28); g.fillText(name, px, y + 166); g.font = T(500, 26); g.fillStyle = '#52617a'; g.fillText([l.snowCm != null && `${cm(l.snowCm)} sněhu`, l.source === 'mereno' ? `měřeno ${time(l.at!)}` : 'předpověď'].filter(Boolean).join(', '), px, y + 202); };
   col(L, ski ? `Nahoře${up.elevation ? ` (${Math.round(up.elevation)} m)` : ''}` : up.place || R.summit.name, up); col(L + 480, `Dole${lo.elevation ? ` (${Math.round(lo.elevation)} m)` : ''}`, lo);
-  g.fillStyle = INK; g.font = T(650, 28); g.fillText(ski ? capital(countsText()) : S.layer === 'skialp' ? 'Trasy nejsou zabezpečené' : R.nordic?.report ? 'Trasy na 3D mapě' : S.nordic ? `Za 3 dny upraveno ${Math.round(S.nordic.summary.km72h)} km stop` : '', L, H - 38);
+  g.fillStyle = INK; g.font = T(650, 28); g.fillText(ski ? capital(countsText()) : S.layer === 'skialp' ? 'Trasy nejsou zabezpečené' : R.nordic?.report ? (S.word?.report ? 'Trasy a úprava stop na 3D mapě' : 'Trasy na 3D mapě') : S.nordic ? `Za 3 dny upraveno ${Math.round(S.nordic.summary.km72h)} km stop` : '', L, H - 38);
   g.textAlign = 'right'; g.fillStyle = '#52617a'; g.font = T(500, 26); g.fillText(new URL(link).host, W - L, H - 38);
   return new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('toBlob'))), 'image/jpeg', 0.9));
 }

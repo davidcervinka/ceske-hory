@@ -1,13 +1,13 @@
 /** Nastavení jednoho střediska, společné pro web i server. Jen data, žádné výpočty a žádné importy z three ani node. */
 import type { LevelId } from '../shared/types.ts';
 
-export type Slug = 'destne' | 'ricky' | 'spindl';
+export type Slug = 'destne' | 'ricky' | 'spindl' | 'jested' | 'jizerky';
 /** záběr kamery: x, z = kam se díváme (m od středu desky), lift = výška cíle nad terénem, dist = odstup, az = odkud (0 = ze severu, kladně k východu), pitch = sklon ve stupních */
 export interface Shot { x: number; z: number; lift: number; dist: number; az: number; pitch: number }
 
 export interface Stredisko {
   slug: Slug;
-  /** adresa na webu: '/', '/ricky', '/spindl' */
+  /** adresa na webu: '/', '/ricky', '/spindl', '/jested', '/jizerky' */
   path: string;
   /** „Deštné“, „v Orlických horách“, „v Deštném“, „z Deštného“ */
   name: string; region: string; at: string; from: string;
@@ -28,8 +28,14 @@ export interface Stredisko {
   /** vrstva Běžky; null = středisko ji zatím nemá */
   nordic: {
     view: Shot; name: string;
-    /** úpravu stop živě neznáme: trasy jsou z bezky.json a čerstvost ukazuje tenhle web */
-    report?: { name: string; url: string };
+    /** polohu roleb neznáme: trasy jsou z bezky.json a čerstvost ukazuje tenhle web; live = jeho zprávy o úpravě umíme číst (lib/uprava.ts) */
+    report?: {
+      name: string; url: string; live?: true;
+      /** když o úpravě nepíše nikdo: věta místo „kdy tudy naposledy jela rolba, ukazují …“ */
+      say?: string;
+    };
+    /** jak se jmenuje místo horní teploty, když běžky nevedou po hřebeni */
+    top?: string;
     tips?: { name: string; note: string; url: string }[];
   } | null;
   /** vrstva Skialp: čáry jsou ve skialp.json se stejnými id */

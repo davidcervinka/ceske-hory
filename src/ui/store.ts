@@ -21,11 +21,13 @@ export type PanelId = 'jizda' | 'bezky' | 'skialp' | 'kamery';
 export const LAYERS: Layer[] = ['sjezdovky', ...(R.nordic ? ['bezky' as const] : []), ...(R.tours ? ['skialp' as const] : [])];
 /** úprava stop se dá sledovat živě; jinde jsou jen trasy na mapě */
 const liveTrails = !!R.nordic && !R.nordic.report;
+/** polohu roleb neznáme, ale provozovatel píše zprávy o úpravě a umíme je číst */
+export const readsReport = !!R.nordic?.report?.live;
 /* předpověď: na telefonu je po otevření stránky vždycky zavřená, na počítači platí poslední volba */
 const FOLD = 'predpoved-skryta', folded = () => { try { return narrow.matches || localStorage.getItem(FOLD) === '1'; } catch { return narrow.matches; } };
 export const S = {
-  status: null as Status | null, forecast: null as Forecast | null, cameras: [] as CameraInfo[], net: null as Network | null, nordic: null as Nordic | null, tours: null as TourLine[] | null,
-  errors: { stav: null as string | null, predpoved: null as string | null, bezky: null as string | null },
+  status: null as Status | null, forecast: null as Forecast | null, cameras: [] as CameraInfo[], net: null as Network | null, nordic: null as Nordic | null, word: null as Nordic | null, tours: null as TourLine[] | null,
+  errors: { stav: null as string | null, predpoved: null as string | null, bezky: null as string | null, uprava: null as string | null },
   t: Date.now(), live: true, playing: false, selected: null as string | null, panel: null as PanelId | null, layer: 'sjezdovky' as Layer, fold: folded(),
 };
 const subs: { on: Topic[]; f: () => void }[] = [];
@@ -89,7 +91,8 @@ export function setPanel(p: PanelId | null) {
 export function setLayer(l: Layer, openPanel = true) {
   if (S.layer === l || !LAYERS.includes(l)) return;
   S.layer = l; S.selected = null; emit('layer', 'select');
-  if (l === 'bezky' && liveTrails) void refresh(); else void loadTrails();
+  if (l === 'bezky' && (liveTrails || readsReport)) void refresh();
+  if (!liveTrails || l !== 'bezky') void loadTrails();
   if (openPanel) setPanel(l !== 'sjezdovky' ? l : S.panel === 'bezky' || S.panel === 'skialp' ? 'jizda' : S.panel);
 }
 
@@ -105,13 +108,13 @@ async function kept<T>(url: string): Promise<T | null> {
   try { const r = await (await shelf())?.match(url, { ignoreVary: true }), x = r ? ((await r.json()) as T & { generatedAt?: number }) : null; return x && now() - (x.generatedAt ?? now()) < KEEP ? x : null; } catch { return null; }
 }
 const data = <T>(file: string) => get<T>(dataUrl(R.slug, file), 'default');
-const last = { stav: 0, predpoved: 0, bezky: 0, rolby: 0 };
+const last = { stav: 0, predpoved: 0, bezky: 0, uprava: 0, rolby: 0 };
 const MIN = 60_000;
 /** stáhne, co už je staré; po chybě zkusí znovu za minutu */
-function poll<T>(key: 'stav' | 'predpoved' | 'bezky', every: number, force: boolean, take: (x: T) => void, topic: Topic): Promise<void> | null {
+function poll<T>(key: 'stav' | 'predpoved' | 'bezky' | 'uprava', every: number, force: boolean, take: (x: T) => void, topic: Topic): Promise<void> | null {
   const n = now(); if (!force && n - last[key] < every) return null;
   last[key] = n;
-  const url = api(key), FIELD = { stav: 'status', predpoved: 'forecast', bezky: 'nordic' } as const; let done = false;
+  const url = api(key === 'uprava' ? 'bezky' : key), FIELD = { stav: 'status', predpoved: 'forecast', bezky: 'nordic', uprava: 'word' } as const; let done = false;
   // bez odpovědi (slabý signál i chyba) ukážeme aspoň to, co máme uložené; čerstvá data to pak přepíšou
   const old = async (why: string) => { if (S[FIELD[key]]) return; const x = await kept<T>(url); if (!x || done || S[FIELD[key]]) return; take(x); S.errors[key] ??= why; version++; emit(topic); };
   const slow = setTimeout(() => void old('server zatím neodpověděl'), PATIENCE);
@@ -125,6 +128,7 @@ export async function refresh(force = false) {
   await Promise.all([
     poll<Status>('stav', 5 * MIN, force, s => (S.status = s), 'data'), poll<Forecast>('predpoved', 15 * MIN, force, f => (S.forecast = f), 'data'),
     liveTrails && (S.layer === 'bezky' || !S.nordic) ? poll<Nordic>('bezky', 2 * MIN, force, x => (S.nordic = x), 'nordic') : null,
+    readsReport && (S.layer === 'bezky' || !S.word) ? poll<Nordic>('uprava', 10 * MIN, force, x => (S.word = x), 'nordic') : null,
     S.cameras.length ? null : get<CameraInfo[]>(api('kamery')).catch(() => kept<CameraInfo[]>(api('kamery'))).then(c => { if (c) { S.cameras = c; version++; emit('data'); } }),
   ]);
 }

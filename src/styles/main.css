@@ -64,6 +64,7 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .mark { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; font: 780 12.5px/1 var(--display); font-stretch: 90%; color: #fff; background: var(--ink); } .mark.modra { background: var(--modra); } .mark.cervena { background: var(--cervena); } .mark.cerna { background: var(--cerna); } .mark.detska { background: var(--detska); } .mark.lift { border-radius: 7px; background: #fff; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
 .mark.off { isolation: isolate; background: #fff; color: #52617a; box-shadow: inset 0 0 0 1.5px #a5afbf; position: relative; } .mark.off::after { content: ''; position: absolute; z-index: -1; width: 86%; height: 2px; background: #f08a86; transform: rotate(-45deg); border-radius: 1px; }
 .mark.un { background: #fff; color: var(--ink2); box-shadow: inset 0 0 0 1.5px #a5afbf; } .lb .mark.un { box-shadow: 0 0 0 1.5px #a5afbf; }
+.railbtn em { font-size: 11px; line-height: 1; font-style: normal; font-weight: 600; opacity: .72; margin: 2px 0 -2px; display: block; }
 .dots .mark { width: 22px; height: 22px; font-size: 11px; }
 
 .lb { position: absolute; left: 0; top: 0; will-change: transform, opacity; opacity: 0; transition: opacity .22s; pointer-events: none; } .lb.on { opacity: 1; pointer-events: auto; } .lb > a { color: inherit; } .lb > button, .lb > a { display: block; position: relative; transform: translate(-50%, -100%); }
@@ -168,8 +169,15 @@ dialog { border: 0; padding: 0; background: #fff; color: var(--ink); border-radi
 @media (min-width: 821px) and (min-height: 501px) and (max-width: 1560px) { .open #title { margin-top: 32px; } }
 @media (min-width: 821px) and (min-height: 501px) and (max-width: 1240px) { .fold span { display: none; } .fold { width: 44px; padding: 0; justify-content: center; } }
 h3 + .news { border-top: 0; padding-top: 4px; }
+.say:first-child { margin: 0 0 18px; } .say + h2 { margin-top: 18px; }
+.said { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #f26b0f; } .legend i.said, #legend .legend i.said { width: 10px; height: 10px; }
+.mista { list-style: none; margin: 6px 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: 14px; } .mista li { padding: 5px 10px; border-radius: 9px; background: #fdebdc; }
+.kudy { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 14px; } .kudy summary { padding: 13px 0; font-size: 15px; font-weight: 600; cursor: pointer; } .kudy p { margin: 0 0 12px; color: var(--ink2); line-height: 1.4; } .kudy b { color: var(--ink); font-weight: 600; }
 .nodata #temps { display: none; } #hero a { pointer-events: auto; color: inherit; }
 @media (min-width: 821px) and (min-height: 501px) and (max-width: 1400px) { .open .place summary span { display: none; } }
+@media (min-width: 821px) and (min-height: 501px) and (max-width: 980px) { .place summary span { display: none; } }
+@media (min-width: 821px) and (min-height: 501px) and (max-width: 1400px) { .place.long summary span { display: none; } }
+@media (min-width: 821px) and (min-height: 501px) and (max-width: 1720px) { .open .place.long summary span { display: none; } }
 /* skialp: stupnice lavinového nebezpečí má evropské barvy */
 .lavina { display: flex; align-items: center; gap: 14px; margin: 12px 0 10px; } .lavina b { display: block; font-size: 17px; } .lavina small { font-size: 14px; color: var(--ink2); }
 .lav { display: grid; place-items: center; flex: none; font: 820 25px/1 var(--display); color: var(--ink); background: #ccff66; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); width: 58px; height: 58px; } .lav.l2 { background: #ffee00; } .lav.l3 { background: #ff9900; } .lav.l4 { background: #ff2a1a; } .lav.l5 { background: #8c0010; color: #fff; }
@@ -178,10 +186,14 @@ h3 + .news { border-top: 0; padding-top: 4px; }
 @media (min-width: 821px) and (min-height: 501px) and (max-width: 1480px) { #top .tri ~ .views { display: none; } .tri ~ .viewsel { display: block; } }
 @media (min-width: 821px) and (min-height: 501px) and (max-width: 1860px) { .open #top .tri ~ .views { display: none; } .open .tri ~ .viewsel { display: block; } }
 @media (min-width: 821px) and (min-height: 501px) and (max-width: 1240px) { .open .tri ~ .viewsel { display: none; } }
+/* pět pohledů i jen se dvěma vrstvami: na úzkém okně, nebo když je otevřený panel */
+@media (min-width: 821px) and (min-height: 501px) and (max-width: 920px) { #top .views:has(> button:nth-child(5)) { display: none; } .views:has(> button:nth-child(5)) ~ .viewsel { display: block; } .place.long summary b { font-size: 17px; line-height: 26px; } }
+@media (min-width: 1241px) and (min-height: 501px) and (max-width: 1500px) { .open #top .views:has(> button:nth-child(5)) { display: none; } .open .views:has(> button:nth-child(5)) ~ .viewsel { display: block; } }
+@media (min-width: 821px) and (min-height: 501px) and (max-width: 920px) { .open .views ~ .viewsel { display: none !important; } }
 .nogl .viewsel { display: none !important; }
 .note a, .tour footer a { color: inherit; text-underline-offset: 2px; }
 /* velký areál má v pravém sloupci moc značek, na nižší obrazovce proto ubereme popisky */
-@media (min-width: 821px) and (min-height: 501px) and (max-height: 870px) { #rail:has(.dots > :nth-child(25)) :is(#best button:not(:only-of-type), .camrail) small { display: none; } #rail:has(.dots > :nth-child(25)) { gap: 8px; } }
+@media (min-width: 821px) and (min-height: 501px) and (max-height: 870px) { #rail:has(.dots > :nth-child(25), .dots ~ .dots) :is(#best button:not(:only-of-type), .camrail) small { display: none; } #rail:has(.dots > :nth-child(25), .dots ~ .dots) { gap: 8px; } }
 .more, #peek { display: none; }
 .sos { display: inline-flex; align-items: center; min-height: 44px; margin-top: 10px; padding: 0 18px; border-radius: 22px; background: var(--red); color: #fff !important; font-weight: 650; text-decoration: none; }
 /* mapa se stahuje, nebo ji nejde ukázat */

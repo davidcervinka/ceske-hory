@@ -9,6 +9,8 @@ Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovk
 | **Deštné** v Orlických horách | [horyzive.cz](https://horyzive.cz) |
 | **Říčky** v Orlických horách | [horyzive.cz/ricky](https://horyzive.cz/ricky) |
 | **Špindlerův Mlýn** v Krkonoších | [horyzive.cz/spindl](https://horyzive.cz/spindl) |
+| **Ještěd** nad Libercem | [horyzive.cz/jested](https://horyzive.cz/jested) |
+| **Jizerské hory** (Tanvaldský Špičák, Severák, Jizerská magistrála) | [horyzive.cz/jizerky](https://horyzive.cz/jizerky) |
 
 Další česká střediska budou přibývat. [Jak přidat další](#další-střediska).
 
@@ -24,6 +26,7 @@ Další česká střediska budou přibývat. [Jak přidat další](#další-stř
 - **Nejlepší den** v příštím týdnu.
 - **Mlha podle kamer:** kde na snímcích zmizí obrysy, zahalí se i mapa.
 - **Běžky** (Orlické hory): kdy kudy projela rolba, kde rolby právě jsou a poslední zprávy z hor.
+- **Jizerská magistrála:** poslední zpráva o úpravě, odkud a kudy je upraveno a na co si dát pozor.
 - **Webkamery** tam, kde s nimi areál souhlasí, jinde odkaz na jeho web.
 - **Sdílení:** odkaz na konkrétní den a hodinu a obrázek do zpráv.
 - **Bez signálu:** kdo už na stránce jednou byl, otevře si ji na svahu i offline s posledním známým stavem.
@@ -109,6 +112,9 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Skiareál Šerlišský mlýn](https://skidestne.cz) | provoz a webkamera |
 | [Ski centrum Říčky](https://skiricky.cz) | otevřené sjezdovky a vleky, sníh na tratích, teploty u lanovky |
 | [Skiareál Špindlerův Mlýn](https://www.skiareal.cz) | otevřené sjezdovky a lanovky, sníh na tratích |
+| [Skiareál Ještěd](https://www.skijested.cz) | otevřené sjezdovky a lanovky, sníh na tratích |
+| [Skiaréna Jizerky](https://www.skijizerky.cz) | otevřené sjezdovky a vleky na Tanvaldském Špičáku a Severáku, výška sněhu |
+| [Jizerská, o. p. s.](https://www.jizerskaops.cz/zimni-info/aktualni-uprava-stop/) | zprávy o úpravě Jizerské magistrály |
 | [ČHMÚ](https://opendata.chmi.cz) | naměřená teplota, sníh a vítr |
 | [Horská služba](https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose) | stupeň lavinového nebezpečí v Krkonoších (CC BY-SA 4.0) |
 | [Správa KRNAP](https://www.krnap.cz/navstevnici/zimni-aktivity/skialpy/trasy-pro-skialpinisty/popis-tras/) a [krkonose.eu](https://www.krkonose.eu) | skialpové trasy ve Špindlu |

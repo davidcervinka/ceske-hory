@@ -39,7 +39,7 @@ export function planFor(status: Status | null, date: string): Plan | null {
   return day.some(isLift) ? { date, day, evening: litNow(status), guess: true } : null;
 }
 /** bez plánu: večer svítí osvětlené sjezdovky a k nim určené vleky, které jedou přes den */
-const litNow = (s: Status) => (s.resort.hoursEvening ? [...s.resort.pistes, ...s.resort.lifts].filter(x => x.lit && x.open).map(x => x.id) : []);
+const litNow = (s: Status) => (s.resort.hoursEvening ? [...s.resort.pistes, ...s.resort.lifts].filter(x => x.lit && x.open && x.hours?.evening !== null).map(x => x.id) : []);
 /** co jede na večerní lyžování; dnešek bez plánu odhadujeme stejně jako další dny */
 export function eveningFor(status: Status | null, date: string): string[] {
   const plan = planFor(status, date); if (plan) return plan.evening;
@@ -79,6 +79,11 @@ export function operationAt(t: number, now: number, status: Status | null): Oper
   // během denního provozu má dnešní hlášení areálu přednost před plánem (ráno a večer hlásí stav „teď“, ne plán)
   if (today && (phase === 'den' || (phase === 'pred' && !plan))) {
     for (const x of [...status.resort.pistes, ...status.resort.lifts]) if (x.open != null) { open[x.id] = x.open; known = 'hlaseni'; }
+  }
+  // části střediska s vlastní provozní dobou (Severák otevírá později než Špičák)
+  for (const x of [...status.resort.pistes, ...status.resort.lifts]) {
+    const own = x.hours && (phase === 'den' ? x.hours.day : phase === 'vecer' ? x.hours.evening : null);
+    if (own && (h < parseHour(own.from) || h >= parseHour(own.to))) open[x.id] = false;
   }
   if (today && status.serlich?.open != null) {
     const sh = status.serlich.hours;

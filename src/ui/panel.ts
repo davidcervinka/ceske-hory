@@ -1,12 +1,12 @@
 /** Pravý panel (na mobilu výsuvný list): provoz, běžky, kamery. */
 import type { LiftInfo, NordicNews, PisteInfo } from '../shared/types.ts';
-import { HOUR, atHour, ago, capital, cm, dayKey, dayMonth, nb, num, onDay, outOf, plural, temp, time, weekdayShort } from '../logic/format.ts';
-import { TRAIL, clip, groomerState, moment, nordicLead, trailAge, type TrailAge } from '../logic/nordic.ts';
+import { HOUR, addDays, atHour, ago, capital, cm, dayKey, dayMonth, hourOf, nb, num, onDay, parseHour, outOf, plural, temp, time, weekdayShort } from '../logic/format.ts';
+import { TRAIL, clip, groomerState, isFresh, moment, nordicLead, reportLead, trailAge, type TrailAge } from '../logic/nordic.ts';
 import { eveningFor, split } from '../logic/state.ts';
 import { problemsText, trailsTitle } from '../logic/trasy.ts';
 import { camImage, openCamera, refreshCameras } from './camera.ts';
 import { $, fill, h, icon, mark, narrow } from './dom.ts';
-import { R, S, best, now, on, select, setFold, setPanel, view, type PanelId } from './store.ts';
+import { R, S, best, now, on, readsReport, select, setFold, setPanel, view, type PanelId } from './store.ts';
 import { atStation } from './hero.ts';
 
 export const DIFF = { modra: 'lehká', cervena: 'střední', cerna: 'těžká', detska: 'dětská' } as const;
@@ -35,8 +35,14 @@ function lead() {
   const x = { den: `${d} ${plural(c.p, 'jezdí', 'jezdí', 'jezdí')} ${n}`, vecer: `${d} večerní provoz: ${n}`, pred: `${S.live ? 'Otevírá se' : 'Otevírají'} ${atHour(h8.from.replace(/^0/, ''))}, v plánu ${n}`, pauza: `Večer od ${S.status!.resort.hoursEvening?.from}: ${n}`, po: `${d} už je zavřeno`, zavreno: `${d} se nejezdí` }[c.op.phase];
   return [h('h2', null, nb(x)), src && h('p', { class: 'note' }, capital(src))];
 }
+/** přehled značek; když se kódy v částech střediska opakují (Špičák a Severák mají oba sjezdovku 1), dostane každá část svůj řádek */
+function dots(pistes: PisteInfo[], lifts: LiftInfo[], x: (p: { id: string; code: string }, kind: string) => HTMLElement) {
+  const areas = [...new Set([...pistes, ...lifts].map(i => i.area))], twice = areas.length > 1 && new Set(pistes.map(p => p.code)).size < pistes.length;
+  return (twice ? areas : [null]).flatMap(a => [a && h('em', null, a), h('span', { class: 'dots' }, pistes.filter(p => !twice || p.area === a).map(p => x(p, p.difficulty)), lifts.filter(l => !twice || l.area === a).map(l => x(l, 'lift')))]);
+}
 function item(x: PisteInfo | LiftInfo, kind: string, sub: string, open: boolean | null | undefined, extra = '') {
-  const p = view().op.phase, label = open == null ? 'neznámo' : open ? (p === 'den' ? 'jezdí' : p === 'vecer' ? 'svítí' : p === 'pred' ? 'v plánu' : p === 'pauza' ? 'večer' : 'ano') : 'zavřeno';
+  const p = view().op.phase, from = p === 'den' && open === false && x.open ? x.hours?.day.from : undefined, later = from && hourOf(S.t) < parseHour(from);
+  const label = later ? `od ${from.replace(/^0/, '').replace(':00', '')}` : open == null ? 'neznámo' : open ? (p === 'den' ? 'jezdí' : p === 'vecer' ? 'svítí' : p === 'pred' ? 'v plánu' : p === 'pauza' ? 'večer' : 'ano') : 'zavřeno';
   return h('button', { class: `item${open ? '' : ' off'}`, 'data-id': x.id, 'aria-current': S.selected === x.id ? 'true' : null, onclick: () => { select(x.id); focus(x.id); if (narrow.matches) setPanel(null); }, onpointerenter: () => hover(x.id), onpointerleave: () => hover(null), onfocus: () => hover(x.id), onblur: () => hover(null) },
     mark({ code: x.code, kind, open: open ?? null }), h('span', null, h('b', null, x.name), h('small', null, sub + extra)), h('span', { class: `st ${open == null ? 'un' : open ? '' : 'no'}` }, kind !== 'lift' || label !== 'svítí' ? label : 'jezdí'));
 }
@@ -62,7 +68,7 @@ function ride() {
   const x = split(s.resort), areas = [...new Set([...x.pistes, ...x.lifts].map(i => i.area ?? ''))];   // velké středisko dělíme po částech
   return [
     ...lead(), src && !src.ok && h('p', { class: 'warn' }, 'Web areálu neodpovídá. Tohle je poslední známý stav', src.fetchedAt ? ` (${ago(src.fetchedAt, now())}).` : '.'),
-    s.resort.message && dayKey(S.t) === dayKey(now()) && h('p', { class: 'say' }, `„${s.resort.message.replace(/["„“”]/g, '')}“ `, out(R.web.news, R.web.host)),
+    s.resort.message && dayKey(S.t) === dayKey(now()) && h('p', { class: 'say' }, s.resort.summed ? `${s.resort.message} ` : `„${s.resort.message.replace(/["„“”]/g, '')}“ `, out(R.web.news, R.web.host)),
     can && h('label', { class: 'only' }, 'Jen otevřené', h('input', { type: 'checkbox', role: 'switch', 'data-id': ONLY, checked: only, onchange: () => setOnly(!only) })),
     ...(areas.length > 1 ? areas.flatMap(a => part(a || 'Ostatní', [...running(seen(x.lifts.filter(l => (l.area ?? '') === a))).map(lift), ...running(seen(x.pistes.filter(p => (p.area ?? '') === a))).map(piste)]))
       : [...part('Sjezdovky', seen(x.pistes).map(piste)), ...part('Lanovky a vleky', seen(x.lifts).map(lift))]),
@@ -73,7 +79,7 @@ function ride() {
   ];
 }
 /** vysvětlivky; v mapě jen to, co na ní opravdu je */
-export const legend = (used?: Set<TrailAge>) => h('ul', { class: 'legend' }, (Object.keys(TRAIL) as TrailAge[]).filter(k => !used?.size || used.has(k)).map(k => h('li', null, h('i', { style: `border-top:4px ${TRAIL[k].dash ? 'dashed' : 'solid'} ${TRAIL[k].color}` }), TRAIL[k].label)));
+export const legend = (used?: Set<TrailAge>) => h('ul', { class: 'legend' }, (Object.keys(TRAIL) as TrailAge[]).filter(k => !used?.size || used.has(k)).map(k => h('li', null, h('i', { style: `border-top:4px ${TRAIL[k].dash ? 'dashed' : 'solid'} ${TRAIL[k].color}` }), TRAIL[k].label)), isFresh(S.word?.report, now()) && h('li', null, h('i', { class: 'said' }), 'místo z poslední zprávy'));
 const openNews = new Set<string>();
 /** zpráva je cizí text: vkládá se jen jako text, nikdy jako HTML */
 function news(x: NordicNews) {
@@ -85,12 +91,24 @@ const fact = (v: string, t: string) => h('div', null, h('b', null, v), h('span',
 const summitFacts = () => { const st = S.status?.stations.find(x => x.id === 'vrchol'); return st ? [st.snowCm != null && fact(cm(st.snowCm), `sněhu ${atStation(st)}`), st.temp != null && fact(temp(st.temp), `naměřeno ${st.at ? time(st.at) : ''}`)] : []; };
 const km = (n: number) => `${num(Math.round(n))}\u00a0km`;
 /** běžky tam, kde úpravu stop živě neznáme: trasy na mapě, odkaz na živá data a tipy */
-function mapTrails(report: { name: string; url: string }) {
-  const n = S.nordic, wild = n?.sections.reduce((s, x) => s + (x.kind === 'volna' ? x.lengthKm : 0), 0) ?? 0;
-  if (!n) return [h('h2', null, S.errors.bezky ? 'Trasy se teď nedaří načíst' : 'Načítám trasy…'), h('p', { class: 'note' }, 'Živý stav stop ukazují ', out(report.url, report.name), '.')];
+type Report = NonNullable<NonNullable<typeof R.nordic>['report']>;
+/** zpráva provozovatele: kdy vyšla, odkud a kudy je upraveno */
+let via = false;   // rozbalený seznam tras přežije překreslení panelu
+function groomWord(report: Report) {
+  const r = S.word?.report; if (!r) return [h('p', { class: 'say' }, S.errors.uprava || S.word ? 'Zprávu o úpravě stop se teď nedaří načíst, najdete ji na webu ' : 'Načítám zprávu o úpravě stop. Píše ji ', out(report.url, report.name))];
   return [
-    h('h2', null, nb(trailsTitle(n))), h('div', { class: 'facts' }, fact(km(n.summary.totalKm), 'strojově upravovaných'), fact(km(wild), 'cest bez úpravy'), ...summitFacts()),
-    h('p', { class: 'say' }, 'Jestli dnes rolba opravdu jela, mapa neví. Živě to ukazují ', out(report.url, report.name), '.'),
+    h('h2', null, nb(reportLead(r, now(), report.name).title)), h('p', null, `„${r.title}“`), ...r.notes.map(t => h('p', { class: 'warn' }, nb(t))),
+    r.from.length > 0 && h('h3', null, 'Upraveno z těchto míst'), r.from.length > 0 && h('ul', { class: 'mista' }, r.from.map(x => h('li', null, nb(x)))),
+    r.routes.length > 0 && h('details', { class: 'kudy', open: via, ontoggle: (e: Event) => { via = (e.target as HTMLDetailsElement).open; } }, h('summary', null, 'Kudy se upravuje'), ...r.routes.map(x => h('p', null, h('b', null, nb(x.name)), h('br'), x.via))),
+    h('p', { class: 'note' }, out(r.url, 'Celá zpráva'), ', píše ', out(report.url, report.name), r.older.length > 0 && ' Dřívější: ', r.older.flatMap((x, i) => [i ? ', ' : '', h('a', { href: x.url, target: '_blank', rel: 'noopener', title: x.title }, nb(dayMonth(dayKey(x.at))))])),
+  ];
+}
+function mapTrails(report: Report) {
+  const n = S.nordic, wild = n?.sections.reduce((s, x) => s + (x.kind === 'volna' ? x.lengthKm : 0), 0) ?? 0;
+  if (!n) return [h('h2', null, S.errors.bezky ? 'Trasy se teď nedaří načíst' : 'Načítám trasy…'), h('p', { class: 'note' }, readsReport ? 'O úpravě stop píše ' : report.say ? 'Podrobnosti jsou na ' : 'Živý stav stop ukazují ', out(report.url, report.name), readsReport ? '' : '.')];
+  return [
+    ...(readsReport ? groomWord(report) : []), readsReport && S.word?.report ? h('h3', null, 'Celá síť tras') : h('h2', null, nb(trailsTitle(n))), h('div', { class: 'facts' }, fact(km(n.summary.totalKm), 'strojově upravovaných'), wild > 0 && fact(km(wild), 'cest bez úpravy'), ...summitFacts()),
+    report.say ? h('p', { class: 'say' }, report.say, ' Jak to tam vypadá, zjistíte na ', out(report.url, report.name), '.') : !readsReport && h('p', { class: 'say' }, 'Jestli dnes rolba opravdu jela, mapa neví. Živě to ukazují ', out(report.url, report.name), '.'),
     h('h3', null, 'Na mapě'), legend(new Set(n.sections.map(x => trailAge(x, now())))),
     h('h3', null, 'Kam vyrazit'), ...(R.nordic?.tips ?? []).map(t => h('a', { class: 'item', href: t.url, target: '_blank', rel: 'noopener' }, h('span', { class: 'mark groom', 'aria-hidden': 'true' }, icon('ski')), h('span', null, h('b', null, t.name), h('small', null, t.note)), h('span', { class: 'st' }, 'otevřít'))),
     h('p', { class: 'note' }, 'Trasy jsou z ', out('https://www.openstreetmap.org/copyright', 'OpenStreetMap'), ', v terénu platí tyče a značky.'),
@@ -158,6 +176,7 @@ function tabNote(p: PanelId | null): string {
   if (!p) { const d = S.layer === 'sjezdovky' ? best()?.days[0]?.date : null; return d ? nb(`nejlíp ${d === dayKey(now()) ? 'dnes' : `${weekdayShort(d)} ${dayMonth(d)}`}`) : 'na týden'; }
   if (p === 'kamery') { const n = S.cameras.filter(c => c.image).length, all = S.cameras.length; return n ? nb(`${n} živě`) : all ? nb(`${all} ${plural(all, 'odkaz', 'odkazy', 'odkazů')}`) : ''; }
   if (p === 'skialp') return 'laviny, trasy';
+  if (p === 'bezky' && S.word?.report) { const d = dayKey(S.word.report.at), t = dayKey(now()); return nb(`úprava ${d === t ? 'dnes' : d === addDays(t, -1) ? 'včera' : dayMonth(d)}`); }
   if (p === 'bezky') { const s = !R.nordic?.report && S.nordic?.summary; return s ? nb(s.km24h >= 1 ? `dnes ${Math.round(s.km24h)} km` : `3 dny ${Math.round(s.km72h)} km`) : 'trasy a tipy'; }
   const c = counts(); if (!c) return 'bez dat';
   const word = { den: 'jezdí', vecer: 'svítí', pred: 'plán', pauza: 'večer', po: '', zavreno: '' }[c.op.phase];
@@ -185,7 +204,7 @@ export function initPanel() {
     for (const b of tb) { b.setAttribute('aria-selected', String(b.dataset.p === p)); b.tabIndex = b.dataset.p === p ? 0 : -1; }
     if (!p) { shown = null; return; }
     head.dataset.title = TITLES[p]; el.setAttribute('aria-label', TITLES[p]);
-    const op = view().op, k = p === 'kamery' ? S.cameras.map(c => c.id).join() : p === 'jizda' ? JSON.stringify([op.phase, op.open, S.live, S.live ? Math.floor(now() / 60000) : dayKey(S.t) + Math.floor(S.t / HOUR), S.status?.generatedAt]) : `${S.nordic?.generatedAt}|${S.nordic?.sections.length}|${S.tours?.length}|${JSON.stringify(S.nordic?.groomers)}|${S.errors.bezky}|${S.status?.generatedAt}|${Math.floor(now() / 60000)}`;
+    const op = view().op, k = p === 'kamery' ? S.cameras.map(c => c.id).join() : p === 'jizda' ? JSON.stringify([op.phase, op.open, S.live, S.live ? Math.floor(now() / 60000) : dayKey(S.t) + Math.floor(S.t / HOUR), S.status?.generatedAt]) : `${S.nordic?.generatedAt}|${S.word?.generatedAt}|${S.errors.uprava}|${S.nordic?.sections.length}|${S.tours?.length}|${JSON.stringify(S.nordic?.groomers)}|${S.errors.bezky}|${S.status?.generatedAt}|${Math.floor(now() / 60000)}`;
     if (!force && shown === p && k === sig) return;
     const y = pos[p] ?? 0, f = shown === p ? (document.activeElement as HTMLElement | null)?.dataset?.id : null;
     shown = null; fill(body, p === 'jizda' ? ride() : p === 'bezky' ? trails() : p === 'skialp' ? tours() : cameras()); body.scrollTop = y; shown = p; sig = k;
@@ -197,8 +216,8 @@ export function initPanel() {
     const s = S.status, op = view().op, x = (p: { id: string; code: string }, kind: string) => mark({ code: p.code, kind, open: op.open[p.id] ?? null });
     const cards: HTMLElement[] = [];
     const walk = S.layer === 'sjezdovky' ? null : S.layer;
-    if (walk) cards.push(h('button', { class: 'railbtn', onclick: () => setPanel(walk) }, h('b', null, TITLES[walk]), h('small', null, walk === 'skialp' ? 'Laviny, pravidla a trasy' : R.nordic?.report ? 'Trasy a tipy, kam vyrazit' : 'Stopy, rolby a aktuality')));
-    else if (s) cards.push(h('button', { class: 'railbtn', onclick: () => setPanel('jizda') }, h('b', null, TITLES.jizda), h('span', { class: 'dots' }, s.resort.pistes.map(p => x(p, p.difficulty)), s.resort.lifts.map(l => x(l, 'lift'))), h('small', null, capital(countsText()))));
+    if (walk) cards.push(h('button', { class: 'railbtn', onclick: () => setPanel(walk) }, h('b', null, TITLES[walk]), h('small', null, walk === 'skialp' ? 'Laviny, pravidla a trasy' : R.nordic?.report ? (readsReport ? 'Úprava stop, trasy a tipy' : 'Trasy a tipy, kam vyrazit') : 'Stopy, rolby a aktuality')));
+    else if (s) cards.push(h('button', { class: 'railbtn', onclick: () => setPanel('jizda') }, h('b', null, TITLES.jizda), ...dots(s.resort.pistes, s.resort.lifts, x), h('small', null, capital(countsText()))));
     let cam = rail.querySelector<HTMLElement>('.camrail');
     if (!cam && S.cameras.length) cam = h('button', { class: 'railbtn camrail', onclick: () => setPanel('kamery') }, h('b', null, 'Kamery'), S.cameras.some(c => c.image) && h('span', { class: 'thumbs3' }, S.cameras.filter(c => c.image).slice(0, 3).map(c => camImage(c.id, ''))), h('small', null, S.cameras.some(c => c.image) ? `Živě z ${S.cameras.length} míst` : `${S.cameras.length} ${plural(S.cameras.length, 'kamera', 'kamery', 'kamer')} na webu areálu`));
     rail.replaceChildren(...(narrow.matches ? [] : [week]), ...cards, ...(cam ? [cam] : []));

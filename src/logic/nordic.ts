@@ -1,5 +1,5 @@
 /** Texty k běžeckým stopám. Jen fakta z rolb a měření, žádné hodnocení „vyplatí se“. */
-import type { Groomer, Nordic, StationReading, TrailKind } from '../shared/types.ts';
+import type { GroomReport, Groomer, Nordic, StationReading, TrailKind } from '../shared/types.ts';
 import { HOUR, atHour, addDays, dayKey, dayMonth, num, plural, temp, time, weekday } from './format.ts';
 
 export type TrailAge = 'den' | 'tri' | 'starsi' | 'nevim' | 'zavreno' | 'trasa' | 'volna';
@@ -40,6 +40,22 @@ export function nordicLead(n: Nordic | null, summit: StationReading | null, now:
   const soft = softNote(summit, now, where); if (soft) reasons.push(soft);
   if (fog) reasons.unshift(fog);
   return { title, reasons };
+}
+/** nástupní místa bez podrobností: „Jizerka, Mořina“ a „Jizerka, Panský dům“ jsou jedna Jizerka */
+export const startPoints = (r: GroomReport) => [...new Set(r.from.map((x) => x.split(',')[0]!.trim()))];
+/** zpráva stará víc než dva dny už o dnešní stopě nic neříká */
+export const isFresh = (r: GroomReport | null | undefined, now: number): boolean => !!r && now - r.at < 48 * HOUR;
+/** Zpráva provozovatele. Říká, kdy ji vydal, ne kdy tudy jela rolba. */
+export function reportLead(r: GroomReport, now: number, who: string): { title: string; reasons: string[] } {
+  const p = startPoints(r), fresh = isFresh(r, now), more = p.length - 5;
+  return { title: fresh ? `Úprava stop hlášená ${moment(r.at, now)}` : `Úprava stop naposledy hlášená ${dayMonth(dayKey(r.at))}`,
+    reasons: [...(p.length ? [`${who}, hlásí úpravu z těchto míst: ${(more > 1 ? p.slice(0, 5) : p).join(', ')}${more > 1 ? ` a ${more < 5 ? 'další' : 'dalších'}\u00a0${more}` : ''}.`] : r.routes.length ? [`${who}, hlásí úpravu: ${r.routes.slice(0, 3).map((x) => x.name).join(', ')}.`] : []), ...(fresh ? r.notes.slice(0, 1) : [])] };
+}
+/** Místa ze zprávy pro cedulky na mapě: „Jizerka, Mořina“ platí pro Jizerku i pro Mořinu. Stará zpráva už neplatí pro žádné. */
+export function reportedPlaces(r: GroomReport | null | undefined, now: number): (place: string) => boolean {
+  const low = (s: string) => s.toLocaleLowerCase('cs').trim(), all = new Set<string>();
+  if (r && isFresh(r, now)) for (const x of [...r.from, ...r.routes.flatMap((y) => y.via.split(' – '))]) for (const y of [x, ...x.split(',')]) all.add(low(y));
+  return (place) => all.has(low(place));
 }
 export const trailAge = (s: { closed: boolean; groomedAt: number | null; kind?: TrailKind }, now: number): TrailAge => (s.kind === 'trasa' || s.kind === 'volna' ? s.kind : s.closed ? 'zavreno' : s.groomedAt == null ? 'nevim' : now - s.groomedAt <= 24 * HOUR ? 'den' : now - s.groomedAt <= 72 * HOUR ? 'tri' : 'starsi');
 /** zkrátí na celé slovo; druhá hodnota říká, jestli se zkracovalo */

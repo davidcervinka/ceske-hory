@@ -8,8 +8,8 @@ export function openAbout() {
   const n = now(), rows: { name: string; url: string; ok: boolean; fetchedAt: number | null; dataAt: number | null; error?: string; what: string }[] = [];
   const st = S.status?.stations ?? [], names = st.filter(s => s.owner !== 'areal').map(s => s.name), own = st.some(s => s.owner === 'areal'), snow = S.status?.resort.pistes.some(p => p.snowCm != null);
   const WHAT: Record<string, string> = { areal: R.sourceNote, serlich: 'provoz a kamera menšího areálu', chmu: `teplota, sníh a vítr ze ${names.length === 1 ? 'stanice' : 'stanic'} ${names.join(', ').replace(/, ([^,]*)$/, ' a $1')}`, openmeteo: 'předpověď po hodinách pro tři výšky',
-    bezky: 'poslední průjezdy rolb, jejich poloha a zprávy', facebook: 'příspěvky stránky Běžky Deštné', horska: `stupeň lavinového nebezpečí ${R.region}, licence CC BY-SA 4.0` };
-  for (const s of [...(S.status?.sources ?? []), ...(S.forecast ? [S.forecast.source] : []), ...(S.nordic?.sources ?? [])]) rows.push({ ...s, what: WHAT[s.id] ?? '' });
+    bezky: 'poslední průjezdy rolb, jejich poloha a zprávy', facebook: 'příspěvky stránky Běžky Deštné', uprava: 'zprávy o úpravě běžeckých stop', horska: `stupeň lavinového nebezpečí ${R.region}, licence CC BY-SA 4.0` };
+  for (const s of [...(S.status?.sources ?? []), ...(S.forecast ? [S.forecast.source] : []), ...(S.nordic?.sources ?? []), ...(S.word?.sources ?? [])]) rows.push({ ...s, what: WHAT[s.id] ?? '' });
   const p = problems();
   dialog('about', 'O datech',
     h('p', null, 'Stránka skládá veřejně dostupné údaje do jedné mapy. Rozhodující je vždycky to, co hlásí samotný areál, a značení na svahu.'),
@@ -19,9 +19,9 @@ export function openAbout() {
     h('h3', null, 'Co je měřené a co předpověď'),
     h('p', null, `Tučné teploty a výška sněhu jsou naměřené automatickými stanicemi ČHMÚ${own ? ' a čidly areálu' : ''}. Chodí s jednou až dvěma hodinami zpoždění, proto je u nich vždy čas. Srážky, vítr nahoře a všechno od teď dál je předpověď modelu. Jestli jde o sníh nebo déšť, dopočítáváme z teploty a vlhkosti v dané výšce.`),
     h('p', null, S.cameras.some(c => c.image) ? 'Mlhu přes den poznáváme přímo ze snímků kamer: když na nich zmizí obrysy, zahalíme i mapu od té výšky nahoru. V noci a na příští dny se řídí předpovědí.' : 'Mlha na mapě se řídí předpovědí.'),
-    h('p', null, `Sníh měří stanice v přírodě. Na sjezdovkách bývá díky zasněžování vyšší${snow ? ', tu výšku uvádí areál a najdete ji u každé sjezdovky' : ', tu výšku ale areál strojově nezveřejňuje'}.`),
-    R.nordic?.report && h('h3', null, 'Běžecké a skialpové trasy'),
-    R.nordic?.report && h('p', null, 'Běžecké trasy jsou z OpenStreetMap a jejich denní úpravu tady neznáme, živě ji ukazují ', a(R.nordic.report.url, R.nordic.report.name), '. ', R.tours && ['Skialpové trasy vedeme podle popisu ', a('https://www.krnap.cz/navstevnici/zimni-aktivity/skialpy/trasy-pro-skialpinisty/popis-tras/', 'Správy KRNAP'), ' a webu ', a('https://www.krkonose.eu', 'krkonose.eu'), '. Délky a převýšení počítáme z výškopisu.']),
+    h('p', null, `${st.length && !st.some(s => s.snowCm != null) ? 'Výšku sněhu v přírodě tu žádná stanice neměří, na mapě je proto jen přibližná.' : 'Sníh měří stanice v přírodě.'} Na sjezdovkách bývá díky zasněžování vyšší${snow ? ', tu výšku uvádí areál a najdete ji u každé sjezdovky' : ', tu výšku ale areál strojově nezveřejňuje'}.`),
+    R.nordic?.report && h('h3', null, R.tours ? 'Běžecké a skialpové trasy' : 'Běžecké trasy'),
+    R.nordic?.report && h('p', null, R.nordic.report.live ? ['Čáry na mapě jsou z OpenStreetMap. Odkud a kudy se upravovalo, bereme ze zpráv, které píše ', a(R.nordic.report.url, R.nordic.report.name), ' Polohu roleb neznáme. '] : [`Běžecké trasy jsou z OpenStreetMap. ${R.nordic.report.say ?? 'Jejich denní úpravu tady neznáme.'} ${R.nordic.report.say ? 'Víc je na ' : 'Živě ji ukazují '}`, a(R.nordic.report.url, R.nordic.report.name), '. '], R.tours && ['Skialpové trasy vedeme podle popisu ', a('https://www.krnap.cz/navstevnici/zimni-aktivity/skialpy/trasy-pro-skialpinisty/popis-tras/', 'Správy KRNAP'), ' a webu ', a('https://www.krkonose.eu', 'krkonose.eu'), '. Délky a převýšení počítáme z výškopisu.']),
     h('h3', null, 'Jak vzniká hodnocení dne'),
     h('p', null, 'Jsou to jednoduchá pravidla: kolik tratí jede, jestli prší, jak moc je nad nulou, jestli v noci přimrzlo, kolik napadlo a jestli nárazy větru nepřesáhnou 60 km/h. Je to vodítko, ne záruka. Nejlepší dny vybíráme podle stejných pravidel; předpověď na víc než tři dny dopředu se ještě může změnit.'),
     h('h3', null, 'Ovládání mapy'),

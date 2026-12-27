@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Nordic, StationReading } from '../../src/shared/types.ts';
 import { pragueTime } from '../../src/logic/format.ts';
-import { clip, groomerState, lastOnMap, moment, nordicLead, trailAge } from '../../src/logic/nordic.ts';
+import { clip, groomerState, lastOnMap, moment, nordicLead, reportLead, reportedPlaces, startPoints, trailAge } from '../../src/logic/nordic.ts';
 const now = pragueTime('2026-12-27', 14), fri = pragueTime('2026-12-25', 19) + 40 * 60000;
 const n: Nordic = { generatedAt: now, sections: [{ id: 1, area: 'Deštné', closed: false, groomedAt: fri, lengthKm: 9, line: [] }, { id: 2, area: 'Deštné', closed: true, groomedAt: now, lengthKm: 2, line: [] }, { id: 3, area: 'Deštné', closed: false, groomedAt: null, lengthKm: 2, line: [] }],
   summary: { totalKm: 163.6, km24h: 0, km72h: 48.4, lastGroomedAt: now - 3600e3 * 7 }, groomers: [], news: [], sources: [] };
@@ -19,4 +19,23 @@ describe('běžky', () => {
   it('stáří stopy', () => { const f = (groomedAt: number | null, closed = false) => trailAge({ closed, groomedAt }, now); expect([f(now - 3600e3), f(fri), f(now - 100 * 3600e3), f(null), f(now, true)]).toEqual(['den', 'tri', 'starsi', 'nevim', 'zavreno']); });
   it('rolba', () => { const g = { id: '1', name: 'Rolba', kind: 'rolba', at: null, heading: 0, seenAt: fri, active: false } as const; expect(groomerState(g, now)).toBe('stojí, poslední signál v pátek 25. 12. v 19:40'); expect(groomerState({ ...g, active: true }, now)).toBe('jede právě teď'); });
   it('zkracuje na slova', () => { expect(clip('krátké')).toEqual(['krátké', false]); const [s, c] = clip('slovo '.repeat(80)); expect(c).toBe(true); expect(s.length).toBeLessThan(285); expect(s.endsWith('slovo…')).toBe(true); });
+});
+
+describe('zpráva o úpravě stop', () => {
+  const r = { title: 't', url: 'https://x.cz', at: Date.parse('2026-12-26T19:23:00Z'), from: ['Bedřichov', 'Jizerka, Mořina', 'Jizerka, Panský dům', 'Smědava', 'Souš', 'Hrabětice', 'Bílá Desná', 'Mariánská Hora'], routes: [{ name: 'Ze Smědavy', via: 'a – b' }], notes: ['Krásná Máří: pozor vytátá místa.'], older: [] };
+  const at = Date.parse('2026-12-27T13:00:00Z');
+  it('mluví o hlášení, ne o průjezdu rolby', () => {
+    const l = reportLead(r, at, 'Jizerská, o. p. s.'); expect(l.title).toBe('Úprava stop hlášená včera ve 20:23');
+    expect(l.reasons).toEqual(['Jizerská, o. p. s., hlásí úpravu z těchto míst: Bedřichov, Jizerka, Smědava, Souš, Hrabětice a další\u00a02.', 'Krásná Máří: pozor vytátá místa.']); expect(startPoints(r)).toHaveLength(7);
+  });
+  it('stará zpráva už neříká, že je upraveno teď, a varování z ní nebereme', () => {
+    const l = reportLead(r, at + 9 * 864e5, 'X'); expect(l.title).toBe('Úprava stop naposledy hlášená 26. 12.'); expect(l.reasons).toHaveLength(1);
+    expect(reportLead({ ...r, from: [] }, at, 'X').reasons[0]).toBe('X, hlásí úpravu: Ze Smědavy.'); expect(reportLead({ ...r, from: [], routes: [], notes: [] }, at, 'X').reasons).toEqual([]);
+  });
+  it('na mapě označí jen místa, která zpráva opravdu jmenuje', () => {
+    const on = reportedPlaces({ ...r, routes: [{ name: 'x', via: 'Rozmezí – U bunkru – Krásná Máří' }] }, at);
+    for (const x of ['Jizerka', 'Mořina', 'Smědava', 'U Bunkru', 'Krásná Máří']) expect(on(x), x).toBe(true);
+    for (const x of ['Čihadla', 'Josefův Důl, Lesní brána', 'Jizera']) expect(on(x), x).toBe(false);
+    expect(reportedPlaces(r, at + 9 * 864e5)('Jizerka')).toBe(false); expect(reportedPlaces(null, at)('Jizerka')).toBe(false);
+  });
 });

@@ -32,6 +32,8 @@ export interface StationReading {
   history: { t: number; temp: number | null; snowCm: number | null }[];
 }
 
+/** vlastní provozní doba části střediska, když se liší od ostatních; evening null = večer tahle část nejezdí */
+export interface OwnHours { day: Hours; evening: Hours | null }
 export type Difficulty = 'modra' | 'cervena' | 'cerna' | 'detska';
 export interface PisteInfo {
   /** 'sjezdovka:…' */
@@ -42,12 +44,14 @@ export interface PisteInfo {
   snowType?: string | null;
   /** část velkého střediska („Svatý Petr“); v panelu podle ní dělíme seznam */
   area?: string;
+  hours?: OwnHours;
 }
 export interface LiftInfo {
   /** 'vlek:…', i pro lanovky */
   id: string; code: string; name: string; lengthM: number | null; perHour: number | null; seats: number | null; open: boolean | null; area?: string;
   /** jezdí i na večerní lyžování; potřeba jen tam, kde areál nezveřejňuje plán */
   lit?: boolean;
+  hours?: OwnHours;
 }
 export interface DayPlan { date: string; day: string[]; evening: string[] }
 export interface Hours { from: string; to: string }
@@ -58,6 +62,8 @@ export interface Status {
     hoursDay: Hours; hoursEvening: Hours | null;
     /** dnešní zpráva z webu areálu, zkrácená na první věty */
     message: string | null;
+    /** zprávu jsme složili z údajů na webu my, takže nepatří do uvozovek */
+    summed?: true;
     pistes: PisteInfo[]; lifts: LiftInfo[];
     /** plán provozu po dnech, klíče jako 'sjezdovka:1', 'vlek:11'; prázdný, když areál plán dopředu nezveřejňuje */
     plan: DayPlan[];
@@ -198,6 +204,15 @@ export interface TrackFile { tracks: { name: string | null; difficulty: string |
 export interface TourLine { id: string; code: string; lengthKm: number; upM: number; topM: number; whole: boolean; lines: XZ[][]; label: XZ }
 export interface Groomer { id: string; name: string; kind: 'rolba' | 'skutr' | 'ctyrkolka'; at: XZ | null; heading: number; seenAt: number; active: boolean }
 export interface NordicNews { id: string; text: string; at: number; source: 'bezkyorlickehory.cz' | 'Facebook'; url: string }
+/** zpráva provozovatele o úpravě stop: odkud, kudy a kdy; polohu roleb neznáme */
+export interface GroomReport {
+  title: string; url: string; at: number;
+  /** nástupní místa, ze kterých je upraveno; prázdné = zpráva je nevypisuje */
+  from: string[]; routes: { name: string; via: string }[];
+  /** upozornění, třeba na vytátá místa */
+  notes: string[];
+  older: { title: string; url: string; at: number }[];
+}
 export interface Nordic {
   generatedAt: number;
   sections: NordicSection[];
@@ -205,5 +220,6 @@ export interface Nordic {
   summary: { totalKm: number; km24h: number; km72h: number; lastGroomedAt: number | null };
   groomers: Groomer[];
   news: NordicNews[];
-  sources: { id: 'bezky' | 'facebook'; name: string; url: string; ok: boolean; fetchedAt: number | null; dataAt: number | null; error?: string }[];
+  report?: GroomReport | null;
+  sources: { id: 'bezky' | 'facebook' | 'uprava'; name: string; url: string; ok: boolean; fetchedAt: number | null; dataAt: number | null; error?: string }[];
 }

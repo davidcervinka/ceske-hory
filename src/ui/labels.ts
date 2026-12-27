@@ -1,7 +1,7 @@
 /** Cedulky ve scéně. Polohu počítá scéna, tady se řeší jen přednost, překryvy a klid (žádné poskakování). */
 import type { SceneApi, XZ } from '../shared/types.ts';
 import { cm, degrees1, time } from '../logic/format.ts';
-import { groomerState } from '../logic/nordic.ts';
+import { groomerState, reportedPlaces } from '../logic/nordic.ts';
 import { $, fill, h, icon, mark, narrow } from './dom.ts';
 import { camImage, openCamera, wantCamera } from './camera.ts';
 import { DIFF } from './panel.ts';
@@ -32,7 +32,8 @@ export function initLabels(scene: SceneApi) {
     } else {
       if (S.layer === 'skialp') for (const t of S.tours ?? []) { const name = R.tours?.items.find(x => x.id === t.id)?.name ?? ''; keep.add(put(t.id, t.label, LIFT.piste, 98, '', '1', () => h('button', { 'aria-label': `Skialpová trasa ${t.code}, ${name}`, onclick: () => pick(t.id) }, h('span', { class: 'pin' }, mark({ code: t.code, kind: 'skialp', open: true })), h('span', { class: 'name' }, name)))); }
       if (S.layer === 'bezky') for (const g of S.nordic?.groomers ?? []) if (g.at) keep.add(put(`rolba:${g.id}`, g.at, LIFT.groom, g.active ? 96 : 60, `groomlb${g.active ? ' going' : ''}`, `${g.active}|${g.seenAt}`, () => h('button', { class: 'plate', onclick: () => pick(`rolba:${g.id}`) }, icon('rolba'), h('span', null, h('b', null, g.name), h('small', null, groomerState(g, now()))))));
-      for (const p of n.places) if (p.kind === 'vrchol' || (p.kind === 'sluzba' && !p.name.startsWith('Rozhledna'))) { if (p.name === R.summit.name && n.places.some(x => x.station && x.name === p.name)) continue; keep.add(put(`misto:${p.name}`, p.at, LIFT.place, 50, 'placelb', p.name, () => h('div', { class: 'plate' }, h('b', null, p.name), h('small', null, `${p.elevation} m`)))); }
+      const said = reportedPlaces(S.layer === 'bezky' ? S.word?.report : null, now());
+      for (const p of n.places) if (p.kind === 'vrchol' || (p.kind === 'sluzba' && !p.name.startsWith('Rozhledna'))) { if (p.name === R.summit.name && n.places.some(x => x.station && x.name === p.name)) continue; keep.add(put(`misto:${p.name}`, p.at, LIFT.place, said(p.name) ? 55 : 50, 'placelb', `${p.name}${said(p.name)}`, () => h('div', { class: 'plate' }, said(p.name) && h('i', { class: 'said', title: 'upraveno podle poslední zprávy' }), h('b', null, p.name), h('small', null, `${p.elevation} m`)))); }
     }
     for (const c of n.cameras) { const info = S.cameras.find(x => x.id === c.id); if (!info) continue; keep.add(put(`kamera:${c.id}`, c.at, LIFT.cam, ski ? 58 : 20, 'cam', '1', () => !info.image ? h('a', { href: info.pageUrl, target: '_blank', rel: 'noopener', 'aria-label': `Kamera ${info.name} na webu areálu` }, h('span', { class: 'pin' }, h('span', { class: 'mark' }, icon('cam'))), h('span', { class: 'name' }, h('span', null, info.name))) : h('button', { 'aria-label': `Kamera ${info.name}`, onclick: () => openCamera(c.id), onpointerenter: () => wantCamera(c.id), onfocus: () => wantCamera(c.id) }, h('span', { class: 'pin' }, h('span', { class: 'mark' }, icon('cam'))), h('span', { class: 'name' }, camImage(c.id, ''), h('span', null, info.name))))); }
     const past = !S.live && S.t > now();

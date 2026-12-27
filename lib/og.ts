@@ -25,6 +25,8 @@ const SCENES: Record<Slug, { day: URL; night: URL }> = {
   destne: { day: new URL('../public/og/destne-den.jpg', import.meta.url), night: new URL('../public/og/destne-noc.jpg', import.meta.url) },
   ricky: { day: new URL('../public/og/ricky-den.jpg', import.meta.url), night: new URL('../public/og/ricky-noc.jpg', import.meta.url) },
   spindl: { day: new URL('../public/og/spindl-den.jpg', import.meta.url), night: new URL('../public/og/spindl-noc.jpg', import.meta.url) },
+  jested: { day: new URL('../public/og/jested-den.jpg', import.meta.url), night: new URL('../public/og/jested-noc.jpg', import.meta.url) },
+  jizerky: { day: new URL('../public/og/jizerky-den.jpg', import.meta.url), night: new URL('../public/og/jizerky-noc.jpg', import.meta.url) },
 };
 const DISPLAY = 'Anybody, Anybody Ext', TEXT = 'Instrument, Instrument Ext';
 let fonts: Promise<{ name: string; weight: 500 | 600 | 800; style: 'normal'; data: Buffer }[]> | undefined;
@@ -93,7 +95,7 @@ export async function renderOg(s: Status, r: Stredisko, now = Date.now()): Promi
   const tree = el({ width: W, height: H, position: 'relative', flexDirection: 'column', justifyContent: 'space-between', backgroundImage: bg, fontFamily: TEXT },
     !scene && sun ? el({ position: 'absolute', left: sun.x - 62, top: sun.y - 62, width: 124, height: 124, borderRadius: 62, background: '#FFC83D' }) : null,
     scene ? img(scene, { left: 0, top: 0, width: W, height: H, objectFit: 'cover' }) : img(ridge(dark), { left: 0, top: 185, width: W, height: 300 }),
-    scene ? el({ position: 'absolute', left: 0, top: 0, width: W, height: 420, backgroundImage: dark ? 'linear-gradient(90deg, rgba(13,26,51,.88) 0%, rgba(13,26,51,.7) 45%, rgba(13,26,51,0) 78%)' : 'linear-gradient(90deg, rgba(226,239,247,.96) 0%, rgba(226,239,247,.84) 42%, rgba(226,239,247,0) 74%)' }) : null,
+    scene ? el({ position: 'absolute', left: 0, top: 0, width: W, height: 440, backgroundImage: dark ? 'linear-gradient(90deg, rgba(13,26,51,.88) 0%, rgba(13,26,51,.7) 45%, rgba(13,26,51,0) 78%)' : 'linear-gradient(90deg, rgba(226,239,247,.96) 0%, rgba(226,239,247,.84) 42%, rgba(226,239,247,0) 74%)' }) : null,
     el({ position: 'relative', flexDirection: 'column', padding: '44px 56px 0' },
       el({ fontSize: 30, fontWeight: 600, color: ink }, `${r.name} ${r.region}`),
       el({ fontFamily: DISPLAY, fontWeight: 800, fontSize: 88, lineHeight: 1.05, color: ink, marginTop: 4 }, title),

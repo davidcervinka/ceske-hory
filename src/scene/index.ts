@@ -46,6 +46,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
   let shade: () => ShadowField;
   const ready = loadData(opts.url, tier.parts, p => progress.forEach(f => f(p * .9))).then(async d => {
     if (dead) return; await new Promise(r => setTimeout(r));
+    const mast = towerAt(d); if (mast) d.houses = d.houses.filter(h => Math.hypot(h[0] - mast[0], h[1] - mast[1]) > 8);   // místo krabice stojí věž
     const g = d.ground, U = makeUniforms(g, d.mask1, d.mask2), trees = decodeTrees(d.trees, g), rig = new Rig(canvas, g, opts.views), all = new Float32Array(trees.conifer.length + trees.leaf.length);
     all.set(trees.conifer); all.set(trees.leaf, trees.conifer.length); resize(U, rig);
     shade = () => new ShadowField(renderer, U, all, decodeHouses(d.houses, g), tier.shadow); const shadow = shade(), forest = new Forest(U, trees, g), pistes = new Pistes(U, d.net, g), lifts = new Lifts(U, d.net, g), skiers = new Skiers(U, d.net, tier.skiers);
@@ -55,7 +56,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
     if (pendingPad) rig.padding(pendingPad, true); if (nordicData) nordic.setData(nordicData); nordic.setActive(layer !== 'sjezdovky');
     const cam = pendingCam ? rig.decode(pendingCam) : null, first = cam ?? rig.fitted(pendingView?.v ?? 'areal');
     if (cam || opts.intro === false || still.matches || (pendingView && !pendingView.animate)) rig.go(first, false);
-    else { rig.go({ ...first, dist: Math.min(first.dist * 1.9, 12000), az: first.az - 34, pitch: first.pitch + 9 }, false); rig.go(first, true, 4.2); }
+    else { rig.go({ ...first, dist: Math.min(first.dist * 1.9, 12000 * rig.k), az: first.az - 34, pitch: first.pitch + 9 }, false); rig.go(first, true, 4.2); }
     applyState(); bindPointer(); await renderer.compileAsync(scene, rig.camera).catch(() => {});
     if (dead) return; last = performance.now(); step(1 / 60); loadMs = performance.now() - t0; progress.forEach(f => f(1)); loop();
   });
@@ -197,7 +198,18 @@ function buildLamps(U: Uniforms, d: SceneData): { group: THREE.Group; size: THRE
 }
 
 /** dřevěná rozhledna na Velké Deštné */
+/** Vysílač na Ještědu: rotační hyperboloid od okraje terasy až po anténu. Výška 94 m krát svislé převýšení mapy. */
+const TOWER = 'Ještěd', TOWER_H = 150;
+const towerAt = (d: SceneData): XZ | null => d.net.places.find(q => q.name === TOWER && q.kind === 'vrchol')?.at ?? null;
+function tower(U: Uniforms, d: SceneData, [x, z]: XZ): THREE.Object3D {
+  const k = new Kit(), H = TOWER_H, r = (y: number) => 2.2 + 21.8 * Math.pow(1 - y / H, 3.1);
+  const tube = (pts: [number, number][], color: string) => k.add(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), 28), color);
+  const ring = (a: number, b: number, color: string, n = 5, out = 0) => tube(Array.from({ length: n + 1 }, (_, i) => { const y = a + (b - a) * i / n; return [r(y) + out, y]; }), color);
+  ring(-14, 8, '#aab4c0'); ring(8, 13, '#2b3546', 1, .3); ring(13, 20, '#c9d1da', 2); ring(20, 25, '#2b3546', 1, .3); ring(25, 104, '#d7dde4', 12); ring(104, 138, '#eef2f6'); tube([[1.1, 138], [.8, H], [0, H + 2]], '#d8433b');
+  const m = plain(k.build(), U, 1); m.setMatrixAt(0, new THREE.Matrix4().makeTranslation(x, d.ground.at(x, z), z)); return m;
+}
 function landmark(U: Uniforms, d: SceneData): THREE.Object3D {
+  const top = towerAt(d); if (top) return tower(U, d, top);
   const p = d.net.places.find(q => q.name.startsWith('Rozhledna')); if (!p) return new THREE.Group(); const k = new Kit(), H = 44, wood = '#8a5a3c', corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
   for (const [x, z] of corners) k.box(1.5, H, 1.5, x * 5.2, H / 2, z * 5.2, wood, z * -.045, x * .045).box(.9, 7, .9, x * 5.4, H + 3.4, z * 5.4, wood); for (let i = 1; i <= 5; i++) k.box(12.6 - i * .7, .9, 12.6 - i * .7, 0, i * 7.6, 0, i % 2 ? '#a9714c' : wood);
   k.box(12, 1.1, 12, 0, H - .5, 0, '#a9714c').box(12.4, 2.2, .5, 0, H + 1.6, 6, wood).box(12.4, 2.2, .5, 0, H + 1.6, -6, wood).box(.5, 2.2, 12.4, 6, H + 1.6, 0, wood).box(.5, 2.2, 12.4, -6, H + 1.6, 0, wood).box(14, .8, 14, 0, H + 7, 0, '#f4f7fb');

@@ -27,12 +27,16 @@ Adresa nese otisk obsahu složky (`?v=…`, `src/data-url.ts`), prohlížeč si 
 - stromy-1.bin, -2, -3: 34, 26 a 40 % stromů (`DILY` ve scripts/common.py = `TIERS` ve scéně). Slabší telefon stáhne jen první díl, běžný první dva, počítač všechny. V každém dílu: počty ve 128 pásech od severu (u16), z v pásu (u8), výška po půl metru << 1 | listnáč (u8), rozestupy v x (255 = přičti 255 a čti dál); x, z na 14 bitů přes desku. Každý díl je rovnoměrný vzorek celku, hustší kolem areálu. Celkem do 90 000.
 - budovy.json: pole [x, z, šířka, hloubka, úhel rad kolem y, výška okapu m, typ] (0 dům, 1 stanice/areál, 2 velká plochá střecha).
 - sit.json: Network. Id sjezdovek a vleků = klíče z destne.cz/mapa ('sjezdovka:1', 'vlek:11'). Šerlišský mlýn: 'serlich:sjezdovka', 'serlich:vlek'; kamera 'serlich'. Čáry vleků zdola nahoru, sjezdovek shora dolů.
-- bezky.json: { tracks: [{ name, difficulty, grooming, line: XZ[] }] } z OpenStreetMap. Stránka ho zatím nepoužívá, stopy bere živě z bezkyorlickehory.cz (`lib/bezky.ts`).
+- bezky.json: { tracks: [{ name, difficulty, grooming, line: XZ[] }] } z OpenStreetMap. Používají ho střediska s `nordic.report`; Orlické hory berou stopy živě z bezkyorlickehory.cz (`lib/bezky.ts`).
+
+Velká deska (Jizerské hory, 16 km) má ve `scripts/strediska/<slug>.py` navíc nepovinná nastavení: `RASTR` (body rastrů na hranu), `VYSKY_N`, `MASKA2` (velikost a kvalita druhé masky), `RELACE` (přehrady a okruhy z relací OSM), `BUDOVY` (daleko od tratí jen větší domy). Bez nich vyjdou data bajt po bajtu stejná jako dřív.
 
 ## API
 Každý soubor v `lib/api/` exportuje `GET(request: Request): Promise<Response>`. Ve vývoji ho obslouží Vite, v provozu `server.ts`, na Vercelu jedna společná funkce `lib/vercel.ts`.
-- /api/stav → Status (cache 5 min) · /api/predpoved → Forecast (15 min) · /api/kamery → CameraInfo[] · /api/kamera?id=0&w=640 → JPEG (cache 25 s, hlavička X-Snapshot-At) · /api/bezky → Nordic (1 min) · /api/rolby → Groomer[] (15 s) · /api/og → JPEG 1200×630 pro náhledy odkazu.
+- /api/stav → Status (cache 5 min) · /api/predpoved → Forecast (15 min) · /api/kamery → CameraInfo[] · /api/kamera?id=0&w=640 → JPEG (cache 25 s, hlavička X-Snapshot-At) · /api/bezky → Nordic (1 min; pro Jizerské hory jen `report`, poslední zpráva o úpravě, 15 min) · /api/rolby → Groomer[] (15 s) · /api/og → JPEG 1200×630 pro náhledy odkazu.
 - Podpora stale-while-revalidate: při chybě zdroje vrátit poslední dobrá data a ok:false se stářím.
+
+Když mají části střediska různou provozní dobu (Severák otevírá později než Špičák), je `hoursDay` od prvního otevření do posledního zavření a odlišné tratě a vleky nesou vlastní `hours`. `summed` znamená, že zprávu skládáme z údajů my a do uvozovek nepatří.
 
 ## Bez signálu
 - `public/sw.js` (jen v sestavené verzi, spouští ho `src/ui/bez-signalu.ts` tři vteřiny po načtení): stránka jde nejdřív ze sítě a uložená se použije, když síť do 3 s neodpoví; `/assets/*` a `/data/*?v=` se berou z úložiště, protože se nemění. Volání `/api/*` nechává být.
