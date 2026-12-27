@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deštné živě: jak se dnes lyžuje</title>
+<meta name="description" content="Živá 3D mapa Skicentra Deštné v Orlických horách: otevřené sjezdovky a lanovky, sníh a teplota z měření, předpověď po hodinách a šest webkamer.">
+<link rel="canonical" vite-ignore href="%VITE_SITE_URL%/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="cs_CZ">
+<meta property="og:site_name" content="Deštné živě">
+<meta property="og:title" content="Deštné živě: jak se dnes lyžuje">
+<meta property="og:description" content="Sjezdovky, lanovky, sníh, počasí a kamery z Deštného v Orlických horách. Teď a po hodinách na týden dopředu.">
+<meta property="og:url" content="%VITE_SITE_URL%/">
+<meta property="og:image" content="%VITE_SITE_URL%/api/og">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Aktuální podmínky v Deštném v Orlických horách">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Deštné živě: jak se dnes lyžuje">
+<meta name="twitter:description" content="Sjezdovky, lanovky, sníh, počasí a kamery z Deštného v Orlických horách.">
+<meta name="twitter:image" content="%VITE_SITE_URL%/api/og">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#8fb6dc">
+<script>
+// obloha a barva textu podle denní doby ještě před načtením čehokoli dalšího
+(function () {
+  var h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Prague', hour: '2-digit', hourCycle: 'h23' }).format(new Date());
+  var s = h < 6 || h > 17 ? 'noc' : h < 8 || h > 15 ? 'sero' : 'den';
+  var d = document.documentElement; d.dataset.sky = s; d.dataset.tone = s === 'den' ? 'light' : 'dark';
+})();
+</script>
+</head>
+<body>
+<a class="skip" href="#osa">Přejít na časovou osu</a>
+<canvas id="scene" aria-hidden="true"></canvas>
+<svg id="ridge" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 190 210 120 390 160 640 40 820 110 1010 70 1220 150 1440 100V400H0Z" fill="#fff" opacity=".5"/><path d="M0 260 260 190 520 250 760 150 990 230 1190 180 1440 250V400H0Z" fill="#fff" opacity=".85"/></svg>
+<div id="labels"></div>
+<header id="hero">
+  <p class="place"><b>Deštné</b> <span>v Orlických horách</span></p>
+  <h1 id="title" aria-live="polite">Dívám se, jak se jezdí…</h1>
+  <div id="temps"></div>
+  <ul id="reasons"></ul>
+  <p id="fresh"></p>
+</header>
+<nav id="top" aria-label="Ovládání pohledu"></nav>
+<div id="rail"></div>
+<aside id="panel" hidden></aside>
+<section id="band" aria-label="Počasí v čase"></section>
+<nav id="tabs" aria-label="Obsah"></nav>
+<div id="load" role="progressbar" aria-label="Načítám 3D mapu" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+<div id="toast" role="status"></div>
+<noscript>Stránka potřebuje JavaScript. Aktuální provoz najdete na destne.cz.</noscript>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

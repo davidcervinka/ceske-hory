@@ -1,0 +1,37 @@
+{
+  "name": "destne-zive",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Živé lyžařské a běžecké podmínky v Deštném v Orlických horách na 3D mapě",
+  "repository": "github:davidcervinka/destne-zive",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite --port 5190",
+    "build": "tsc --noEmit && vite build",
+    "start": "node server.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/anybody": "^6.0.1",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource/anybody": "^6.0.1",
+    "@fontsource/instrument-sans": "^6.0.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "satori": "^0.67.1",
+    "suncalc": "^2.1.4",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/suncalc": "^1.9.2",
+    "@types/three": "^0.188.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

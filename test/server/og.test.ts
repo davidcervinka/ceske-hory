@@ -1,0 +1,37 @@
+import { expect, it } from 'vitest';
+import type { Status } from '../../src/shared/types.ts';
+import { CATALOG } from '../../lib/destne.ts';
+import { reading } from '../../lib/chmu.ts';
+import { headline, measuredAt, plural, renderOg, temp } from '../../lib/og.ts';
+
+const at = (hhmm: string) => Date.parse(`2026-12-27T${hhmm}:00+01:00`);
+const make = (open: string[] | null, evening: string[] = []): Status => ({
+  generatedAt: 0,
+  resort: {
+    hoursDay: { from: '08:30', to: '16:00' }, hoursEvening: { from: '18:00', to: '21:00' }, message: null,
+    pistes: CATALOG.pistes.map((p) => ({ ...p, open: open ? open.includes(p.id) : null })), lifts: [],
+    plan: [{ date: '2026-12-27', day: open ?? [], evening }, { date: '2026-12-28', day: ['sjezdovka:4'], evening: [] }],
+  },
+  serlich: { open: null, hours: null, liftsText: null, groomingText: null },
+  stations: [reading({ id: 'vrchol', name: 'Velká Deštná', elevation: 1105 }, { T: [[at('13:10'), -2.5]] }, null), reading({ id: 'dole', name: 'Deštné', elevation: 656 }, {}, null)],
+  sources: [],
+});
+const two = ['sjezdovka:2', 'sjezdovka:4'];
+
+it('titulek podle provozu a hodin', () => {
+  expect(headline(make(two), at('10:00'))).toEqual({ title: 'Dnes se jezdí', sub: '2 z 10 sjezdovek v provozu, 8:30–16:00' });
+  expect(headline(make(two, two), at('17:00'))).toEqual({ title: 'Dnes se jezdí i večer', sub: '2 osvětlené sjezdovky, 18:00–21:00' });
+  expect(headline(make(two), at('17:00'))).toEqual({ title: 'Dnes už je zavřeno', sub: 'Zítra se jezdí od 8:30' });
+  expect(headline(make([]), at('10:00')).title).toBe('Dnes se nejezdí');
+});
+it('neznámý stav nevydává za zavřeno', () => expect(headline(make(null), at('10:00')).title).toBe('Deštné živě'));
+it('česká čísla', () => {
+  expect(temp(-2.5)).toBe('−2,5 °C'); expect(temp(2)).toBe('2,0 °C'); expect(temp(null)).toBe('bez dat');
+  expect([1, 3, 5].map((n) => plural(n, 'sjezdovka', 'sjezdovky', 'sjezdovek'))).toEqual(['sjezdovka', 'sjezdovky', 'sjezdovek']);
+  expect(measuredAt(make(two).stations)).toBe('13:10');
+});
+it('vykreslí PNG i s chybějícími daty', async () => {
+  const png = await renderOg(make(null), at('10:00'));
+  expect(png.subarray(1, 4).toString()).toBe('PNG');
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+});

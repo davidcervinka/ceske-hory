@@ -1,0 +1,27 @@
+import { ago, time } from '../logic/format.ts';
+import { dialog, h } from './dom.ts';
+import { problems } from './hero.ts';
+import { S, now } from './store.ts';
+
+const a = (href: string, t: string) => h('a', { href, target: '_blank', rel: 'noopener' }, t);
+export function openAbout() {
+  const n = now(), rows: { name: string; url: string; ok: boolean; fetchedAt: number | null; dataAt: number | null; error?: string; what: string }[] = [];
+  const WHAT: Record<string, string> = { destne: 'otevřené sjezdovky a vleky, plán provozu, denní zpráva, pět kamer', serlich: 'provoz a kamera menšího areálu', chmu: 'teplota, sníh a vítr ze stanic Velká Deštná, Luisino údolí a Deštné', openmeteo: 'předpověď po hodinách pro tři výšky',
+    bezky: 'poslední průjezdy rolb, jejich poloha a zprávy', facebook: 'příspěvky stránky Běžky Deštné' };
+  for (const s of [...(S.status?.sources ?? []), ...(S.forecast ? [S.forecast.source] : []), ...(S.nordic?.sources ?? [])]) rows.push({ ...s, what: WHAT[s.id] ?? '' });
+  const p = problems();
+  dialog('about', 'O datech',
+    h('p', null, 'Stránka skládá veřejně dostupné údaje do jedné mapy. Rozhodující je vždycky to, co hlásí samotný areál, a značení na svahu.'),
+    p.length > 0 && h('p', { class: 'warn' }, p.join(' ')),
+    h('h3', null, 'Odkud to je'),
+    rows.map(r => h('div', { class: `src${r.ok ? '' : ' bad'}` }, h('i'), a(r.url, r.name), h('span', null, r.ok ? (r.fetchedAt ? `staženo ${ago(r.fetchedAt, n)}` : 'v pořádku') : 'teď nejde načíst'), h('small', null, r.what, r.dataAt && r.dataAt !== r.fetchedAt ? `; data z ${time(r.dataAt)}` : '', !r.ok && r.error ? `; ${r.error}` : ''))),
+    h('h3', null, 'Co je měřené a co předpověď'),
+    h('p', null, 'Tučné teploty a výška sněhu jsou naměřené automatickými stanicemi ČHMÚ. Chodí s jednou až dvěma hodinami zpoždění, proto je u nich vždy čas. Srážky, vítr nahoře a všechno od teď dál je předpověď modelu. Jestli jde o sníh nebo déšť, dopočítáváme z teploty a vlhkosti v dané výšce.'),
+    h('p', null, 'Sníh měří stanice v přírodě. Na sjezdovkách bývá díky zasněžování vyšší, tu výšku ale areál strojově nezveřejňuje.'),
+    h('h3', null, 'Jak vzniká hodnocení dne'),
+    h('p', null, 'Jsou to jednoduchá pravidla: kolik tratí jede, jestli prší, jak moc je nad nulou, jestli v noci přimrzlo, kolik napadlo a jestli nárazy větru nepřesáhnou 60 km/h. Je to vodítko, ne záruka.'),
+    h('h3', null, 'Co je jen na okrasu'),
+    h('p', null, 'Terén, lesy, domy, tratě a vleky stojí na skutečných místech podle výškopisu ČÚZK, OpenStreetMap a mapy areálu. Pro přehlednost je krajina svisle převýšená a stromy, domy a sedačky větší než ve skutečnosti. Lyžaři, mraky a hustota sněžení jsou ilustrace.'),
+    h('h3', null, 'Autoři podkladů'),
+    h('p', null, a('https://geoportal.cuzk.gov.cz', 'Výškopis © ČÚZK'), ', ', a('https://www.openstreetmap.org/copyright', 'mapa © přispěvatelé OpenStreetMap'), ', ', a('https://open-meteo.com', 'předpověď Open-Meteo'), ', ', a('https://opendata.chmi.cz', 'měření ČHMÚ'), '. Snímky a videa kamer patří provozovatelům areálů. Stránka není oficiálním webem areálu.'));
+}

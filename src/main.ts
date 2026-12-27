@@ -1,0 +1,81 @@
+import './styles/main.css';
+import type { SceneApi, ViewId } from './shared/types.ts';
+import { trailAge } from './logic/nordic.ts';
+import { openAbout } from './ui/about.ts';
+import { startCameras } from './ui/camera.ts';
+import { $, fill, h, icon, narrow, reduced } from './ui/dom.ts';
+import { initHero } from './ui/hero.ts';
+import { initLabels } from './ui/labels.ts';
+import { connectPanel, initPanel, legend } from './ui/panel.ts';
+import { openShare } from './ui/share.ts';
+import { S, STUB, emit, linkFor, loadNetwork, on, readUrl, refresh, select, setLayer, setPanel, startClock, view, type Layer } from './ui/store.ts';
+import { initTimeline } from './ui/timeline.ts';
+
+const root = document.documentElement;
+const urlCamera = readUrl();
+let scene: SceneApi | null = null, current: ViewId | null = null;
+
+/* ---------- horní lišta ---------- */
+const VIEWS: Record<Layer, [ViewId, string][]> = { sjezdovky: [['areal', 'Areál'], ['celek', 'Celek'], ['vrchol', 'Vrchol'], ['udoli', 'Údolí']], bezky: [['hreben', 'Hřeben'], ['celek', 'Celek'], ['vrchol', 'Vrchol'], ['udoli', 'Údolí']] };
+function go(v: ViewId, animate = !reduced.matches) { current = v; scene?.setView(v, animate); if (S.selected) select(null); drawTop(); }
+const layers = h('div', { class: 'seg layers', role: 'group', 'aria-label': 'Co ukázat' }), views = h('div', { class: 'seg views', role: 'group', 'aria-label': 'Pohled' });
+const pickView = h('select', { class: 'viewsel', id: 'pohled', 'aria-label': 'Pohled', onchange: () => go(pickView.value as ViewId) });
+$('top').append(layers, views, h('button', { class: 'act', 'aria-label': 'O datech', onclick: openAbout }, icon('info'), h('span', null, 'O datech')), h('button', { class: 'act main', 'aria-label': 'Sdílet', onclick: () => void openShare(scene) }, icon('share'), h('span', null, 'Sdílet')));
+document.body.append(pickView);
+const leg = h('div', { id: 'legend', hidden: true }, h('b', null, 'Rolba projela')); document.body.append(leg);
+on(['nordic', 'layer'], () => { leg.lastElementChild!.tagName === 'UL' && leg.lastElementChild!.remove(); leg.append(legend(new Set(S.nordic?.sections.map(x => trailAge(x, Date.now()))))); });
+function drawTop() {
+  fill(layers, ([['sjezdovky', 'Sjezdovky'], ['bezky', 'Běžky']] as const).map(([l, t]) => h('button', { 'aria-pressed': String(S.layer === l), onclick: () => setLayer(l, !narrow.matches) }, t)));
+  fill(views, VIEWS[S.layer].map(([v, t]) => h('button', { 'aria-pressed': String(current === v), onclick: () => go(v) }, t)));
+  fill(pickView, current ? null : h('option', { value: '', selected: true }, 'Vlastní pohled'), VIEWS[S.layer].map(([v, t]) => h('option', { value: v, selected: current === v }, t)));
+  leg.hidden = S.layer !== 'bezky'; root.dataset.layer = S.layer;
+}
+on(['layer'], () => { scene?.setLayer(S.layer); go(S.layer === 'bezky' ? 'hreben' : 'areal'); });
+
+/* ---------- moduly ---------- */
+initHero(); initTimeline(); initPanel(); drawTop();
+startClock(); startCameras();
+if (S.layer === 'bezky' && !narrow.matches) setPanel('bezky');
+void refresh(true);
+
+/* ---------- scéna ---------- */
+function padding() {
+  const m = narrow.matches, band = $('band').offsetHeight, panel = $('panel');
+  // na šířku je vlevo text, takže se střed záběru posune kus doprava
+  const left = m ? 0 : Math.round($('hero').getBoundingClientRect().right * 0.42);
+  const top = m ? Math.min($('hero').getBoundingClientRect().bottom, innerHeight * 0.42) : 70;
+  scene?.setPadding({ top, right: m ? 0 : panel.hidden ? Math.round($('rail').offsetWidth * 0.5) : panel.offsetWidth, bottom: m && !panel.hidden ? panel.offsetHeight + 52 : band, left });
+}
+const noGl = (why: unknown) => { console.info('3D se nespustilo:', why); root.classList.add('nogl'); $('scene').hidden = true; if (!narrow.matches && !S.panel) setPanel(S.layer === 'bezky' ? 'bezky' : 'jizda'); };
+async function start() {
+  const canvas = $<HTMLCanvasElement>('scene');
+  if (STUB) scene = (await import('./ui/stub-scene.ts')).createStubScene(canvas);
+  else {
+    const probe = document.createElement('canvas').getContext('webgl2'); if (!probe) return noGl('WebGL2 není k dispozici');
+    probe.getExtension('WEBGL_lose_context')?.loseContext();
+    const mod = Object.values(import.meta.glob<{ createScene(c: HTMLCanvasElement): SceneApi }>('./scene/index.ts'))[0]; if (!mod) return noGl('scéna chybí');
+    scene = (await mod()).createScene(canvas);
+  }
+  const s = scene, bar = $('load').firstElementChild as HTMLElement;
+  s.onProgress(p => { bar.style.width = `${Math.round(p * 100)}%`; $('load').setAttribute('aria-valuenow', String(Math.round(p * 100))); });
+  const tone = (t: 'light' | 'dark') => { root.dataset.tone = t; }; s.onTone(tone);
+  await Promise.all([s.ready, loadNetwork()]);
+  tone(s.tone());
+  const push = () => s.setState(view().scene);
+  let raf = 0; const soon = () => { raf ||= requestAnimationFrame(() => { raf = 0; push(); }); };
+  on(['data', 'time'], soon); on(['nordic'], () => s.setNordic(S.nordic));
+  push(); s.setNordic(S.nordic); s.setLayer(S.layer); padding();
+  if (urlCamera) { s.setCamera(urlCamera); current = null; } else { current = S.layer === 'bezky' ? 'hreben' : 'areal'; s.setView(current, false); }
+  drawTop();
+  connectPanel({ hover: id => s.highlight(id ?? S.selected), focus: id => { current = null; s.focus(id); drawTop(); } });
+  s.onPick(id => { if (id?.startsWith('kamera:')) return void import('./ui/camera.ts').then(m => m.openCamera(id.slice(7))); select(id); });
+  on(['select'], () => s.highlight(S.selected)); on(['panel'], () => requestAnimationFrame(padding));
+  new ResizeObserver(padding).observe($('band')); new ResizeObserver(padding).observe($('hero')); addEventListener('resize', padding);
+  canvas.addEventListener('pointerdown', () => { if (current) { const once = () => { current = null; drawTop(); off(); }, off = () => { canvas.removeEventListener('pointermove', mv); removeEventListener('pointerup', off); }; let n = 0; const mv = () => { if (++n > 6) once(); }; canvas.addEventListener('pointermove', mv); addEventListener('pointerup', off); } });
+  initLabels(s); root.classList.add('ready');
+}
+start().catch(noGl);
+/* adresa v řádku odpovídá tomu, co je vidět */
+let urlTimer = 0; const sync = () => { clearTimeout(urlTimer); urlTimer = window.setTimeout(() => { if (!S.playing) history.replaceState(null, '', linkFor(null, '')); }, 400); };
+on(['time', 'layer'], sync);
+if (import.meta.env.DEV) Object.assign(window, { __app: { S, emit, get scene() { return scene; } } });

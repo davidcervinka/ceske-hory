@@ -1,0 +1,11 @@
+node_modules
+dist
+data-raw
+.env*
+!.env.example
+.DS_Store
+shots
+.cache
+dist-next
+__pycache__
+*.pyc
