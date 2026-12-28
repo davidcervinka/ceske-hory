@@ -1,7 +1,7 @@
 /** Název střediska v rohu je zároveň přepínač na ostatní. Obyčejné odkazy, každé středisko má svou stránku. */
 import { STREDISKA } from '../strediska/index.ts';
-import { $, h, icon } from './dom.ts';
-import { R } from './store.ts';
+import { $, h, icon, narrow } from './dom.ts';
+import { R, setFold, setPanel } from './store.ts';
 
 export function initPlaces() {
   const el = $<HTMLDetailsElement>('places'), all = Object.values(STREDISKA); el.classList.toggle('long', R.name.length > 10); if (all.length < 2) return;
@@ -10,6 +10,8 @@ export function initPlaces() {
   el.append(h('nav', { 'aria-label': 'Střediska' }, links));
   // zvolený den a hodina platí i na vedlejší hoře
   el.addEventListener('toggle', () => { if (el.open) all.forEach((r, i) => { const q = new URLSearchParams(location.search); q.delete('kamera'); if ((q.get('vrstva') === 'bezky' && !r.nordic) || (q.get('vrstva') === 'skialp' && !r.tours)) q.delete('vrstva'); links[i].setAttribute('href', `${r.path}${q.size ? `?${q}` : ''}`); }); });
+  // na telefonu by otevřená karta nebo předpověď zakryla spodek seznamu
+  el.addEventListener('toggle', () => { if (el.open && narrow.matches) { setPanel(null); setFold(true); } });
   document.addEventListener('pointerdown', e => { if (el.open && !el.contains(e.target as Node)) el.open = false; });
   el.addEventListener('keydown', e => { if (e.key === 'Escape' && el.open) { e.stopPropagation(); el.open = false; el.querySelector('summary')!.focus(); } });
 }
