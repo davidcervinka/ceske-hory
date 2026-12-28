@@ -1,0 +1,11 @@
+name: Nápad na vylepšení
+description: Co by stránka mohla umět líp
+labels: [enhancement]
+body:
+  - type: textarea
+    id: napad
+    attributes:
+      label: Co by pomohlo
+      description: Stačí pár vět. Nejvíc pomůže popis situace, kdy vám to chybělo.
+    validations:
+      required: true

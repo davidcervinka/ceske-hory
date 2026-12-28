@@ -1,0 +1,22 @@
+name: Nové středisko
+description: Které hory přidat příště
+labels: [enhancement]
+body:
+  - type: input
+    id: jmeno
+    attributes:
+      label: Středisko a jeho web
+      placeholder: Kouty nad Desnou, https://…
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Kde se dá zjistit, co jezdí
+      description: Odkaz na stránku se sjezdovkami a vleky, případně na zprávy o úpravě běžeckých stop.
+  - type: dropdown
+    id: vztah
+    attributes:
+      label: Znáte někoho z areálu
+      description: Kamery ukazujeme, jen když s tím areál souhlasí.
+      options: ["Ne", "Ano, můžu se zeptat", "Jsem z areálu"]

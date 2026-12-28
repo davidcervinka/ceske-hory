@@ -73,7 +73,15 @@ Jak jednotlivé části zapadají do sebe, popisuje [docs/ARCHITEKTURA.md](docs/
 
 ## Jak pomoct
 
-Chybu nebo nápad napište do [Issues](https://github.com/davidcervinka/ceske-hory/issues). Úpravy posílejte jako pull request; než ho pošlete, ať projde `pnpm typecheck` a `pnpm test`.
+Chybu, nápad nebo další středisko napište do [Issues](https://github.com/davidcervinka/ceske-hory/issues/new/choose). Programovat kvůli tomu nemusíte.
+
+Úpravu kódu pošlete jako pull request:
+
+1. Udělejte si fork a v něm větev.
+2. Než ho pošlete, ať projde `pnpm typecheck` a `pnpm test`. Na GitHubu se to pak zkontroluje znovu samo.
+3. Správce úpravu projde a schválí, nebo napíše, co změnit. Na živý web se dostane až potom.
+
+Větší změnu nejdřív navrhněte v Issues, ať nepracujete zbytečně.
 
 Tři pravidla, na kterých stránka stojí:
 

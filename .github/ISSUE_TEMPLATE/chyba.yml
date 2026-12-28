@@ -1,0 +1,28 @@
+name: Něco nesedí
+description: Špatný údaj, rozbité zobrazení nebo stránka, která se nenačte
+labels: [bug]
+body:
+  - type: dropdown
+    id: stredisko
+    attributes:
+      label: Středisko
+      options: [Deštné, Říčky, Špindlerův Mlýn, Ještěd, Jizerské hory, Všechna]
+    validations:
+      required: true
+  - type: textarea
+    id: co
+    attributes:
+      label: Co je špatně
+      description: Co stránka ukazuje a jak to má být. Snímek obrazovky sem můžete přetáhnout.
+    validations:
+      required: true
+  - type: input
+    id: kdy
+    attributes:
+      label: Kdy to bylo
+      placeholder: dnes v 10:30
+  - type: input
+    id: zarizeni
+    attributes:
+      label: Telefon nebo počítač a prohlížeč
+      placeholder: iPhone 15, Safari
