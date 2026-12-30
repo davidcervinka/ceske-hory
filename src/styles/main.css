@@ -69,6 +69,7 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .mark.un { background: #fff; color: var(--ink2); box-shadow: inset 0 0 0 1.5px #a5afbf; } .lb .mark.un { box-shadow: 0 0 0 1.5px #a5afbf; }
 .railbtn em { font-size: 11px; line-height: 1; font-style: normal; font-weight: 600; opacity: .72; margin: 2px 0 -2px; display: block; }
 .dots .mark { width: 22px; height: 22px; font-size: 11px; }
+.parts { display: grid; grid-template-columns: 1fr auto auto; gap: 3px 12px; font-size: 13px; line-height: 1.35; } .parts b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; } .parts i { font-style: normal; font-size: 12px; color: var(--ink2); text-align: right; }
 
 .lb { position: absolute; left: 0; top: 0; will-change: transform, opacity; opacity: 0; transition: opacity .22s; pointer-events: none; } .lb.on { opacity: 1; pointer-events: auto; } .lb > a { color: inherit; } .lb > button, .lb > a { display: block; position: relative; transform: translate(-50%, -100%); }
 .lb > .tag { transform: translate(-50%, calc(-100% - 26px)); } .lb > .plate { transform: translate(-50%, calc(-100% - 12px)); }

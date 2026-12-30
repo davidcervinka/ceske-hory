@@ -35,9 +35,17 @@ function lead() {
   const x = { den: `${d} ${plural(c.p, 'jezdí', 'jezdí', 'jezdí')} ${n}`, vecer: `${d} večerní provoz: ${n}`, pred: `${S.live ? 'Otevírá se' : 'Otevírají'} ${atHour(h8.from.replace(/^0/, ''))}, v plánu ${n}`, pauza: `Večer od ${S.status!.resort.hoursEvening?.from}: ${n}`, po: `${d} už je zavřeno`, zavreno: `${d} se nejezdí` }[c.op.phase];
   return [h('h2', null, nb(x)), src && h('p', { class: 'note' }, capital(src))];
 }
+/** Obří areál (Černá hora – Pec má skoro sto tratí a vleků): značky by zabraly celý sloupec, stačí počty po částech. */
+function parts(pistes: PisteInfo[], lifts: LiftInfo[], areas: (string | undefined)[]) {
+  const op = view().op, runs = op.phase !== 'po' && op.phase !== 'zavreno';
+  const n = (all: (PisteInfo | LiftInfo)[], a: string | undefined) => { const l = all.filter(i => i.area === a); return h('b', null, l.length ? (runs ? nb(`${l.filter(i => op.open[i.id]).length} z ${l.length}`) : l.length) : ''); };
+  return h('span', { class: 'parts' }, h('i'), h('i', null, 'sjezdovky'), h('i', null, 'vleky'), areas.flatMap(a => [h('span', null, a ?? 'Ostatní'), n(pistes, a), n(lifts, a)]));
+}
 /** přehled značek; když se kódy v částech střediska opakují (Špičák a Severák mají oba sjezdovku 1), dostane každá část svůj řádek */
 function dots(pistes: PisteInfo[], lifts: LiftInfo[], x: (p: { id: string; code: string }, kind: string) => HTMLElement) {
-  const areas = [...new Set([...pistes, ...lifts].map(i => i.area))], twice = areas.length > 1 && new Set(pistes.map(p => p.code)).size < pistes.length;
+  const areas = [...new Set([...pistes, ...lifts].map(i => i.area))];
+  if (areas.length > 1 && pistes.length + lifts.length > 60) return [parts(pistes, lifts, areas)];
+  const twice = areas.length > 1 && new Set(pistes.map(p => p.code)).size < pistes.length;
   return (twice ? areas : [null]).flatMap(a => [a && h('em', null, a), h('span', { class: 'dots' }, pistes.filter(p => !twice || p.area === a).map(p => x(p, p.difficulty)), lifts.filter(l => !twice || l.area === a).map(l => x(l, 'lift')))]);
 }
 function item(x: PisteInfo | LiftInfo, kind: string, sub: string, open: boolean | null | undefined, extra = '') {
