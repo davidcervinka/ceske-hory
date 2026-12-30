@@ -9,7 +9,7 @@ export const herlikovice: Stredisko = {
     vrchol: { elevation: 1019, lat: 50.6582, lon: 15.5723 },
     // čtyřsedačka Herlíkovice – Žalý
     nahore: { elevation: 1004, lat: 50.6581, lon: 15.5754 },
-    // dolní stanice Bubákova: leží níž než ta pod Žalým
+    // dolní stanice Bubákova: leží níž než ta pod Žalým a areál u ní měří teplotu
     dole: { elevation: 552, lat: 50.6525, lon: 15.6028 },
   },
   summit: { name: 'Přední Žalý', at: 'na Předním Žalém' },
@@ -29,5 +29,5 @@ export const herlikovice: Stredisko = {
       { name: 'Strážné, Dolní Dvůr a Vrchlabí', note: '17,8 km, mírný terén i pro začátečníky', url: 'https://www.krkonose.eu/bezecke-trate-strazne-dolni-dvur-lanov-vrchlabi' },
     ],
   },
-  sourceNote: 'otevřené sjezdovky a lanovky, výška sněhu, provozní doba a večerní lyžování',
+  sourceNote: 'otevřené sjezdovky a lanovky, výška sněhu, provozní doba, teplota u horní stanice Žalého a dolní stanice Bubákova',
 };

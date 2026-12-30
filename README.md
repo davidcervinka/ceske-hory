@@ -131,11 +131,11 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Skiaréna Jizerky](https://www.skijizerky.cz) | otevřené sjezdovky a vleky na Tanvaldském Špičáku a Severáku, výška sněhu |
 | [SkiResort ČERNÁ HORA – PEC (MEGA PLUS s.r.o.), data.skiresort.cz](https://data.skiresort.cz/) | otevřené sjezdovky a lanovky, večerní lyžování, sníh a teploty po částech areálu; zdroj dat: www.holidayinfo.cz, (c) Sitour CZ |
 | [Nahoru Resort Rokytnice](https://rokytnice.nhr.cz/svahy) | otevřené sjezdovky a lanovky, výška sněhu; tabulky mu dodává Sitour CZ (Holidayinfo) |
-| [Skiareál Herlíkovice](https://www.herlikovice.cz/zima/lyze-a-snowboard/) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování |
+| [Skiareál Herlíkovice](https://www.herlikovice.cz/zima/lyze-a-snowboard/) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování; teploty z mapy areálu od Holidayinfo, © Sitour CZ |
 | [Skiareál Klínovec](https://klinovec.cz) | otevřené sjezdovky a lanovky, výška sněhu, teploty u lanovek |
 | [Skiareál Lipno](https://www.lipno.info) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování; zdroj dat areálu: www.holidayinfo.cz, © Sitour CZ |
 | [Horský resort Dolní Morava](https://www.dolnimorava.cz/provozni-doby) | otevřené sjezdovky, výška sněhu; lanovky podle textu na webu |
-| [Skiareál Kouty](https://kouty.cz) | otevřené sjezdovky, večerní lyžování; lanovky podle textu na webu |
+| [Skiareál Kouty](https://kouty.cz) | otevřené sjezdovky, večerní lyžování; lanovky podle textu na webu, výška sněhu z mapy areálu od Holidayinfo, © Sitour CZ |
 | [Jizerská, o. p. s.](https://www.jizerskaops.cz/zimni-info/aktualni-uprava-stop/) | zprávy o úpravě Jizerské magistrály |
 | [ČHMÚ](https://opendata.chmi.cz) | naměřená teplota, sníh a vítr, výstrahy před větrem |
 | [Horská služba](https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose) | stupeň lavinového nebezpečí v Krkonoších (CC BY-SA 4.0) |

@@ -2,7 +2,7 @@
  * Herlíkovice a Bubákov (herlikovice.cz). Jedna stránka má stav, délky i čas poslední úpravy; tabulky doplňuje panel s oznámením nahoře na webu.
  * Zavírací doba se do stavu nepromítá: i v deset večer svítí u vleků „v provozu“, takže stav platí pro celý den a hodiny k němu bereme z hlavičky.
  */
-import type { Difficulty, Hours, LiftInfo, PisteInfo, SourceInfo } from '../../src/shared/types.ts';
+import type { Difficulty, Hours, LiftInfo, PisteInfo, SourceInfo, StationReading } from '../../src/shared/types.ts';
 import { cached, getText } from '../cache.ts';
 import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
@@ -12,7 +12,7 @@ import { pragueStamp } from './jizerky.ts';
 import { merge } from './spindl.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
 
-export const HERLIKOVICE = 'https://www.herlikovice.cz', STAV = `${HERLIKOVICE}/zima/lyze-a-snowboard/`, VECER = `${HERLIKOVICE}/zima/vecerni-lyzovani/`;
+export const HERLIKOVICE = 'https://www.herlikovice.cz', STAV = `${HERLIKOVICE}/zima/lyze-a-snowboard/`, VECER = `${HERLIKOVICE}/zima/vecerni-lyzovani/`, MAPA = 'https://intmap.holidayinfo.cz/webmap.php?mapname=herlikovice';
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 /** „aktualizováno“ je čas poslední úpravy údajů, sám se neobnovuje; starší než tři dny už o dnešku nic neříká */
 const STALE = 3 * DAY;
@@ -177,13 +177,29 @@ export function message(x: Page | null, eve: ReturnType<typeof readEvening>, now
   return shorten([...new Set(out)].join(' '));
 }
 
+/* ---------- mapa areálu: čidla u kamer ---------- */
+/** Teplotu i výšku u kamery uvádí interaktivní mapa na webu areálu. Žalý má čidlo i dole, to ale teď neměří. */
+const CIDLA = [{ cam: '2165', id: 'stred', name: 'Žalý, horní stanice', elevation: 1009 }, { cam: '3119', id: 'dole', name: 'Bubákov, dolní stanice', elevation: 556 }] as const;
+export interface Sensor { cam: string; at: number; temp: number }
+export function parseMap(html: string): Sensor[] {
+  const i = html.indexOf('mapdata:'); if (i < 0) throw new Error('intmap.holidayinfo.cz: v mapě chybí data');
+  const part = html.slice(i);
+  return CIDLA.flatMap(({ cam }): Sensor[] => {
+    const o = part.match(new RegExp(`"${cam}":\\{[^{}]*\\}`))?.[0] ?? '', f = (k: string) => o.match(new RegExp(`"${k}":"([^"]*)"`))?.[1] ?? '';
+    const temp = /^-?\d+(\.\d+)?$/.test(f('teplota')) ? Number(f('teplota')) : null, t = pragueStamp(f('datum'), f('cas'));
+    return temp !== null && t !== null && temp > -45 && temp < 45 ? [{ cam, at: t, temp }] : [];
+  });
+}
+const toStations = (list: Sensor[], now: number): StationReading[] => CIDLA.flatMap(({ cam, ...st }) => { const s = list.find((x) => x.cam === cam); return s && now - s.at < 3 * HOUR && s.at - now < 10 * MIN ? [{ ...st, owner: 'areal' as const, at: s.at, temp: s.temp, snowCm: null, humidity: null, windKmh: null, gustKmh: null, windDir: null, snowChange24h: null, precip1h: null, history: [] }] : []; });
+
 /* ---------- načtení ---------- */
 async function load(now: number): Promise<ResortData> {
   const date = prague(now).date, wd = weekdayOf(date);
-  const [page, night] = await Promise.all([
+  const [page, night, map] = await Promise.all([
     // den v klíči: „provoz pá-ne“ po půlnoci znamená něco jiného
     attempt(cached(`herlikovice:stav:${date}`, 5 * MIN, async () => parsePage(await getText(STAV), wd))),
     attempt(cached('herlikovice:vecer', HOUR, async () => parseEveningPage(await getText(VECER)))),
+    attempt(cached('herlikovice:mapa', 15 * MIN, async () => parseMap(await getText(MAPA)))),
   ]);
   const x = val(page), stale = !!x && now - x.updatedAt > STALE, known = <X extends { open: boolean | null }>(a: X[]): X[] => (stale ? a.map((y) => ({ ...y, open: null })) : a);
   // starý panel o dnešku nic neříká; stránku o večerech bereme, jen když v panelu nic není, a nesrozumitelný text z ní do zprávy nedáváme
@@ -196,7 +212,7 @@ async function load(now: number): Promise<ResortData> {
       // plán po dnech ani konec sezony areál nezveřejňuje
       pistes: known(merge(CATALOG.pistes, x?.pistes ?? null)), lifts: known(merge(CATALOG.lifts, x?.lifts ?? null)), plan: [], seasonEnd: null,
     },
-    sources,
+    sources, stations: toStations(val(map) ?? [], now),
   };
 }
 
@@ -206,7 +222,6 @@ const cam = (id: string, name: string, place: string): CameraDef => ({ id, name,
 export const herlikovice: Areal = {
   load,
   orp: '5215',   // Vrchlabí
-  // teploměry na Žalém a na Bubákově ukazuje jen mapa Sitour CZ (Holidayinfo); bez jejího svolení ji nečteme, platí předpověď
   stations: [
     // na Žalém ČHMÚ nic nemá; sníh pro mapu je ze stanic přes údolí, nahoře Hanapetrova paseka, dole Vrchlabí. Strážné měří jen déšť.
     { id: 'snih', name: 'Hanapetrova paseka', elevation: 875, wsi: '0-203-0-10101019002', rainWsi: null },

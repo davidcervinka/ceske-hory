@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Network, Status } from '../../src/shared/types.ts';
 import { clearCache } from '../../lib/cache.ts';
-import { CATALOG, kouty, parseDays, parseDoba, parseEvening, parseLifts, parseState, parseTable } from '../../lib/strediska/kouty.ts';
+import { CATALOG, kouty, parseDays, parseDoba, parseEvening, parseLifts, parseSnow, parseState, parseTable, snowNote } from '../../lib/strediska/kouty.ts';
 import { pragueTime } from '../../src/logic/format.ts';
 import { eveningFor, operationAt, planFor } from '../../src/logic/state.ts';
 import { dayVerdict } from '../../src/logic/verdict.ts';
@@ -10,7 +10,7 @@ import { fixtureForecast } from '../../src/ui/fixture.ts';
 import { kouty as nastaveni } from '../../src/strediska/kouty.ts';
 
 const fx = (n: string) => readFileSync(new URL(`./fixtures/kouty/${n}.html`, import.meta.url), 'utf8');
-const TAB = fx('sjezdovky'), DOBA = fx('provozni-doba'), CENIK = fx('cenik');
+const TAB = fx('sjezdovky'), DOBA = fx('provozni-doba'), CENIK = fx('cenik'), MAPA = fx('mapa');
 const states = (a: { code: string; open: boolean | null }[]) => Object.fromEntries(a.map((x) => [x.code, x.open]));
 const at = (d: string, h: number) => pragueTime(d, h), NOON = at('2026-12-30', 12);
 /** stránka s jinou větou o provozu */
@@ -88,9 +88,21 @@ describe('provozní doba a večery', () => {
   it('při změně stránky spadne', () => expect(() => parseDoba('<html>údržba</html>', NOON)).toThrow(/vypadá jinak/));
 });
 
+describe('výška sněhu z mapy areálu', () => {
+  const ZAPIS = Date.parse('2026-12-30T10:40:08+01:00');
+  it('rozpětí a čas poslední úpravy', () => expect(parseSnow(MAPA)).toEqual({ min: 30, max: 80, at: ZAPIS }));
+  it('bez čísla nebo času není nic', () => { for (const [a, b] of [['" 30"', '""'], ['"80"', '"kolem 80"'], ['20261230104008', ''], ['locwinter', 'loc']]) expect(() => parseSnow(MAPA.replaceAll(a!, b!))).toThrow(/výška sněhu/); });
+  it('dnešní údaj bez data, starší s datem, po týdnu už ne', () => {
+    const s = parseSnow(MAPA);
+    expect(snowNote(s, NOON)).toBe('Areál hlásí na sjezdovkách 30–80\u00a0cm sněhu.');
+    expect(snowNote(s, at('2027-01-02', 9))).toBe('Na sjezdovkách bylo podle areálu 30.\u00a012. 30–80\u00a0cm sněhu.');
+    expect(snowNote(s, at('2027-01-08', 9))).toBeNull(); expect(snowNote(null, NOON)).toBeNull(); expect(snowNote({ ...s, min: 80 }, NOON)).toContain(' 80\u00a0cm');
+  });
+});
+
 describe('celé středisko', () => {
-  const serve = (x: { t?: string | number; d?: string | number; c?: string | number } = {}) => vi.stubGlobal('fetch', vi.fn(async (u: string) => {
-    const b = u.endsWith('/sjezdovky/') ? x.t ?? TAB : u.endsWith('/provozni-doba/') ? x.d ?? DOBA : u.endsWith('/cenik/') ? x.c ?? CENIK : 404;
+  const serve = (x: { t?: string | number; d?: string | number; c?: string | number; m?: string | number } = {}) => vi.stubGlobal('fetch', vi.fn(async (u: string) => {
+    const b = u.endsWith('/sjezdovky/') ? x.t ?? TAB : u.endsWith('/provozni-doba/') ? x.d ?? DOBA : u.endsWith('/cenik/') ? x.c ?? CENIK : u.includes('intmap') ? x.m ?? MAPA : 404;
     return typeof b === 'number' ? new Response('', { status: b }) : new Response(b);
   }));
   const load = async (now: number, x = {}) => { serve(x); const r = await kouty.load(now); return { ...r, status: { generatedAt: now, resort: r.resort, serlich: null, stations: [], sources: r.sources } as Status }; };
@@ -99,7 +111,7 @@ describe('celé středisko', () => {
   it('poskládá stav ze tří stránek', async () => {
     const r = await load(NOON);
     expect(states(r.resort.pistes)).toEqual({ 1: true, 2: false, 3: true, 4: true, 5: true, 6: true, 7: false }); expect(states(r.resort.lifts)).toEqual({ A: true, B: true, C: true, D: null });
-    expect(r.resort).toMatchObject({ hoursDay: { from: '09:00', to: '16:00' }, hoursEvening: { from: '18:00', to: '21:00' }, eveningDays: ['2026-12-30', '2027-01-01', '2027-01-02'], message: null, plan: [] });
+    expect(r.resort).toMatchObject({ hoursDay: { from: '09:00', to: '16:00' }, hoursEvening: { from: '18:00', to: '21:00' }, eveningDays: ['2026-12-30', '2027-01-01', '2027-01-02'], message: 'Areál hlásí na sjezdovkách 30–80\u00a0cm sněhu.', plan: [] });
     expect(r.sources).toEqual([expect.objectContaining({ id: 'areal', ok: true, dataAt: null })]);
   });
   it('v provozní době má nejmenovaný vlek stav neznámý, ne „zavřeno“', async () => {
@@ -124,11 +136,12 @@ describe('celé středisko', () => {
     for (const d of [503, say('Těšíme se na vás')]) { clearCache(); const r = await load(NOON, { d }); expect(r.sources[0].ok).toBe(false); expect(r.sources[0].error).toBeTruthy(); expect([...r.resort.pistes, ...r.resort.lifts].every((x) => x.open === null)).toBe(true); }
   });
   it('tabulka se vším zavřeným má přednost před starou větou o vlecích', async () => {
+    expect((await load(NOON, { m: 503 })).resort.message).toBeNull(); clearCache();   // mapa je jen navíc
     const r = await load(NOON, { t: TAB.replaceAll('--2" title="Otevřena"', '--3" title="Zavřena"') });
     expect(r.resort.pistes.every((x) => x.open === false)).toBe(true); expect(r.resort.lifts.every((x) => x.open === null)).toBe(true); expect(operationAt(NOON, NOON, r.status).phase).toBe('zavreno');
   });
   it('když web neodpovídá, vrátí známý seznam bez stavu', async () => {
-    const r = await load(NOON, { t: 503, d: 503, c: 503 });
+    const r = await load(NOON, { t: 503, d: 503, c: 503, m: 503 });
     expect(r.resort).toMatchObject({ hoursDay: { from: '09:00', to: '16:00' }, hoursEvening: null, message: null, pistes: CATALOG.pistes, lifts: CATALOG.lifts }); expect(r.sources[0]).toMatchObject({ ok: false, fetchedAt: null, error: expect.stringContaining('503') });
   });
 });

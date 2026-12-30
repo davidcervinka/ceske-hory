@@ -29,5 +29,5 @@ export const kouty: Stredisko = {
       { name: 'Běžkařský skipas', note: 'třikrát lanovkou tam a zpátky, ceny na webu areálu', url: 'https://kouty.cz/cenik/' },
     ],
   },
-  sourceNote: 'otevřené sjezdovky z\u00a0tabulky na webu areálu. Které vleky jedou a kdy je večerní lyžování, píše areál jen větou na stránce s provozní dobou; vlek, který v ní není, má stav neznámý',
+  sourceNote: 'otevřené sjezdovky z\u00a0tabulky na webu areálu. Které vleky jedou a kdy je večerní lyžování, píše areál jen větou na stránce s provozní dobou; vlek, který v ní není, má stav neznámý. Výšku sněhu má areál v mapě od holidayinfo.cz (© Sitour CZ)',
 };

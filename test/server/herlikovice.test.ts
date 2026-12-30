@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearCache } from '../../lib/cache.ts';
-import { calm, CATALOG, eveningOn, herlikovice, message, parseEvening, parseEveningPage, parsePage, readEvening, sentences, STAV, state } from '../../lib/strediska/herlikovice.ts';
+import { calm, CATALOG, eveningOn, herlikovice, message, parseEvening, parseEveningPage, parseMap, parsePage, readEvening, sentences, STAV, state } from '../../lib/strediska/herlikovice.ts';
 import { pragueTime } from '../../src/logic/format.ts';
 import { operationAt } from '../../src/logic/state.ts';
 import type { Network } from '../../src/shared/types.ts';
 const fx = (n: string) => readFileSync(new URL(`./fixtures/herlikovice/${n}.html`, import.meta.url), 'utf8');
-const A = fx('stav'), V = fx('vecer');
+const A = fx('stav'), V = fx('vecer'), M = fx('mapa');
 const codes = (a: { code: string; open: boolean | null }[], open: boolean | null) => a.filter((x) => x.open === open).map((x) => x.code);
 const ZMENA = Date.parse('2026-12-30T21:03:00+01:00'), T = Date.parse('2026-12-30T21:50:00+01:00'), ST = 2, PA = 4, DEN = { from: '08:30', to: '16:00' }, VEC = { from: '18:00', to: '21:00' };
 /** řádek tabulky s kódem; změní v něm první výskyt */
@@ -107,22 +107,30 @@ describe('zpráva', () => {
   });
 });
 
+describe('mapa areálu', () => {
+  it('čidla na Žalém a dole na Bubákově', () => { expect(parseMap(M)).toEqual([{ cam: '2165', at: Date.parse('2026-12-30T21:44:30+01:00'), temp: .8 }, { cam: '3119', at: Date.parse('2026-12-30T21:40:02+01:00'), temp: 1.4 }]); });
+  it('bez teploty nebo času měření není', () => {
+    expect(parseMap(M.replace('"teplota":"0.8"', '"teplota":null')).map((s) => s.cam)).toEqual(['3119']); expect(parseMap(M.replace('"cas":"214430"', '"cas":null')).map((s) => s.cam)).toEqual(['3119']);
+    expect(() => parseMap('<html></html>')).toThrow(/chybí data/);
+  });
+});
+
 describe('načtení', () => {
   const urls: string[] = [];
   const serve = (over: Record<string, string | number> = {}) => vi.stubGlobal('fetch', async (u: string) => {
-    urls.push(u); const k = u.includes('vecerni') ? 'V' : 'A', b = over[k] ?? { A, V }[k]!;
+    urls.push(u); const k = u.includes('intmap') ? 'M' : u.includes('vecerni') ? 'V' : 'A', b = over[k] ?? { A, V, M }[k]!;
     return typeof b === 'number' ? new Response('', { status: b }) : new Response(b);
   });
   beforeEach(() => { clearCache(); urls.length = 0; });
   afterEach(() => vi.unstubAllGlobals());
   type R = Awaited<ReturnType<typeof herlikovice.load>>;
   const all = (r: R) => [...r.resort.pistes, ...r.resort.lifts], status = (r: R, t: number) => ({ generatedAt: t, resort: r.resort, serlich: null, stations: [], sources: [] });
-  it('složí stav a hodiny dvěma dotazy, jen z webu areálu', async () => {
+  it('složí stav, hodiny a obě čidla třemi dotazy', async () => {
     serve(); const r = await herlikovice.load(T);
     expect(r.sources).toEqual([{ id: 'areal', name: 'Skiareál Herlíkovice', url: STAV, ok: true, fetchedAt: expect.any(Number), dataAt: ZMENA }]);
     expect(r.resort).toMatchObject({ hoursDay: DEN, hoursEvening: null, plan: [], seasonEnd: null, summed: true }); expect(all(r).filter((x) => x.open)).toHaveLength(14);
-    expect(urls.every((u) => u.startsWith('https://www.herlikovice.cz/'))).toBe(true); expect(r.stations ?? []).toEqual([]);
-    await herlikovice.load(T); expect(urls).toHaveLength(2);
+    expect(r.stations).toMatchObject([{ id: 'stred', name: 'Žalý, horní stanice', elevation: 1009, owner: 'areal', temp: .8, snowCm: null }, { id: 'dole', name: 'Bubákov, dolní stanice', elevation: 556, owner: 'areal', temp: 1.4, snowCm: null }]);
+    await herlikovice.load(T); expect(urls).toHaveLength(3);
   });
   it('po zavření je dojeto, ne „dnes se nejezdí“', async () => {
     serve(); const r = await herlikovice.load(T), op = operationAt(T, T, status(r, T)); expect(op.phase).not.toBe('den'); expect(op.open['vlek:a']).toBe(false); expect(r.resort.lifts.some((l) => l.open)).toBe(true);
@@ -138,15 +146,16 @@ describe('načtení', () => {
   });
   it('starý stav nevydává za dnešní', async () => {
     serve(); const now = Date.parse('2027-01-03T12:00:00+01:00'), r = await herlikovice.load(now);
-    expect(all(r).every((x) => x.open === null)).toBe(true); expect(r.resort).toMatchObject({ message: null, hoursEvening: null });
+    expect(all(r).every((x) => x.open === null)).toBe(true); expect(r.resort).toMatchObject({ message: null, hoursEvening: null }); expect(r.stations).toEqual([]);
     expect(r.sources[0]).toMatchObject({ ok: false, dataAt: ZMENA, error: 'herlikovice.cz neaktualizoval stav sjezdovek od 2026-12-30' });
   });
   it('když nic neodpovídá, vrátí seznam s neznámým stavem', async () => {
-    serve({ A: 503, V: 503 }); const r = await herlikovice.load(T);
-    expect(all(r)).toHaveLength(17); expect(all(r).every((x) => x.open === null)).toBe(true); expect(r.resort).toMatchObject({ hoursDay: DEN, hoursEvening: null, message: null });
+    serve({ A: 503, V: 503, M: 503 }); const r = await herlikovice.load(T);
+    expect(all(r)).toHaveLength(17); expect(all(r).every((x) => x.open === null)).toBe(true); expect(r.resort).toMatchObject({ hoursDay: DEN, hoursEvening: null, message: null }); expect(r.stations).toEqual([]);
     expect(r.sources[0]).toMatchObject({ ok: false, fetchedAt: null, dataAt: null, error: expect.stringContaining('503') });
   });
   it('neznámé slovo u jednoho vleku je „bez dat“, ne zavřeno', async () => {
     serve({ A: row('A', 'title="v provozu"', 'title="připravujeme"') }); const r = await herlikovice.load(T); expect(all(r).every((x) => x.open === null)).toBe(true); expect(r.sources[0]).toMatchObject({ ok: false, error: expect.stringContaining('připravujeme') });
   });
+  it('mapa areálu je jen navíc', async () => { serve({ M: 500 }); const r = await herlikovice.load(T); expect(r.sources[0]!.ok).toBe(true); expect(r.stations).toEqual([]); expect(all(r).filter((x) => x.open)).toHaveLength(14); });
 });

@@ -5,10 +5,11 @@ import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { pragueStamp } from './jizerky.ts';
 import { merge } from './spindl.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
 
-export const KOUTY = 'https://kouty.cz';
+export const KOUTY = 'https://kouty.cz', MAPA = 'https://intmap.holidayinfo.cz/webmap.php?mapname=kouty_nd';
 const MIN = 60_000, DAY = 86_400_000, HOURS: Hours = { from: '09:00', to: '16:00' };
 
 const p = (code: string, name: string, difficulty: Difficulty, lengthM: number, lit = false): PisteInfo => ({ id: `sjezdovka:${code}`, code, name, difficulty, lengthM, lit, open: null });
@@ -134,13 +135,30 @@ export function parseEvening(html: string): Hours {
   return span(cell)!;
 }
 
+/* ---------- výška sněhu z mapy areálu ---------- */
+/** Mapu má areál na stránce Sjezdovky a výšku sněhu píše jen do ní. Nic jiného z ní nebereme, stav tratí a vleků čteme z webu areálu. */
+export interface Snow { min: number; max: number; at: number }
+export function parseSnow(html: string): Snow {
+  const o = html.match(/"locwinter":\{"base":(\{[^{}]*\})/)?.[1] ?? '', f = (k: string) => o.match(new RegExp(`"${k}":"\\s*([^"]*?)\\s*"`))?.[1] ?? '';
+  const cm = [f('snowheight_min'), f('snowheight_max')].map((x) => (/^\d{1,3}$/.test(x) ? Number(x) : null)), d = f('_dt_change'), t = pragueStamp(d.slice(0, 8), d.slice(8));
+  if (cm[0] === null || !cm[1] || cm[0] > cm[1] || t === null) throw new Error('intmap.holidayinfo.cz: v mapě chybí výška sněhu');
+  return { min: cm[0], max: cm[1], at: t };
+}
+/** Čas je poslední úprava celého záznamu; starší než dnešní uvedeme s datem, po týdnu už číslo nic neříká. */
+export function snowNote(s: Snow | null, now: number): string | null {
+  if (!s || now - s.at > 7 * DAY || s.at - now > 10 * MIN) return null;
+  const day = prague(s.at).date, [, m, d] = day.split('-').map(Number), cm = `${s.min === s.max ? s.max : `${s.min}–${s.max}`}\u00a0cm sněhu`;
+  return day === prague(now).date ? `Areál hlásí na sjezdovkách ${cm}.` : `Na sjezdovkách bylo podle areálu ${d}.\u00a0${m}. ${cm}.`;
+}
+
 /* ---------- načtení ---------- */
 async function load(now: number): Promise<ResortData> {
   // den je v klíči: večerní dny se počítají od dneška, včerejší výsledek by po půlnoci neplatil
-  const { date } = prague(now), [table, doba, price] = await Promise.all([
+  const { date } = prague(now), [table, doba, price, map] = await Promise.all([
     attempt(cached('kouty:sjezdovky', 5 * MIN, async () => parseTable(await getText(`${KOUTY}/sjezdovky/`)))),
     attempt(cached(`kouty:doba:${date}`, 5 * MIN, async () => parseDoba(await getText(`${KOUTY}/provozni-doba/`), now))),
     attempt(cached('kouty:cenik', 60 * MIN, async () => parseEvening(await getText(`${KOUTY}/cenik/`)))),
+    attempt(cached('kouty:mapa', 60 * MIN, async () => parseSnow(await getText(MAPA)))),
   ]);
   const d = val(doba); let pistes = merge(CATALOG.pistes, val(table)), lifts = d?.lifts ?? CATALOG.lifts;
   const errors = [err(table), err(doba)];
@@ -152,10 +170,11 @@ async function load(now: number): Promise<ResortData> {
   const error = errors.filter(Boolean).join('; '), fetched = [at(table), at(doba)].filter((x): x is number => x !== null);
   // kdy areál stav naposledy změnil, na stránkách není
   const sources: SourceInfo[] = [{ id: 'areal', name: 'Skiareál Kouty', url: `${KOUTY}/sjezdovky/`, ok: !error, fetchedAt: fetched.length ? Math.min(...fetched) : null, dataAt: null, ...(error ? { error } : {}) }];
+  const message = [d?.message, snowNote(val(map), now)].filter(Boolean).join(' ') || null;
   const evening = d?.evening?.days.length ? d.evening.hours ?? val(price) : null;
   return {
     resort: {
-      hoursDay: d?.hours ?? HOURS, hoursEvening: evening, ...(evening && { eveningDays: d!.evening!.days }), message: d?.message ?? null,
+      hoursDay: d?.hours ?? HOURS, hoursEvening: evening, ...(evening && { eveningDays: d!.evening!.days }), message, summed: true,
       pistes, lifts, plan: [], seasonEnd: null,
     },
     sources,
