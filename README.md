@@ -11,6 +11,7 @@ Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovk
 | **Špindlerův Mlýn** v Krkonoších | [horyzive.cz/spindl](https://horyzive.cz/spindl) |
 | **Černá hora – Pec** v Krkonoších (Janské Lázně, Pec, Velká Úpa, Černý Důl) | [horyzive.cz/pec](https://horyzive.cz/pec) |
 | **Rokytnice** v Krkonoších | [horyzive.cz/rokytnice](https://horyzive.cz/rokytnice) |
+| **Paseky** nad Jizerou v Krkonoších | [horyzive.cz/paseky](https://horyzive.cz/paseky) |
 | **Herlíkovice** a Bubákov v Krkonoších | [horyzive.cz/herlikovice](https://horyzive.cz/herlikovice) |
 | **Harrachov** v Krkonoších | [horyzive.cz/harrachov](https://horyzive.cz/harrachov) |
 | **Ještěd** nad Libercem | [horyzive.cz/jested](https://horyzive.cz/jested) |
@@ -152,6 +153,7 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Ski areál Bílá](https://www.skibila.cz/zima/aktualni-stav/) | otevřené sjezdovky a vleky, výška sněhu, večerní lyžování |
 | [Ski Karlov](https://www.skikarlov.cz) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování |
 | [Šumavský Špičák](https://lyzovani.spicak.cz) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování; teploty z mapy areálu od Holidayinfo, © Sitour CZ |
+| [Skiareál Paseky](https://www.skipaseky.cz/cs/aktualne-z-arealu) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování; tabulky dodává Holidayinfo, © Sitour CZ |
 | [Jizerská, o. p. s.](https://www.jizerskaops.cz/zimni-info/aktualni-uprava-stop/) | zprávy o úpravě Jizerské magistrály |
 | [ČHMÚ](https://opendata.chmi.cz) | naměřená teplota, sníh a vítr, výstrahy před větrem |
 | [Horská služba](https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose) | stupeň lavinového nebezpečí v Krkonoších (CC BY-SA 4.0) |
