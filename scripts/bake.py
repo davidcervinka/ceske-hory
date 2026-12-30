@@ -73,6 +73,7 @@ ao=np.clip((ndi.zoom(op/16,2,order=1)-.25)/.7,0,1)
 c=-HALF+(np.arange(N)+.5)*STEP; X,Z=np.meshgrid(c,c); lamp=np.zeros((N,N),np.float32)
 pl={p['id']:np.vstack([resample(l,4) for l in p['lines']]) for p in net['pistes']}
 for L in net['lamps']:
+    if L.get('bezZare'): continue   # záře v masce svítí každý večer pro celé středisko; trať, která večer většinou nejede, má jen body lamp
     p=np.array(L['at']); g=np.vstack([pl[k] for k in L['lights'] if k in pl]); q=g[np.hypot(*(g-p).T).argmin()]; v=q-p; v=v/max(1,np.hypot(*v))
     m=p+v*9; r0,c0=[int(t) for t in px(m)[::-1]]; w=slice(max(0,r0-40),r0+40),slice(max(0,c0-40),c0+40)
     D=np.hypot(X[w]-m[0],Z[w]-m[1]); lamp[w]=np.maximum(lamp[w],np.clip(np.exp(-(D/27)**2)*1.05,0,1))
