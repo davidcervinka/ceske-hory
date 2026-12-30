@@ -46,7 +46,7 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
   let shade: () => ShadowField;
   const ready = loadData(opts.url, tier.parts, p => progress.forEach(f => f(p * .9))).then(async d => {
     if (dead) return; await new Promise(r => setTimeout(r));
-    const mast = towerAt(d); if (mast) d.houses = d.houses.filter(h => Math.hypot(h[0] - mast[0], h[1] - mast[1]) > 8);   // místo krabice stojí věž
+    const mast = towerAt(d)?.at; if (mast) d.houses = d.houses.filter(h => Math.hypot(h[0] - mast[0], h[1] - mast[1]) > 8);   // místo krabice stojí věž
     const g = d.ground, U = makeUniforms(g, d.mask1, d.mask2), trees = decodeTrees(d.trees, g), rig = new Rig(canvas, g, opts.views), all = new Float32Array(trees.conifer.length + trees.leaf.length);
     all.set(trees.conifer); all.set(trees.leaf, trees.conifer.length); resize(U, rig);
     shade = () => new ShadowField(renderer, U, all, decodeHouses(d.houses, g), tier.shadow); const shadow = shade(), forest = new Forest(U, trees, g), pistes = new Pistes(U, d.net, g), lifts = new Lifts(U, d.net, g), skiers = new Skiers(U, d.net, tier.skiers);
@@ -197,17 +197,35 @@ function buildLamps(U: Uniforms, d: SceneData): { group: THREE.Group; size: THRE
   const glow = new THREE.Points(g, glowMaterial(U, 'uLamps', .50, '1.0, .74, .40')); glow.frustumCulled = false; glow.renderOrder = 7; group.add(poles, glow); return { group, size };
 }
 
-/** dřevěná rozhledna na Velké Deštné */
-/** Vysílač na Ještědu: rotační hyperboloid od okraje terasy až po anténu. Výška 94 m krát svislé převýšení mapy. */
-const TOWER = 'Ještěd', TOWER_H = 150;
-const towerAt = (d: SceneData): XZ | null => d.net.places.find(q => q.name === TOWER && q.kind === 'vrchol')?.at ?? null;
-function tower(U: Uniforms, d: SceneData, [x, z]: XZ): THREE.Object3D {
-  const k = new Kit(), H = TOWER_H, r = (y: number) => 2.2 + 21.8 * Math.pow(1 - y / H, 3.1);
-  const tube = (pts: [number, number][], color: string) => k.add(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), 28), color);
-  const ring = (a: number, b: number, color: string, n = 5, out = 0) => tube(Array.from({ length: n + 1 }, (_, i) => { const y = a + (b - a) * i / n; return [r(y) + out, y]; }), color);
-  ring(-14, 8, '#aab4c0'); ring(8, 13, '#2b3546', 1, .3); ring(13, 20, '#c9d1da', 2); ring(20, 25, '#2b3546', 1, .3); ring(25, 104, '#d7dde4', 12); ring(104, 138, '#eef2f6'); tube([[1.1, 138], [.8, H], [0, H + 2]], '#d8433b');
+/** Vysílače na vrcholech. Stojí tam, kde je na mapě vrchol toho jména, `off` je posun od něj k ose věže; výšky jsou skutečné metry krát svislé převýšení mapy (1,6). */
+type Tube = (pts: [number, number][], color: string) => unknown;
+type Shape = (tube: Tube, k: Kit) => void;
+const TOWERS: Record<string, { off: XZ; shape: Shape }> = {
+  // rotační hyperboloid od okraje terasy až po anténu, 94 m
+  'Ještěd': { off: [0, 0], shape: tube => {
+    const H = 150, r = (y: number) => 2.2 + 21.8 * Math.pow(1 - y / H, 3.1);
+    const ring = (a: number, b: number, color: string, n = 5, out = 0) => tube(Array.from({ length: n + 1 }, (_, i) => { const y = a + (b - a) * i / n; return [r(y) + out, y]; }), color);
+    ring(-14, 8, '#aab4c0'); ring(8, 13, '#2b3546', 1, .3); ring(13, 20, '#c9d1da', 2); ring(20, 25, '#2b3546', 1, .3); ring(25, 104, '#d7dde4', 12); ring(104, 138, '#eef2f6'); tube([[1.1, 138], [.8, H], [0, H + 2]], '#d8433b');
+  } },
+  // kulatá spodní stavba s červeným lemem, betonový dřík, koš s vyhlídkou v 73 m a červenobílý ocelový nástavec, celkem 146,5 m
+  'Praděd': { off: [7, 18], shape: (tube, k) => {
+    const red = '#c8372f', white = '#eef2f6';
+    // tři přízemní křídla, směry a délka podle půdorysu v OSM
+    for (const a of [-48, 71, 190]) { const m = new THREE.Matrix4().makeRotationY(-a * Math.PI / 180); k.add(new THREE.BoxGeometry(30, 20, 15).translate(26, 0, 0), '#d5dae0', m).add(new THREE.BoxGeometry(31, 2.4, 16).translate(26, 11, 0), red, m).add(new THREE.BoxGeometry(29.6, 1, 14.6).translate(26, 12.5, 0), '#f4f7fb', m); }
+    tube([[17, -14], [17, 8]], '#aab4c0'); tube([[17, 8], [19.5, 11], [19.5, 21], [17.5, 24]], '#dfe4ea'); tube([[17.5, 24], [16.5, 28]], red); tube([[16.5, 28], [5, 29]], '#5b6675'); tube([[5, 28], [4.2, 60], [3.9, 100]], '#c3cbd4');
+    tube([[3.9, 98], [7.6, 106]], '#aab4c0'); tube([[7.6, 106], [8, 110]], '#2b3546'); tube([[8, 110], [8.8, 116]], '#c9d1da'); tube([[8.8, 116], [8.8, 120]], '#2b3546'); tube([[8.8, 120], [7.4, 124], [2.6, 125]], '#aab4c0'); tube([[5.6, 129], [6.4, 130], [2.6, 131]], '#5b6675');
+    for (let i = 0; i < 9; i++) tube([[2.7 - i * .06, 125 + i * 8.6], [2.64 - i * .06, 133.6 + i * 8.6]], i % 2 ? red : white);
+    for (let i = 0; i < 4; i++) tube([[1.3, 202 + i * 8], [1.3, 210 + i * 8]], i % 2 ? white : red); tube([[1.3, 234], [0, 236]], red);
+  } },
+};
+const towerAt = (d: SceneData): { at: XZ; shape: Shape } | null => {
+  for (const p of d.net.places) { const t = p.kind === 'vrchol' ? TOWERS[p.name] : undefined; if (t) return { at: [p.at[0] + t.off[0], p.at[1] + t.off[1]], shape: t.shape }; } return null;
+};
+function tower(U: Uniforms, d: SceneData, { at: [x, z], shape }: { at: XZ; shape: Shape }): THREE.Object3D {
+  const k = new Kit(); shape((pts, color) => k.add(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), 28), color), k);
   const m = plain(k.build(), U, 1); m.setMatrixAt(0, new THREE.Matrix4().makeTranslation(x, d.ground.at(x, z), z)); return m;
 }
+/** vysílač na vrcholu, jinak dřevěná rozhledna (Velká Deštná) */
 function landmark(U: Uniforms, d: SceneData): THREE.Object3D {
   const top = towerAt(d); if (top) return tower(U, d, top);
   const p = d.net.places.find(q => q.name.startsWith('Rozhledna')); if (!p) return new THREE.Group(); const k = new Kit(), H = 44, wood = '#8a5a3c', corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
