@@ -15,6 +15,7 @@ Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovk
 | **Ještěd** nad Libercem | [horyzive.cz/jested](https://horyzive.cz/jested) |
 | **Jizerské hory** (Tanvaldský Špičák, Severák, Jizerská magistrála) | [horyzive.cz/jizerky](https://horyzive.cz/jizerky) |
 | **Klínovec** v Krušných horách | [horyzive.cz/klinovec](https://horyzive.cz/klinovec) |
+| **Lipno** na Šumavě | [horyzive.cz/lipno](https://horyzive.cz/lipno) |
 | **Dolní Morava** pod Králickým Sněžníkem | [horyzive.cz/dolni-morava](https://horyzive.cz/dolni-morava) |
 | **Kouty** nad Desnou v Jeseníkách | [horyzive.cz/kouty](https://horyzive.cz/kouty) |
 
@@ -132,6 +133,7 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Nahoru Resort Rokytnice](https://rokytnice.nhr.cz/svahy) | otevřené sjezdovky a lanovky, výška sněhu; tabulky mu dodává Sitour CZ (Holidayinfo) |
 | [Skiareál Herlíkovice](https://www.herlikovice.cz/zima/lyze-a-snowboard/) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování |
 | [Skiareál Klínovec](https://klinovec.cz) | otevřené sjezdovky a lanovky, výška sněhu, teploty u lanovek |
+| [Skiareál Lipno](https://www.lipno.info) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování; zdroj dat areálu: www.holidayinfo.cz, © Sitour CZ |
 | [Horský resort Dolní Morava](https://www.dolnimorava.cz/provozni-doby) | otevřené sjezdovky, výška sněhu; lanovky podle textu na webu |
 | [Skiareál Kouty](https://kouty.cz) | otevřené sjezdovky, večerní lyžování; lanovky podle textu na webu |
 | [Jizerská, o. p. s.](https://www.jizerskaops.cz/zimni-info/aktualni-uprava-stop/) | zprávy o úpravě Jizerské magistrály |

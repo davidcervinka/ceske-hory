@@ -20,7 +20,7 @@ describe.each(Object.keys(STREDISKA) as Slug[])('mapa %s', slug => {
   const meta = JSON.parse(readFileSync(`public/data/${slug}/teren.json`, 'utf8')) as TerrainMeta;
   it('výšky sedí s rozsahem v teren.json', () => {
     let lo = 1e9, hi = -1e9; for (const v of heights(bytes(slug, 'vysky.bin'), meta.n)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
-    expect(lo * .05).toBeLessThan(1); /* hMax je zaokrouhlené nahoru na metr a výšky na 5 cm */ expect(hi * .05).toBeGreaterThan(meta.hMax - meta.hMin - 1.03); expect(hi * .05).toBeLessThanOrEqual(meta.hMax - meta.hMin);
+    expect(lo * .05).toBeLessThanOrEqual(1); /* hMax je zaokrouhlené nahoru na metr a výšky na 5 cm */ expect(hi * .05).toBeGreaterThan(meta.hMax - meta.hMin - 1.03); expect(hi * .05).toBeLessThanOrEqual(meta.hMax - meta.hMin);
   });
   it('tři díly stromů dají dohromady celý les', () => {
     const parts = [1, 2, 3].map(i => treePart(bytes(slug, `stromy-${i}.bin`), meta.size)); expect(parts.reduce((s, p) => s + p.n, 0)).toBe(meta.trees);

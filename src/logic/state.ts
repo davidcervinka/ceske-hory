@@ -38,8 +38,8 @@ export function planFor(status: Status | null, date: string): Plan | null {
   const day = [...pistes, ...lifts].filter(x => x.open).map(x => x.id);
   return day.some(isLift) ? { date, day, evening: litNow(status, date), guess: true } : null;
 }
-/** bez plánu: večer svítí osvětlené sjezdovky a k nim určené vleky, které jedou přes den; když areál večery vypsal, jen v ty dny */
-const litNow = (s: Status, date: string) => (s.resort.hoursEvening && (s.resort.eveningDays?.includes(date) ?? true) ? [...s.resort.pistes, ...s.resort.lifts].filter(x => x.lit && x.open && x.hours?.evening !== null).map(x => x.id) : []);
+/** bez plánu: večer svítí osvětlené sjezdovky a k nim určené vleky, které jedou přes den; když areál večery vypsal nebo některý vyloučil, řídíme se tím */
+const litNow = (s: Status, date: string) => (s.resort.hoursEvening && (s.resort.eveningDays?.includes(date) ?? true) && !s.resort.eveningOff?.includes(date) ? [...s.resort.pistes, ...s.resort.lifts].filter(x => x.lit && x.open && x.hours?.evening !== null).map(x => x.id) : []);
 /** co jede na večerní lyžování; dnešek bez plánu odhadujeme stejně jako další dny */
 export function eveningFor(status: Status | null, date: string): string[] {
   const plan = planFor(status, date); if (plan) return plan.evening;

@@ -37,6 +37,7 @@ const SCENES: Record<Slug, { day: URL; night: URL }> = {
   'dolni-morava': { day: new URL('../public/og/dolni-morava-den.jpg', import.meta.url), night: new URL('../public/og/dolni-morava-noc.jpg', import.meta.url) },
   pec: { day: new URL('../public/og/pec-den.jpg', import.meta.url), night: new URL('../public/og/pec-noc.jpg', import.meta.url) },
   kouty: { day: new URL('../public/og/kouty-den.jpg', import.meta.url), night: new URL('../public/og/kouty-noc.jpg', import.meta.url) },
+  lipno: { day: new URL('../public/og/lipno-den.jpg', import.meta.url), night: new URL('../public/og/lipno-noc.jpg', import.meta.url) },
 };
 const DISPLAY = 'Anybody, Anybody Ext', TEXT = 'Instrument, Instrument Ext';
 let fonts: Promise<{ name: string; weight: 500 | 600 | 800; style: 'normal'; data: Buffer }[]> | undefined;
@@ -96,7 +97,7 @@ const column = (name: string, value: string, sub: string, small = false): Node =
   el({ fontSize: 24, fontWeight: 500, color: SOFT }, sub));
 function station(s: StationReading, warmth: boolean): Node {
   if (warmth) return column(s.name, temp(s.temp), `${s.elevation} m`, true);
-  return column(`${s.name} ${s.elevation} m`, s.snowCm === null ? 'bez dat' : `${s.snowCm} cm`, s.temp === null ? 'teplota bez dat' : temp(s.temp), s.snowCm === null);
+  return column(`${s.name} ${s.elevation}\u00a0m`, s.snowCm === null ? 'bez dat' : `${s.snowCm} cm`, s.temp === null ? 'teplota bez dat' : temp(s.temp), s.snowCm === null);
 }
 
 /** Stanice neměří ve stejnou chvíli, proto rozpětí: „13:10–13:50“ */
@@ -110,9 +111,13 @@ export function measuredAt(stations: StationReading[]): string | null {
 export async function renderOg(s: Status, r: Stredisko, now = Date.now(), f: Forecast | null = null): Promise<Buffer> {
   const { bg, dark, sun } = sky(now, r.center), scene = await jpeg(dark ? SCENES[r.slug].night : SCENES[r.slug].day), onPistes = pisteSnow(s), ink = dark ? '#FFFFFF' : INK;
   // čidla areálu bez měření sněhu sem nepatří, „bez dat“ by vypadalo jako porucha
+  // stanice hluboko pod areálem (Vyšší Brod u Lipna) je jen pro mapu: její „0 cm“ by tu vypadalo jako sníh v areálu
+  const near = s.stations.filter((x) => x.id !== 'snih' || x.elevation > r.levels.dole.elevation - 150);
   // kde sníh neměří vůbec nikdo (Klínovec), ukážeme místo něj teploty, i z čidel areálu
-  const warmth = !onPistes && s.stations.some((x) => x.temp !== null) && s.stations.every((x) => x.snowCm === null);
-  const { title, sub } = headline(s, now, f), stations = s.stations.filter((x) => warmth || x.snowCm !== null || x.owner !== 'areal'), measured = measuredAt(stations);
+  const warmth = !onPistes && near.some((x) => x.temp !== null) && near.every((x) => x.snowCm === null);
+  const { title, sub } = headline(s, now, f), deep = near.filter((x) => x.snowCm !== null), stations = !warmth && deep.length > 1 ? deep : near.filter((x) => warmth || x.snowCm !== null || x.owner !== 'areal'), measured = measuredAt(stations);
+  // bez jediné stanice zbývá předpověď teploty pro tuhle hodinu
+  const guess = onPistes || stations.length || !f ? [] : (['nahore', 'dole'] as const).flatMap((l) => { const x = f.levels[l].hours.find((q) => q.t <= now && now < q.t + 3600_000); return x ? [column(l === 'nahore' ? 'Nahoře' : 'Dole', temp(x.temp), `${r.levels[l].elevation} m, předpověď`, true)] : []; });
   const when = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', weekday: 'long', day: 'numeric', month: 'long' }).format(now);
   const img = (src: string, style: Style): Node => ({ type: 'img', props: { src, style: { position: 'absolute', ...style }, width: style.width, height: style.height } });
   const tree = el({ width: W, height: H, position: 'relative', flexDirection: 'column', justifyContent: 'space-between', backgroundImage: bg, fontFamily: TEXT },
@@ -125,9 +130,9 @@ export async function renderOg(s: Status, r: Stredisko, now = Date.now(), f: For
       sub ? el({ fontSize: 34, fontWeight: 600, color: ink, marginTop: 10 }, sub) : null),
     el({ position: 'relative', flexDirection: 'column', background: '#FFFFFF', padding: '26px 56px 22px' },
       el({ alignItems: 'flex-start' },
-        el({ width: 190, fontFamily: DISPLAY, fontWeight: 800, fontSize: 40, lineHeight: 1.05, color: '#2F6FED', paddingTop: 4 }, warmth ? 'Kolik je stupňů' : 'Kolik je sněhu'),
+        el({ width: 190, fontFamily: DISPLAY, fontWeight: 800, fontSize: 40, lineHeight: 1.05, color: '#2F6FED', paddingTop: 4 }, warmth || guess.length ? 'Kolik je stupňů' : 'Kolik je sněhu'),
         onPistes ? column('Na sjezdovkách', onPistes, 'podle areálu', onPistes.length > 6) : null,
-        ...stations.slice(0, onPistes ? 2 : 3).map((x) => station(x, warmth))),
+        ...stations.slice(0, onPistes ? 2 : 3).map((x) => station(x, warmth)), ...guess),
       el({ justifyContent: 'space-between', fontSize: 22, fontWeight: 500, color: SOFT, marginTop: 16 },
         el({}, measured ? `Měření ${stations.some((x) => x.owner === 'areal') ? 'ČHMÚ a areálu' : 'ČHMÚ'} ${measured}. Provoz podle ${r.web.host}` : `Provoz podle ${r.web.host}`),
         el({}, `${when}, ${prague(now).hhmm.replace(/^0/, '')}`))));
