@@ -41,12 +41,12 @@ export async function getText(url: string): Promise<string> {
   return r.text();
 }
 
-export function json(data: unknown, sMaxAge: number, status = 200): Response {
+export function json(data: unknown, sMaxAge: number, status = 200, stale = sMaxAge * 4): Response {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'content-type': 'application/json; charset=utf-8',
-      'cache-control': status === 200 ? `public, max-age=30, s-maxage=${sMaxAge}, stale-while-revalidate=${sMaxAge * 4}` : 'no-store',
+      'cache-control': status === 200 ? `public, max-age=30, s-maxage=${sMaxAge}, stale-while-revalidate=${stale}` : 'no-store',
     },
   });
 }

@@ -18,6 +18,7 @@ Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovk
 | **Klínovec** v Krušných horách | [horyzive.cz/klinovec](https://horyzive.cz/klinovec) |
 | **Plešivec** v Krušných horách | [horyzive.cz/plesivec](https://horyzive.cz/plesivec) |
 | **Lipno** na Šumavě | [horyzive.cz/lipno](https://horyzive.cz/lipno) |
+| **Zadov** a Churáňov na Šumavě | [horyzive.cz/zadov](https://horyzive.cz/zadov) |
 | **Dolní Morava** pod Králickým Sněžníkem | [horyzive.cz/dolni-morava](https://horyzive.cz/dolni-morava) |
 | **Kouty** nad Desnou v Jeseníkách | [horyzive.cz/kouty](https://horyzive.cz/kouty) |
 | **Praděd** – Ovčárna v Jeseníkách | [horyzive.cz/praded](https://horyzive.cz/praded) |
@@ -144,6 +145,7 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Skiareál Červenohorské sedlo](https://cervenohorskesedlo.eu/vleky-a-lanovky/) | otevřené sjezdovky a vleky, večerní lyžování |
 | [Skiareál Plešivec](https://www.plesivec.cz) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování; teploty z mapy areálu od Holidayinfo, © Sitour CZ |
 | [Skiareál Harrachov](https://skiareal.com) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování, teploty u lanovek |
+| [Lyžařský areál Zadov](https://www.lazadov.cz/la/snih_zadov.asp) | otevřené sjezdovky a vleky, výška sněhu, večerní lyžování, provoz na zítřek |
 | [Jizerská, o. p. s.](https://www.jizerskaops.cz/zimni-info/aktualni-uprava-stop/) | zprávy o úpravě Jizerské magistrály |
 | [ČHMÚ](https://opendata.chmi.cz) | naměřená teplota, sníh a vítr, výstrahy před větrem |
 | [Horská služba](https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose) | stupeň lavinového nebezpečí v Krkonoších (CC BY-SA 4.0) |

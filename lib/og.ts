@@ -42,6 +42,7 @@ const SCENES: Record<Slug, { day: URL; night: URL }> = {
   plesivec: { day: new URL('../public/og/plesivec-den.jpg', import.meta.url), night: new URL('../public/og/plesivec-noc.jpg', import.meta.url) },
   'cervenohorske-sedlo': { day: new URL('../public/og/cervenohorske-sedlo-den.jpg', import.meta.url), night: new URL('../public/og/cervenohorske-sedlo-noc.jpg', import.meta.url) },
   harrachov: { day: new URL('../public/og/harrachov-den.jpg', import.meta.url), night: new URL('../public/og/harrachov-noc.jpg', import.meta.url) },
+  zadov: { day: new URL('../public/og/zadov-den.jpg', import.meta.url), night: new URL('../public/og/zadov-noc.jpg', import.meta.url) },
 };
 const DISPLAY = 'Anybody, Anybody Ext', TEXT = 'Instrument, Instrument Ext';
 let fonts: Promise<{ name: string; weight: 500 | 600 | 800; style: 'normal'; data: Buffer }[]> | undefined;
@@ -119,7 +120,7 @@ export async function renderOg(s: Status, r: Stredisko, now = Date.now(), f: For
   const near = s.stations.filter((x) => x.id !== 'snih' || x.elevation > r.levels.dole.elevation - 150);
   // kde sníh neměří vůbec nikdo (Klínovec) nebo jen stanice v údolí (Pernink pod Plešivcem), ukážeme místo něj teploty, i z čidel areálu
   const warmth = !onPistes && near.some((x) => x.temp !== null && x.id !== 'dole') && near.every((x) => x.snowCm === null || x.id === 'dole');
-  const { title, sub } = headline(s, now, f), deep = near.filter((x) => x.snowCm !== null), stations = !warmth && deep.length > 1 ? deep : near.filter((x) => warmth || x.snowCm !== null || x.owner !== 'areal'), measured = measuredAt(stations);
+  const { title, sub } = headline(s, now, f), deep = near.filter((x) => x.snowCm !== null), stations = !warmth && deep.length ? deep : near.filter((x) => warmth || x.owner !== 'areal'), measured = measuredAt(stations);
   // bez jediné stanice zbývá předpověď teploty pro tuhle hodinu
   const guess = onPistes || stations.length || !f ? [] : (['nahore', 'dole'] as const).flatMap((l) => { const x = f.levels[l].hours.find((q) => q.t <= now && now < q.t + 3600_000); return x ? [column(l === 'nahore' ? 'Nahoře' : 'Dole', temp(x.temp), `${r.levels[l].elevation} m, předpověď`, true)] : []; });
   const when = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', weekday: 'long', day: 'numeric', month: 'long' }).format(now);

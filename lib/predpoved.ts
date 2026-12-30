@@ -56,7 +56,8 @@ export function toForecast(raw: OpenMeteo[], places: Level[], fetchedAt: number)
 
 const HOURLY = 'temperature_2m,relative_humidity_2m,precipitation,weather_code,cloud_cover,cloud_cover_low,visibility,wind_speed_10m,wind_gusts_10m,wind_direction_10m';
 export async function loadForecast(slug: Slug): Promise<Forecast> {
-  const places = levelsOf(slug), c = await cached(`openmeteo:${slug}`, 15 * 60_000, async () => {
+  // modely se počítají jednou za několik hodin; volný tarif má 10 000 dotazů denně a jedno středisko jich na jedno načtení spotřebuje asi 3,6
+  const places = levelsOf(slug), c = await cached(`openmeteo:${slug}`, 30 * 60_000, async () => {
     const q = (k: 'lat' | 'lon' | 'elevation') => places.map((l) => l[k]).join(',');
     const r = await get(`https://api.open-meteo.com/v1/forecast?latitude=${q('lat')}&longitude=${q('lon')}&elevation=${q('elevation')}&hourly=${HOURLY}&daily=sunrise,sunset&past_days=1&forecast_days=7&timezone=Europe%2FPrague&timeformat=unixtime&wind_speed_unit=kmh`);
     if (!r.ok) throw new Error(`Open-Meteo vrátil ${r.status}`);
