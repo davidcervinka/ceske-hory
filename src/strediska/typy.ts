@@ -1,7 +1,7 @@
 /** Nastavení jednoho střediska, společné pro web i server. Jen data, žádné výpočty a žádné importy z three ani node. */
 import type { LevelId } from '../shared/types.ts';
 
-export type Slug = 'destne' | 'ricky' | 'spindl' | 'jested' | 'jizerky';
+export type Slug = 'destne' | 'ricky' | 'spindl' | 'jested' | 'jizerky' | 'klinovec';
 /** záběr kamery: x, z = kam se díváme (m od středu desky), lift = výška cíle nad terénem, dist = odstup, az = odkud (0 = ze severu, kladně k východu), pitch = sklon ve stupních */
 export interface Shot { x: number; z: number; lift: number; dist: number; az: number; pitch: number }
 
@@ -11,7 +11,7 @@ export type Mountains = (typeof MOUNTAINS)[number];
 
 export interface Stredisko {
   slug: Slug;
-  /** adresa na webu: '/', '/ricky', '/spindl', '/jested', '/jizerky' */
+  /** adresa na webu: '/', '/ricky', '/spindl', '/jested', '/jizerky', '/klinovec' */
   path: string;
   /** „Deštné“, „v Orlických horách“, „v Deštném“, „z Deštného“ */
   name: string; region: string; at: string; from: string;

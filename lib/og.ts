@@ -31,6 +31,7 @@ const SCENES: Record<Slug, { day: URL; night: URL }> = {
   spindl: { day: new URL('../public/og/spindl-den.jpg', import.meta.url), night: new URL('../public/og/spindl-noc.jpg', import.meta.url) },
   jested: { day: new URL('../public/og/jested-den.jpg', import.meta.url), night: new URL('../public/og/jested-noc.jpg', import.meta.url) },
   jizerky: { day: new URL('../public/og/jizerky-den.jpg', import.meta.url), night: new URL('../public/og/jizerky-noc.jpg', import.meta.url) },
+  klinovec: { day: new URL('../public/og/klinovec-den.jpg', import.meta.url), night: new URL('../public/og/klinovec-noc.jpg', import.meta.url) },
 };
 const DISPLAY = 'Anybody, Anybody Ext', TEXT = 'Instrument, Instrument Ext';
 let fonts: Promise<{ name: string; weight: 500 | 600 | 800; style: 'normal'; data: Buffer }[]> | undefined;
@@ -88,7 +89,8 @@ const column = (name: string, value: string, sub: string, small = false): Node =
   el({ fontSize: 24, fontWeight: 600, color: INK }, name),
   el({ fontFamily: DISPLAY, fontWeight: 800, fontSize: small ? 38 : 62, lineHeight: 1.12, color: INK }, value),
   el({ fontSize: 24, fontWeight: 500, color: SOFT }, sub));
-function station(s: StationReading): Node {
+function station(s: StationReading, warmth: boolean): Node {
+  if (warmth) return column(s.name, temp(s.temp), `${s.elevation} m`, true);
   return column(`${s.name} ${s.elevation} m`, s.snowCm === null ? 'bez dat' : `${s.snowCm} cm`, s.temp === null ? 'teplota bez dat' : temp(s.temp), s.snowCm === null);
 }
 
@@ -103,7 +105,9 @@ export function measuredAt(stations: StationReading[]): string | null {
 export async function renderOg(s: Status, r: Stredisko, now = Date.now(), f: Forecast | null = null): Promise<Buffer> {
   const { bg, dark, sun } = sky(now, r.center), scene = await jpeg(dark ? SCENES[r.slug].night : SCENES[r.slug].day), onPistes = pisteSnow(s), ink = dark ? '#FFFFFF' : INK;
   // čidla areálu bez měření sněhu sem nepatří, „bez dat“ by vypadalo jako porucha
-  const { title, sub } = headline(s, now, f), stations = s.stations.filter((x) => x.snowCm !== null || x.owner !== 'areal'), measured = measuredAt(stations);
+  // kde sníh neměří vůbec nikdo (Klínovec), ukážeme místo něj teploty, i z čidel areálu
+  const warmth = !onPistes && s.stations.some((x) => x.temp !== null) && s.stations.every((x) => x.snowCm === null);
+  const { title, sub } = headline(s, now, f), stations = s.stations.filter((x) => warmth || x.snowCm !== null || x.owner !== 'areal'), measured = measuredAt(stations);
   const when = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', weekday: 'long', day: 'numeric', month: 'long' }).format(now);
   const img = (src: string, style: Style): Node => ({ type: 'img', props: { src, style: { position: 'absolute', ...style }, width: style.width, height: style.height } });
   const tree = el({ width: W, height: H, position: 'relative', flexDirection: 'column', justifyContent: 'space-between', backgroundImage: bg, fontFamily: TEXT },
@@ -116,9 +120,9 @@ export async function renderOg(s: Status, r: Stredisko, now = Date.now(), f: For
       sub ? el({ fontSize: 34, fontWeight: 600, color: ink, marginTop: 10 }, sub) : null),
     el({ position: 'relative', flexDirection: 'column', background: '#FFFFFF', padding: '26px 56px 22px' },
       el({ alignItems: 'flex-start' },
-        el({ width: 190, fontFamily: DISPLAY, fontWeight: 800, fontSize: 40, lineHeight: 1.05, color: '#2F6FED', paddingTop: 4 }, 'Kolik je sněhu'),
+        el({ width: 190, fontFamily: DISPLAY, fontWeight: 800, fontSize: 40, lineHeight: 1.05, color: '#2F6FED', paddingTop: 4 }, warmth ? 'Kolik je stupňů' : 'Kolik je sněhu'),
         onPistes ? column('Na sjezdovkách', onPistes, 'podle areálu', onPistes.length > 6) : null,
-        ...stations.slice(0, onPistes ? 2 : 3).map(station)),
+        ...stations.slice(0, onPistes ? 2 : 3).map((x) => station(x, warmth))),
       el({ justifyContent: 'space-between', fontSize: 22, fontWeight: 500, color: SOFT, marginTop: 16 },
         el({}, measured ? `Měření ${stations.some((x) => x.owner === 'areal') ? 'ČHMÚ a areálu' : 'ČHMÚ'} ${measured}. Provoz podle ${r.web.host}` : `Provoz podle ${r.web.host}`),
         el({}, `${when}, ${prague(now).hhmm.replace(/^0/, '')}`))));
