@@ -35,8 +35,8 @@ export async function get(url: string, timeout = 8000): Promise<Response> {
   try { return await fetch(url, { headers: { 'user-agent': UA, 'accept-language': 'cs' }, signal: AbortSignal.timeout(timeout) }); }
   catch (e) { throw new Error(`${new URL(url).host} neodpovídá (${(e as Error).name})`); }
 }
-export async function getText(url: string): Promise<string> {
-  const r = await get(url);
+export async function getText(url: string, timeout?: number): Promise<string> {
+  const r = await get(url, timeout);
   if (!r.ok) throw new Error(`${new URL(url).host} vrátil ${r.status}`);
   return r.text();
 }

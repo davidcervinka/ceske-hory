@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
-import { newestFile, parseWind, windFor } from '../../lib/vystrahy.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { GET } from '../../lib/api/vystrahy.ts';
+import { clearCache } from '../../lib/cache.ts';
+import { newestFile, parseWind, windFor, windSoon } from '../../lib/vystrahy.ts';
 
 const xml = readFileSync('test/server/fixtures/vystrahy/vyhled.xml', 'utf8'), at = (s: string) => Date.parse(`${s}:00+01:00`);
 const row = (name: string, when: string) => `<a href="${name}">${name}</a>                            ${when}             1637732\n`;
@@ -24,5 +26,23 @@ describe('výstrahy ČHMÚ', () => {
   it('výhled bez větru, cvičnou zprávu ani cizí soubor za výstrahu nebere', () => {
     expect(parseWind(xml.replace(/Nárazy větru[^<]*/, 'Silné sněžení na horách.'))).toEqual([]); expect(parseWind(xml.replace('<status>Actual', '<status>Exercise'))).toEqual([]);
     expect(() => parseWind('<html>údržba</html>')).toThrow(/jiný tvar/);
+  });
+});
+
+describe('výstrahy bez dlouhého čekání', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); clearCache(); });
+  const list = row('alert_cap_50_300910.xml', '30-Dec-2026 09:10');
+  const chmu = (slow = 0) => vi.stubGlobal('fetch', vi.fn(async (u: string) => { if (u.endsWith('/')) return new Response(list); if (slow) await new Promise((ok) => setTimeout(ok, slow)); return new Response(xml); }));
+  it('vlastní adresa vydá zmenšené výstrahy, při výpadku 503 bez ukládání', async () => {
+    chmu(); const r = await GET(), d = await r.json() as { fetchedAt: number; wind: unknown[] }; expect(r.status).toBe(200); expect(d.wind).toEqual(parseWind(xml)); expect(r.headers.get('cache-control')).toContain('s-maxage=1200');
+    clearCache(); vi.stubGlobal('fetch', async () => new Response('', { status: 500 })); const bad = await GET(); expect(bad.status).toBe(503); expect(bad.headers.get('cache-control')).toBe('no-store');
+  });
+  it('pomalé stahování vzdá po čtyřech vteřinách, ale nechá ho doběhnout', async () => {
+    vi.useFakeTimers(); chmu(9000); const first = windSoon('').then(() => null, (e: Error) => e.message); await vi.advanceTimersByTimeAsync(4000); expect(await first).toMatch(/ještě stahují/);
+    await vi.advanceTimersByTimeAsync(5000); expect((await windSoon('')).value).toHaveLength(1);
+  });
+  it('na ostrém webu se ptá vlastní adresy a čas stažení nechá původní', async () => {
+    const asked: string[] = []; vi.stubGlobal('fetch', async (u: string) => { asked.push(u); return Response.json({ fetchedAt: 123, wind: parseWind(xml) }); });
+    expect(await windSoon('priklad.cz')).toEqual({ value: parseWind(xml), fetchedAt: 123 }); await windSoon('priklad.cz'); expect(asked).toEqual(['https://priklad.cz/api/vystrahy']);
   });
 });

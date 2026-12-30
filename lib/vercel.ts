@@ -7,8 +7,9 @@ import * as og from './api/og.ts';
 import * as predpoved from './api/predpoved.ts';
 import * as rolby from './api/rolby.ts';
 import * as stav from './api/stav.ts';
+import * as vystrahy from './api/vystrahy.ts';
 
-const API: Record<string, { GET: (r: Request) => Promise<Response> }> = { bezky, kamera, kamery, og, predpoved, rolby, stav };
+const API: Record<string, { GET: (r: Request) => Promise<Response> }> = { bezky, kamera, kamery, og, predpoved, rolby, stav, vystrahy };
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://localhost');

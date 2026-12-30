@@ -7,12 +7,12 @@ import { isValid, loadAvalanche } from './laviny.ts';
 import { fogFrom } from './mlha.ts';
 import { at, attempt, err, val } from './pokus.ts';
 import { AREALY } from './strediska/index.ts';
-import { loadWind, windFor } from './vystrahy.ts';
+import { windFor, windSoon } from './vystrahy.ts';
 
 export async function loadStatus(slug: Slug, now = Date.now()): Promise<Status> {
   const areal = AREALY[slug];
   const page = areal.avalanche;
-  const [r, chmu, snow, wind] = await Promise.all([areal.load(now), loadStations(areal.stations, now), page ? attempt(cached(`laviny:${page}`, 20 * 60_000, () => loadAvalanche(page))) : null, attempt(loadWind())]);
+  const [r, chmu, snow, wind] = await Promise.all([areal.load(now), loadStations(areal.stations, now), page ? attempt(cached(`laviny:${page}`, 20 * 60_000, () => loadAvalanche(page))) : null, attempt(windSoon())]);
   const bulletin = snow && val(snow), avalanche = bulletin && isValid(bulletin, now) ? bulletin : null, late = snow && (err(snow) ?? (avalanche ? undefined : 'předpověď je starší než 30 hodin'));
   // vlastní čidla areálu doplní místa, kde ČHMÚ nemá stanici nebo teď mlčí
   const stations = chmu.stations.filter((s) => s.at !== null || !r.stations?.some((o) => o.id === s.id));
