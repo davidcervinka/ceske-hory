@@ -82,8 +82,8 @@ export function operationAt(t: number, now: number, status: Status | null): Oper
   if (today && (phase === 'den' || (phase === 'pred' && !plan))) {
     for (const x of [...status.resort.pistes, ...status.resort.lifts]) if (x.open != null) { open[x.id] = x.open; known = 'hlaseni'; }
   }
-  // o čem areál mlčí, to není „zavřeno“: bez plánu zůstane stav neznámý
-  if ((!plan || plan.guess) && (phase === 'pred' || phase === 'den')) for (const x of [...status.resort.pistes, ...status.resort.lifts]) if (x.open == null) delete open[x.id];
+  // o čem areál mlčí, to není „zavřeno“: bez plánu zůstane stav neznámý, večer jen u toho, co má osvětlení (Amálka v Harrachově)
+  if ((!plan || plan.guess) && phase !== 'po' && phase !== 'zavreno') for (const x of [...status.resort.pistes, ...status.resort.lifts]) if (x.open == null && (x.lit || phase === 'pred' || phase === 'den')) delete open[x.id];
   // části střediska s vlastní provozní dobou (Severák otevírá později než Špičák)
   for (const x of [...status.resort.pistes, ...status.resort.lifts]) {
     const own = x.hours && (phase === 'den' ? x.hours.day : phase === 'vecer' ? x.hours.evening : null);

@@ -41,6 +41,7 @@ const SCENES: Record<Slug, { day: URL; night: URL }> = {
   praded: { day: new URL('../public/og/praded-den.jpg', import.meta.url), night: new URL('../public/og/praded-noc.jpg', import.meta.url) },
   plesivec: { day: new URL('../public/og/plesivec-den.jpg', import.meta.url), night: new URL('../public/og/plesivec-noc.jpg', import.meta.url) },
   'cervenohorske-sedlo': { day: new URL('../public/og/cervenohorske-sedlo-den.jpg', import.meta.url), night: new URL('../public/og/cervenohorske-sedlo-noc.jpg', import.meta.url) },
+  harrachov: { day: new URL('../public/og/harrachov-den.jpg', import.meta.url), night: new URL('../public/og/harrachov-noc.jpg', import.meta.url) },
 };
 const DISPLAY = 'Anybody, Anybody Ext', TEXT = 'Instrument, Instrument Ext';
 let fonts: Promise<{ name: string; weight: 500 | 600 | 800; style: 'normal'; data: Buffer }[]> | undefined;
