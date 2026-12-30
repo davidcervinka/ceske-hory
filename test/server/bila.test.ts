@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Network, Status } from '../../src/shared/types.ts';
 import { clearCache } from '../../lib/cache.ts';
-import { bila, build, CATALOG, parseCell, parseEdited, parseLifts, parsePage, parsePistes, parseSeason, parseWeek, span } from '../../lib/strediska/bila.ts';
+import { bila, build, CATALOG, listDays, parseCell, parseEdited, parseLifts, parsePage, parsePistes, parseSeason, parseWeek, span } from '../../lib/strediska/bila.ts';
 import { pragueTime } from '../../src/logic/format.ts';
 import { eveningFor, operationAt, planFor } from '../../src/logic/state.ts';
 import { dayVerdict } from '../../src/logic/verdict.ts';
@@ -60,38 +60,52 @@ describe('plán na týden', () => {
     expect(parseSeason('večerní lyžování od 2. 1. do 5.3.', NOON)).toEqual({ from: '2027-01-02', to: '2027-03-05' });
     expect(parseSeason('Provoz do 28.3. denně.', NOON)).toEqual({ from: null, to: null });
   });
-  it('dnes večer jede jih, od zítřka je večer přerušený', () => {
-    const r = resort(STAV); expect(r.plan.map((d) => d.date)).toEqual(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05', '2027-01-06']);
-    expect(r.plan[0]).toEqual({ date: '2026-12-30', day: [...ids(r.lifts), ...ids(r.pistes)], evening: ['vlek:c', 'sjezdovka:6', 'sjezdovka:9'] });
-    expect(r.plan.slice(1).every((d) => !d.evening.length && d.day.length === 12)).toBe(true); expect(r.eveningDays).toEqual(['2026-12-30']);
-  });
+  it('který svah kdy jede, není plán sjezdovek: plán zůstává prázdný a večery mají své dny', () => { const r = resort(STAV); expect(r.plan).toEqual([]); expect(r.hoursEvening).toEqual({ from: '18:00', to: '21:00' }); expect(r.eveningDays).toEqual(['2026-12-30']); });
   it('přerušený řádek neplatí pro příští týden, ani když v úvodní větě datum chybí', () => {
     const r = resort(intro(STAV, 'Jsme v provozu denně.')); expect(r.eveningDays).toEqual(['2026-12-30']);
     // tabulka z minulého týdne: večery před přerušením už nejspíš neplatí
     expect(resort(intro(STAV, 'Jsme v provozu denně.'), at('2027-01-04', 12)).hoursEvening).toBeNull(); expect(resort(STAV, at('2027-01-04', 12)).hoursEvening).toBeNull();
     expect(resort(intro(STAV, 'Jsme v provozu denně.'), NOON, null).hoursEvening).toBeNull();
   });
-  it('stálé večery se opakují každý týden a na severu svítí lanovka se sjezdovkami 2 a 3', () => {
-    const r = resort(intro(week(week(STAV, 'Sever - večer', 'xxxxoox', '18:00 - 21:00'), 'Jih - večer', 'xxxxxxx'), 'Jsme v provozu denně.'));
-    expect(r.eveningDays).toEqual(['2027-01-01', '2027-01-02']); expect(r.plan.find((d) => d.date === '2027-01-01')?.evening).toEqual(['vlek:a', 'sjezdovka:2', 'sjezdovka:3']); expect(r.hoursEvening).toEqual({ from: '18:00', to: '21:00' }); expect(r.message).not.toMatch(/ečerní/);
+  const evening = (html: string, sever: string, jih: string) => intro(week(week(html, 'Sever - večer', sever, '18:00 - 21:00'), 'Jih - večer', jih, '18:00 - 20:00'), 'Jsme v provozu denně.');
+  const lit = (html: string, d: string) => { const status = { generatedAt: NOON, resort: resort(html), serlich: null, stations: [], sources: [] } as Status; return eveningFor(status, d); };
+  it('stálé večery se opakují každý týden, svítí jen svah, který je v tabulce', () => {
+    const sever = evening(STAV, 'xxxxoox', 'xxxxxxx'), r = resort(sever); expect(r.eveningDays).toEqual(['2027-01-01', '2027-01-02']); expect(r.hoursEvening).toEqual({ from: '18:00', to: '21:00' }); expect(r.message).not.toMatch(/ečerní/);
+    expect(lit(sever, '2027-01-01')).toEqual(['sjezdovka:2', 'sjezdovka:3', 'vlek:a']); expect(lit(sever, '2026-12-30')).toEqual([]); expect(lit(STAV, '2026-12-30')).toEqual(['sjezdovka:6', 'sjezdovka:9', 'vlek:c']);
   });
-  it('svah, který v daný den nejede, v plánu není a dnes je zavřený', () => {
-    const r = resort(week(STAV, 'Sever - den', 'ooxxooo')); expect(ids(r.lifts)).toEqual(['vlek:c', 'vlek:d', 'vlek:e', 'vlek:f', 'vlek:g']);
-    expect(r.plan[1]!.day).not.toContain('vlek:a'); expect(r.plan[2]!.day).toContain('vlek:a');
-    const stoji = resort(week(week(STAV, 'Sever - den', 'oooxooo'), 'Jih - den', 'oooxooo')); expect(stoji.plan[1]).toEqual({ date: '2026-12-31', day: [], evening: [] });
+  it('oba svahy najednou mají každý své hodiny', () => {
+    const r = resort(evening(STAV, 'xxoxxxx', 'xxoxxxx')); expect(r.hoursEvening).toEqual({ from: '18:00', to: '21:00' }); expect(r.lifts.find((l) => l.code === 'C')?.hours?.evening).toEqual({ from: '18:00', to: '20:00' }); expect(r.lifts.find((l) => l.code === 'A')?.hours).toBeUndefined();
   });
-  it('když je teď všechno zavřené nebo stav neznámý, na další dny nic neslibuje', () => {
-    expect(resort(zavreno).plan).toEqual([]); expect(resort(cell(STAV, 'A', 'open', 'mimo provoz')).plan).toEqual([]);
+  it('když se večery den ode dne liší, web ukáže nejbližší druh a ostatní vypíše zpráva', () => {
+    const r = resort(evening(STAV, 'xxxxxox', 'xxoxxxx')); expect(r.eveningDays).toEqual(['2026-12-30', '2027-01-06']); expect(r.hoursEvening).toEqual({ from: '18:00', to: '20:00' }); expect(r.message).toMatch(/Jiný večerní provoz: 2\.\u00a01\. Severní svah 18\.00–21\.00\.$/);
   });
+  it('den, kdy svah nejede, řekne s datem a dnes je svah zavřený', () => {
+    const r = resort(week(STAV, 'Sever - den', 'ooxxooo')); expect(ids(r.lifts)).toEqual(['vlek:c', 'vlek:d', 'vlek:e', 'vlek:f', 'vlek:g']); expect(r.plan).toEqual([]);
+    expect(r.message).toContain('Severní svah podle týdenního plánu není v provozu 30.\u00a012. a 31.\u00a012.'); expect(r.message).not.toContain('Jižní svah podle');
+    const zitra = resort(week(week(STAV, 'Sever - den', 'oooxooo'), 'Jih - den', 'oooxooo')); expect(ids(zitra.lifts)).toHaveLength(7); expect(zitra.message).toContain('Celý areál podle týdenního plánu není v provozu 31.\u00a012.');
+    expect(resort(week(STAV, 'Jih - den', 'ooooxxo')).message).toContain('Jižní svah podle týdenního plánu není v provozu 1.\u00a01. a 2.\u00a01.'); expect(resort(STAV).message).not.toMatch(/není v provozu/);
+  });
+  it('přerušení přes den: od kdy, a po konci týdne z tabulky už jen že trvá', () => {
+    const html = week(STAV, 'Sever - den', 'ooooppp'); expect(resort(html).message).toContain('Severní svah podle týdenního plánu není v provozu od 1.\u00a01. do odvolání.');
+    // pondělí v tabulce bylo minulé, otevřená buňka proto nic neslibuje, ale ani nezavírá: platí tabulka stavu
+    const po = resort(html, at('2027-01-04', 12)); expect(po.message).toContain('Severní svah podle týdenního plánu není v provozu do odvolání.'); expect(ids(po.lifts)).toContain('vlek:a');
+    expect(resort(week(STAV, 'Sever - den', 'ooppppp')).lifts[0]!.open).toBe(false);
+  });
+  it('svah jen na večer zůstane večer otevřený', () => {
+    const r = resort(week(STAV, 'Jih - den', 'ooxoooo')); expect(r.lifts.find((l) => l.code === 'C')).toMatchObject({ open: true, hours: { day: { from: '18:00', to: '21:00' }, evening: { from: '18:00', to: '21:00' } } }); expect(r.lifts.find((l) => l.code === 'D')?.open).toBe(false);
+  });
+  it('výčet dnů', () => { expect(listDays([])).toBe(''); expect(listDays(['2026-12-31', '2027-01-02'])).toBe('31.\u00a012. a 2.\u00a01.'); expect(listDays(['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-08'])).toBe('4.\u00a01. až 6.\u00a01. a 8.\u00a01.'); });
   it('nečitelný plán nesmí vzít stav, jen se o něm řekne', () => {
-    const r = resort(STAV.replace('Sever - den', 'Severák')); expect(ids(r.lifts)).toHaveLength(7); expect(r).toMatchObject({ plan: [], hoursEvening: null, hoursDay: { from: '08:30', to: '16:00' }, message: expect.stringContaining('Plán na týden se z webu areálu teď nedaří přečíst.') });
+    const r = resort(STAV.replace('Sever - den', 'Severák')); expect(ids(r.lifts)).toHaveLength(7); expect(r).toMatchObject({ plan: [], hoursEvening: null, hoursDay: { from: '08:30', to: '16:00' }, message: expect.stringContaining('Týdenní plán s večerním lyžováním se z webu areálu teď nedaří přečíst.') });
   });
 });
 
 describe('omezení a zpráva dne', () => {
   it('kratší provoz vleku se dostane k vleku i do zprávy', () => {
-    const r = resort(STAV); expect(r.lifts.find((l) => l.code === 'B')).toMatchObject({ open: true, hours: { day: { from: '09:00', to: '14:00' }, evening: null } }); expect(r.lifts.filter((l) => l.hours)).toHaveLength(1);
-    expect(r.message).toBe('Areál hlásí 20–40 cm sněhu na sjezdovkách. „Omezený stav z důvodů dlouho trvající oblevy.“ Vlek Javořinka jezdí 9.00–14.00. Vlek Jih Zalomený: otevřeno 600 m, sjezdovka Jižní: sjízdné 600 m. Od 31. 12. je večerní lyžování do odvolání přerušené.'); expect(r.summed).toBe(true);
+    const r = resort(STAV); expect(r.lifts.find((l) => l.code === 'B')).toMatchObject({ open: true, hours: { day: { from: '09:00', to: '14:00' }, evening: null } });
+    // lanovka má jen výslovné „večer ne“, hodiny přes den má jako celý areál
+    expect(r.lifts.filter((l) => l.hours).map((l) => l.code)).toEqual(['A', 'B']); expect(r.lifts[0]!.hours).toEqual({ day: { from: '08:30', to: '16:00' }, evening: null });
+    expect(r.message).toBe('Areál hlásí 20–40 cm sněhu na sjezdovkách. „Omezený stav z důvodů dlouho trvající oblevy.“ Vlek Javořinka jezdí 9.00–14.00. Vlek Jih Zalomený: otevřeno 600 m, sjezdovka Jižní: sjízdné 600 m. Od 31.\u00a012. je večerní lyžování do odvolání přerušené.'); expect(r.summed).toBe(true);
   });
   it('druhý den řekne, že večery jsou přerušené', () => expect(resort(STAV, at('2026-12-31', 9)).message).toMatch(/Večerní lyžování je do odvolání přerušené\.$/));
   it('běžný stav bez omezení a bez sněhu nic nehlásí', () => {
@@ -99,7 +113,7 @@ describe('omezení a zpráva dne', () => {
     expect(resort(html.replace('0-0 cm', '30 cm')).message).toBe('Areál hlásí 30 cm sněhu na sjezdovkách.');
   });
   it('nový sníh přidá', () => expect(resort(STAV.replace(/(Nový sníh<\/td>\s*<td>)0 cm/, '$112 cm')).message).toMatch(/^Areál hlásí 20–40 cm sněhu na sjezdovkách, z toho 12 cm nového\./));
-  it('vlek jen na večer nejede přes den', () => { const r = resort(cell(STAV, 'C', 'open', '18:00 - 21:00')); expect(r.lifts.find((l) => l.code === 'C')?.hours).toEqual({ day: { from: '18:00', to: '21:00' }, evening: { from: '18:00', to: '21:00' } }); expect(r.plan[0]!.day).not.toContain('vlek:c'); expect(r.plan[0]!.evening).toContain('vlek:c'); });
+  it('vlek jen na večer nejede přes den', () => { const r = resort(cell(STAV, 'C', 'open', '18:00 - 21:00')); expect(r.lifts.find((l) => l.code === 'C')?.hours).toEqual({ day: { from: '18:00', to: '21:00' }, evening: { from: '18:00', to: '21:00' } }); });
   it('když si tabulka a úvodní věta odporují, večer nehádá', () => {
     const r = resort(week(STAV, 'Jih - večer', 'ooooooo', '18:00 - 21:00'), at('2026-12-31', 9)); expect(r.hoursEvening).toBeNull(); expect(r.message).toMatch(/nejde poznat/);
   });
@@ -120,13 +134,19 @@ describe('celé středisko', () => {
     const t = at('2026-12-30', 19), s = (await load(t)).status, v = operationAt(t, t, s); expect(v.phase).toBe('vecer'); expect(Object.keys(v.open).filter((k) => v.open[k]).sort()).toEqual(['sjezdovka:6', 'sjezdovka:9', 'vlek:c']);
     const n = at('2026-12-30', 22); expect(dayVerdict('2026-12-30', n, (await load(n)).status, fixtureForecast(n)).title).toBe('Dnes už je dojeto');
   });
-  it('na zítřek má plán, večerní lyžování v něm není', async () => {
-    const { status } = await load(at('2026-12-30', 22)); const p = planFor(status, '2026-12-31'); expect(p).toMatchObject({ evening: [], day: expect.arrayContaining(['vlek:a', 'sjezdovka:2']) }); expect(p?.guess).toBeFalsy(); expect(eveningFor(status, '2026-12-31')).toEqual([]);
-    const t = at('2026-12-31', 19); expect(operationAt(t, t, (await load(t)).status).phase).toBe('po');
+  it('zítřek jen odhaduje podle dneška a večerní lyžování v něm není', async () => {
+    const t = at('2026-12-30', 22), { status } = await load(t), p = planFor(status, '2026-12-31'); expect(p).toMatchObject({ guess: true, evening: [] }); expect(eveningFor(status, '2026-12-31')).toEqual([]);
+    const v = dayVerdict('2026-12-31', t, status, fixtureForecast(t)); expect(v.reasons).toContain('Když pojede totéž co dnes: 5 z 9 sjezdovek a 7 ze 7 vleků.'); expect(v.reasons.join()).not.toMatch(/V plánu/);
+    const s = at('2026-12-31', 19); expect(operationAt(s, s, (await load(s)).status).phase).toBe('po');
   });
-  it('tabulka zavřená až po konci provozu neznamená, že se dnes nejezdilo', async () => {
-    const t = at('2026-12-30', 21), r = await load(t, { s: zavreno }); expect(r.resort.lifts.every((l) => l.open === null)).toBe(true); expect(dayVerdict('2026-12-30', t, r.status, fixtureForecast(t)).title).not.toMatch(/nejezdí/i);
+  it('po konci provozu ani večer netvrdí, že se dnes nejezdilo', async () => {
+    for (const h of [16.2, 17, 19, 21.5, 23.8]) { const t = at('2026-12-30', h), v = dayVerdict('2026-12-30', t, (await load(t)).status, fixtureForecast(t)); expect(`${v.title} ${v.reasons.join(' ')}`, String(h)).not.toMatch(/nejezdí|mimo provoz/); }
+  });
+  it('tabulka zavřená až po konci provozu neznamená, že se dnes nejezdilo, a do rána ani že se nebude', async () => {
+    for (const t of [at('2026-12-30', 21), at('2026-12-31', 6)]) { const r = await load(t, { s: zavreno }), d = t < at('2026-12-31', 0) ? '2026-12-30' : '2026-12-31'; expect([...r.resort.lifts, ...r.resort.pistes].every((l) => l.open === null)).toBe(true); expect(dayVerdict(d, t, r.status, fixtureForecast(t)).title).not.toMatch(/nejezdí/i); }
     const rano = await load(at('2026-12-31', 10), { s: zavreno }); expect(rano.resort.lifts.every((l) => l.open === false)).toBe(true); expect(operationAt(at('2026-12-31', 10), at('2026-12-31', 10), rano.status).phase).toBe('zavreno');
+    // zavřeno už dopoledne, třeba kvůli větru, zavřeno opravdu je
+    expect((await load(at('2026-12-30', 21), { s: zavreno, u: '{"modified_gmt":"2026-12-30T09:00:00"}' })).resort.lifts.every((l) => l.open === false)).toBe(true);
   });
   it('bez času úpravy stav platí dál', async () => { const r = await load(NOON, { u: 503 }); expect(ids(r.resort.lifts)).toHaveLength(7); expect(r.sources[0]).toMatchObject({ ok: true, dataAt: null }); });
   it('dva týdny neupravené stránce nevěří', async () => {

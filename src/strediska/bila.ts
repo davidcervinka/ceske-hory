@@ -2,7 +2,7 @@ import type { Stredisko } from './typy.ts';
 
 export const bila: Stredisko = {
   slug: 'bila', path: '/bila', name: 'Bílá', region: 'v Beskydech', at: 'v Bílé', from: 'z Bílé', mountains: 'Beskydy',
-  description: 'Živá 3D mapa Ski areálu Bílá v Beskydech: otevřené sjezdovky a vleky, plán na týden, večerní lyžování, sníh, předpověď počasí a běžecké trasy.',
+  description: 'Živá 3D mapa Ski areálu Bílá v Beskydech: otevřené sjezdovky a vleky, večerní lyžování, sníh, předpověď počasí, kamery a běžecké trasy.',
   web: { name: 'Ski areál Bílá', host: 'skibila.cz', url: 'https://www.skibila.cz', news: 'https://www.skibila.cz/zima/aktualni-stav/' },
   center: { lat: 49.4426, lon: 18.4586 }, size: 5120,
   levels: {
@@ -30,5 +30,5 @@ export const bila: Stredisko = {
       { name: 'Lanovkou na hřeben', note: 'od horní stanice vede žlutá trasa na Bumbálku', url: 'https://www.skibila.cz/zima/bezecke-trate/' },
     ],
   },
-  sourceNote: 'otevřené sjezdovky a vleky, výška sněhu a plán na týden, zvlášť pro Severní a Jižní svah. Které sjezdovky pojedou v dalších dnech, areál nepíše, počítáme s těmi, které jsou otevřené teď. Čas dat říká, kdy areál stránku naposledy upravil',
+  sourceNote: 'otevřené sjezdovky a vleky, výška sněhu a z plánu na týden večerní lyžování a dny, kdy Severní nebo Jižní svah nejede. Které sjezdovky pojedou v dalších dnech, areál nepíše. Čas dat říká, kdy stránku naposledy upravil',
 };

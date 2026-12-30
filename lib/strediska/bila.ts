@@ -1,9 +1,10 @@
 /**
  * Ski areál Bílá (skibila.cz). Stav vleků a sjezdovek, sníh i týdenní plán obou svahů jsou na jedné stránce.
  * Její „Aktualizováno“ patří počasí, ne stavu: stejný čas ukazuje i letní verze stránky. Kdy areál stránku opravdu upravil, říká pole modified ve veřejném rozhraní jeho WordPressu.
+ * Týdenní plán říká jen to, který svah kdy jede, ne které sjezdovky. Plán provozu po dnech z něj proto neskládáme: bereme z něj večery a dny, kdy svah stojí.
  * Stav je denní, ne okamžitý: i pozdě večer zůstává u vleků to, co jelo přes den. Jestli se zrovna jezdí, proto říká až provozní doba.
  */
-import type { DayPlan, Difficulty, Hours, LiftInfo, PisteInfo, SourceInfo } from '../../src/shared/types.ts';
+import type { Difficulty, Hours, LiftInfo, PisteInfo, SourceInfo } from '../../src/shared/types.ts';
 import { cached, get, getText } from '../cache.ts';
 import { prague, toMinutes } from '../cas.ts';
 import { shorten } from '../destne.ts';
@@ -111,14 +112,39 @@ export function parseSeason(intro: string, now: number): Season {
 }
 const stopped = (row: Cell[]) => row.some((c) => c.open === false && /odvol|přeruš/i.test(c.note));
 /**
- * Jede svah tenhle den? Tabulka má jen dny v týdnu bez data, platí tedy každý týden. Výjimkou je řádek s „Do odvolání přerušeno“:
+ * Lyžuje se na svahu ten den večer? Tabulka má jen dny v týdnu bez data, platí tedy každý týden. Výjimkou je řádek s „Do odvolání přerušeno“:
  * dny před přerušením patří jen týdnu, ve kterém ho areál napsal, a příští týden už neplatí. Večer navíc nesmí odporovat datu v úvodní větě.
  */
-export function runs(week: Week, side: keyof Week, part: Part, date: string, season: Season, editedAt: number | null): Cell | null {
-  const row = week[side][part], c = row[dow(date)]!; if (!c.open) return null;
-  if (part === 'večer' && ((season.to && date > season.to) || (season.from && date < season.from))) return null;
-  const sure = (editedAt !== null && monday(prague(editedAt).date) === monday(date)) || (part === 'večer' && season.to !== null);
-  return stopped(row) && !sure ? null : c;
+function lit(week: Week, side: keyof Week, date: string, season: Season, editedAt: number | null): Hours | null {
+  const row = week[side].večer, c = row[dow(date)]!; if (!c.open || (season.to && date > season.to) || (season.from && date < season.from)) return null;
+  return stopped(row) && !season.to && (editedAt === null || monday(prague(editedAt).date) !== monday(date)) ? null : c.hours;
+}
+
+/* ---------- co z plánu říct ---------- */
+const SVAHY = ['Sever', 'Jih'] as const;
+/** výslovně zavřený den; otevřená buňka v přerušeném řádku z minulého týdne je neznámá, ne zavřená */
+export const off = (week: Week, side: keyof Week, date: string) => week[side].den[dow(date)]!.open === false;
+const next = (date: string, n = 1) => iso(noon(date) + n * DAY), dm = (date: string) => `${Number(date.slice(8))}.\u00a0${Number(date.slice(5, 7))}.`;
+/** „31. 12. a 2. 1.“, „4. 1. až 8. 1.“ */
+export function listDays(dates: string[]): string {
+  const groups: string[][] = []; for (const d of dates) { const g = groups.at(-1); if (g && next(g.at(-1)!) === d) g.push(d); else groups.push([d]); }
+  const parts = groups.flatMap((g) => (g.length > 2 ? [`${dm(g[0]!)} až ${dm(g.at(-1)!)}`] : g.map(dm))); return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} a ${parts.at(-1)}` : parts[0] ?? '';
+}
+/** Dny z týdenního plánu, kdy svah přes den stojí. Web na ně nemá vlastní pole, patří proto do zprávy, a to s datem. */
+export function pauses(week: Week, date: string, editedAt: number | null): string[] {
+  const days = Array.from({ length: 7 }, (_, i) => next(date, i)), when = (side: keyof Week): string => {
+    const dates = days.filter((d) => off(week, side, d)); if (!dates.length || !stopped(week[side].den)) return listDays(dates);
+    if (editedAt === null || monday(prague(editedAt).date) !== monday(date)) return 'do odvolání';   // od kdy, to po konci týdne z tabulky nejde poznat
+    const rest = days.slice(0, 7 - dow(date)), first = rest.findIndex((d) => off(week, side, d));
+    return first >= 0 && rest.slice(first).every((d) => off(week, side, d)) ? `${first ? `od ${dm(rest[first]!)} ` : ''}do odvolání` : listDays(dates);
+  }, [sever, jih] = SVAHY.map(when), say = (who: string, w: string) => `${who} podle týdenního plánu není v provozu ${w}.`;
+  return sever && sever === jih ? [say('Celý areál', sever)] : [sever && say(SEVER, sever), jih && say(JIH, jih)].filter((x): x is string => !!x);
+}
+/** Večery po dnech: které svahy a v kolik. Bez plánu po dnech umí web jen jeden druh večera, ostatní dny řekne zpráva. */
+type Evening = { date: string; sides: { side: keyof Week; hours: Hours }[] };
+export function evenings(week: Week, date: string, season: Season, editedAt: number | null): { main: Evening | null; days: string[]; other: Evening[] } {
+  const all = Array.from({ length: 8 }, (_, i) => next(date, i)).map((d): Evening => ({ date: d, sides: SVAHY.flatMap((side) => { const hours = lit(week, side, d, season, editedAt); return hours ? [{ side, hours }] : []; }) })).filter((e) => e.sides.length);
+  const main = all[0] ?? null, same = (e: Evening) => JSON.stringify(e.sides) === JSON.stringify(main?.sides); return { main, days: all.filter(same).map((e) => e.date), other: all.filter((e) => !same(e)) };
 }
 
 /* ---------- celá stránka ---------- */
@@ -136,21 +162,24 @@ export function parsePage(html: string): Page {
   };
 }
 
-const clock = (h: Hours) => `${h.from.replace(/^0/, '').replace(':', '.')}–${h.to.replace(/^0/, '').replace(':', '.')}`, dm = (date: string) => `${Number(date.slice(8))}. ${Number(date.slice(5, 7))}.`;
+const clock = (h: Hours) => `${h.from.replace(/^0/, '').replace(':', '.')}–${h.to.replace(/^0/, '').replace(':', '.')}`;
 const lower = (s: string) => s.charAt(0).toLocaleLowerCase('cs') + s.slice(1), dot = (s: string) => (/[.!?]$/.test(s) ? s : `${s}.`);
 /** Zprávu dne areál nemá, skládáme ji z tabulek: jen omezení, která stránka neukazuje jinde. */
 export function message(x: Page, date: string, season: Season, editedAt: number | null): string | null {
   const out: string[] = [], all = [...x.lifts, ...x.pistes.map((i) => ({ ...i, name: `Sjezdovka ${i.name}` }))], part = all.filter((i) => i.cell.note && (i.cell.open !== false || /\d/.test(i.cell.note)));
+  // obyčejná mezera před cm: podle ní „O datech“ pozná, že výška sněhu je ve zprávě
   if (x.snow) out.push(`Areál hlásí ${x.snow} cm sněhu na sjezdovkách${x.fresh ? `, z toho ${x.fresh} cm nového` : ''}.`);
+  if (x.week) out.push(...pauses(x.week, date, editedAt));
   out.push(...x.notes.map((n) => `„${dot(n)}“`), ...all.filter((i) => i.cell.hours).map((i) => `${i.name} jezdí ${clock(i.cell.hours!)}.`));
   if (part.length) out.push(`${part.map((i, n) => `${n ? lower(i.name) : i.name}: ${i.cell.note.replace(/\.$/, '')}`).join(', ')}.`);
-  if (!x.week) out.push('Plán na týden se z webu areálu teď nedaří přečíst.');
+  if (!x.week) out.push('Týdenní plán s večerním lyžováním se z webu areálu teď nedaří přečíst.');
   else {
-    const rows = [x.week.Sever.večer, x.week.Jih.večer], on = (d: string) => (['Sever', 'Jih'] as const).some((s) => runs(x.week!, s, 'večer', d, season, editedAt)), next = iso(noon(date) + DAY);
-    if (rows.some(stopped) && !on(next)) out.push(on(date) ? `Od ${dm(next)} je večerní lyžování do odvolání přerušené.` : 'Večerní lyžování je do odvolání přerušené.');
+    const rows = [x.week.Sever.večer, x.week.Jih.večer], { days, other } = evenings(x.week, date, season, editedAt), on = (d: string) => days.includes(d) || other.some((e) => e.date === d), zitra = next(date);
+    if (rows.some(stopped) && !on(zitra)) out.push(on(date) ? `Od ${dm(zitra)} je večerní lyžování do odvolání přerušené.` : 'Večerní lyžování je do odvolání přerušené.');
     else if (!on(date) && season.to && date > season.to && rows.some((r) => r[dow(date)]!.open)) out.push('Jestli se dnes jezdí i večer, z webu areálu nejde poznat, tabulka a text si odporují.');
+    if (other.length) out.push(`Jiný večerní provoz: ${other.map((e) => `${dm(e.date)} ${e.sides.map((v) => `${v.side === 'Sever' ? SEVER : JIH} ${clock(v.hours)}`).join(' a ')}`).join(', ')}.`);
   }
-  return shorten(out.join(' '), 330);
+  return shorten(out.join(' '), 380);
 }
 
 /* ---------- načtení ---------- */
@@ -159,26 +188,21 @@ export function parseEdited(json: unknown): number {
   const s = (json as { modified_gmt?: unknown } | null)?.modified_gmt, t = typeof s === 'string' ? Date.parse(`${s}Z`) : NaN; if (!Number.isFinite(t)) throw new Error('skibila.cz: chybí čas poslední úpravy');
   return t;
 }
-const sideOf = (area?: string): (keyof Week)[] => (area === SEVER ? ['Sever'] : area === JIH ? ['Jih'] : ['Sever', 'Jih']);
+const sidesOf = (area?: string): readonly (keyof Week)[] => (area === SEVER ? ['Sever'] : area === JIH ? ['Jih'] : SVAHY);
 export function build(x: Page, now: number, editedAt: number | null): ResortData['resort'] {
-  const { date, minutes } = prague(now), season = parseSeason(x.intro, now), w = x.week, days = Array.from({ length: 8 }, (_, i) => iso(noon(date) + i * DAY));
-  const cell = (part: Part, d: string, area?: string) => (w ? sideOf(area).map((s) => runs(w, s, part, d, season, editedAt)).find(Boolean) ?? null : null);
-  const first = (part: Part, d: string) => cell(part, d)?.hours ?? null, day = days.map((d) => first('den', d)).find(Boolean) ?? span(x.intro) ?? HOURS, evening = days.map((d) => first('večer', d)).find(Boolean) ?? null;
-  // „18:00 - 21:00“ u vleku znamená jen večer
-  const late = (i: Item<LiftInfo | PisteInfo>) => !!i.cell.hours && toMinutes(i.cell.hours.from) >= toMinutes(day.to), items: Item<LiftInfo | PisteInfo>[] = [...x.lifts, ...x.pistes], ready = items.filter((i) => i.cell.open);
-  const on = (part: Part, d: string) => ready.filter((i) => cell(part, d, i.area) && (part === 'den' ? !late(i) : i.lit)).map((i) => i.id);
-  // Den, kdy svah podle tabulky jede, ale právě teď je všechno zavřené, do plánu nedáme: tabulka by slibovala víc, než umíme doložit. Když u něčeho stav neznáme, plán taky mlčí, jinak by to web ukázal jako zavřené.
-  const plan: DayPlan[] = w && items.every((i) => i.cell.open !== null) ? days.map((d) => ({ date: d, day: on('den', d), evening: evening ? on('večer', d) : [] })).filter((q) => q.day.some((id) => id.startsWith('vlek:')) || !cell('den', q.date)) : [];
-  // Zavřel areál tabulku až po konci provozu? Pak dnešek neznáme a „nejezdí se“ by nebyla pravda.
-  const closedLate = !x.lifts.some((i) => i.cell.open !== false) && !!cell('den', date) && editedAt !== null && prague(editedAt).date === date && prague(editedAt).minutes >= toMinutes(day.to) && minutes >= toMinutes(day.to);
+  const { date, minutes } = prague(now), season = parseSeason(x.intro, now), w = x.week, day = w && SVAHY.map((s) => w[s].den[dow(date)]!.hours).find(Boolean) || span(x.intro) || HOURS;
+  const { main, days } = w ? evenings(w, date, season, editedAt) : { main: null, days: [] }, evening = main?.sides[0]!.hours ?? null, stoji = (area?: string) => !!w && sidesOf(area).every((s) => off(w, s, date));
+  // Zavřel areál tabulku až po konci provozu? Pak to do příštího rána může znamenat jen noc: dnešek neznáme a „nejezdí se“ by nebyla pravda.
+  const e = editedAt === null ? null : prague(editedAt), night = !!e && e.minutes >= toMinutes(day.to) && (e.date === date || (next(e.date) === date && minutes < toMinutes(day.from)));
+  const unsure = night && !stoji() && x.lifts.every((i) => i.cell.open === false);
   const settle = <T extends LiftInfo | PisteInfo>({ cell: c, ...i }: Item<T>): T => {
-    const side = w && cell('den', date, i.area), own = c.hours ?? (side?.hours && clock(side.hours) !== clock(day) ? side.hours : null);
-    return { ...i, open: closedLate ? null : c.open && w && !side && !late({ cell: c, ...i } as unknown as Item<T>) ? false : c.open, ...(own && { hours: { day: own, evening: i.lit ? evening : null } }) } as unknown as T;
+    const sides = sidesOf(i.area), mine = w && sides.map((s) => w[s].den[dow(date)]!.hours).find(Boolean), late = main?.sides.find((v) => sides.includes(v.side))?.hours ?? null, only = !!late && i.lit && main!.date === date && stoji(i.area);
+    // vlastní hodiny: omezené v buňce, svah s jinou dobou, svah jen na večer; osvětlený svah bez večera musí mít večer výslovně null, jinak by ho web večer rozsvítil
+    const own = c.hours ?? (only ? late : mine && clock(mine) !== clock(day) ? mine : null), lit = i.lit ? late : null, differs = evening && i.lit && (!late || clock(late) !== clock(evening));
+    return { ...i, open: unsure ? null : c.open && stoji(i.area) && !only ? false : c.open, ...((own || differs) && { hours: { day: own ?? day, evening: lit } }) } as unknown as T;
   };
-  return {
-    hoursDay: day, hoursEvening: evening, ...(evening && { eveningDays: days.filter((d) => cell('večer', d)) }), message: message(x, date, season, editedAt), summed: true,
-    pistes: x.pistes.map(settle), lifts: x.lifts.map(settle), plan, seasonEnd: null,
-  };
+  // plan zůstává prázdný: areál říká, který svah kdy jede, ne které sjezdovky, takže další dny jen odhadujeme podle dneška
+  return { hoursDay: day, hoursEvening: evening, ...(evening && { eveningDays: days }), message: message(x, date, season, editedAt), summed: true, pistes: x.pistes.map(settle), lifts: x.lifts.map(settle), plan: [], seasonEnd: null };
 }
 async function load(now: number): Promise<ResortData> {
   const [page, edited] = await Promise.all([
@@ -189,7 +213,7 @@ async function load(now: number): Promise<ResortData> {
   const x = val(page), dataAt = val(edited), stale = dataAt !== null && now - dataAt > STALE, resort = x && build(x, now, dataAt), known = <T extends { open: boolean | null }>(a: T[]): T[] => (stale ? a.map((i) => ({ ...i, open: null })) : a);
   const error = [err(page), stale && `skibila.cz neaktualizoval stav sjezdovek od ${prague(dataAt).date}`].filter(Boolean).join('; ');
   const sources: SourceInfo[] = [{ id: 'areal', name: 'Ski areál Bílá', url: STAV, ok: !error, fetchedAt: at(page), dataAt, ...(error ? { error } : {}) }];
-  return { resort: resort ? { ...resort, pistes: known(resort.pistes), lifts: known(resort.lifts), ...(stale && { plan: [], hoursEvening: null, message: null }) } : { hoursDay: HOURS, hoursEvening: null, message: null, ...CATALOG, plan: [], seasonEnd: null }, sources };
+  return { resort: resort ? { ...resort, pistes: known(resort.pistes), lifts: known(resort.lifts), ...(stale && { hoursEvening: null, message: null }) } : { hoursDay: HOURS, hoursEvening: null, message: null, ...CATALOG, plan: [], seasonEnd: null }, sources };
 }
 
 /** Všechny kamery jsou na jedné stránce a běží přes holidayinfo.cz; svolení ukazovat snímky nemáme, proto jen odkazy. */
