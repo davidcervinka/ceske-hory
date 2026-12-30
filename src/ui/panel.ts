@@ -21,17 +21,17 @@ export function counts() {
   const s = S.status, op = view().op; if (!s) return null;
   const c = (l: { id: string }[]) => l.filter(x => op.open[x.id]).length;
   const { pistes, lifts } = s.resort;
-  return { p: c(pistes), pAll: pistes.length, l: c(lifts), lAll: lifts.length, op };
+  return { p: c(pistes), pAll: pistes.length, l: c(lifts), lAll: lifts.length, op, unsure: !lifts.some(l => op.open[l.id]) && lifts.some(l => op.open[l.id] == null) };
 }
 export function countsText(): string {
   const c = counts(); if (!c) return 'bez dat';
   if (c.op.phase === 'po' || c.op.phase === 'zavreno') return 'mimo provoz';
-  return `${c.op.phase === 'pauza' ? 'večer ' : c.op.phase === 'pred' ? 'v plánu ' : ''}${outOf(c.p, c.pAll)} sjezdovek, ${outOf(c.l, c.lAll)} vleků`;
+  return `${c.op.phase === 'pauza' ? 'večer ' : c.op.phase === 'pred' ? 'v plánu ' : ''}${outOf(c.p, c.pAll)} sjezdovek${c.unsure ? '' : `, ${outOf(c.l, c.lAll)} vleků`}`;
 }
 function lead() {
   const c = counts()!, t = time(S.t), d = S.live ? 'Teď' : `${capital(onDay(dayKey(S.t), now()))} ${atHour(t)}`, h8 = S.status!.resort.hoursDay;
   const src = c.op.known === 'hlaseni' ? `podle hlášení areálu, ${ago(S.status!.sources.find(x => x.id === 'areal')?.fetchedAt ?? S.status!.generatedAt, now())}` : c.op.known === 'plan' ? 'podle plánu areálu' : c.op.known === 'odhad' ? 'areál provoz dopředu neuvádí, počítáme s tím, co jezdí dnes' : '';
-  const n = `${c.p}\u00a0${plural(c.p, 'sjezdovka', 'sjezdovky', 'sjezdovek')} a ${c.l}\u00a0${plural(c.l, 'vlek', 'vleky', 'vleků')}`;
+  const n = `${c.p}\u00a0${plural(c.p, 'sjezdovka', 'sjezdovky', 'sjezdovek')}${c.unsure ? ', u vleků stav neznáme' : ` a ${c.l}\u00a0${plural(c.l, 'vlek', 'vleky', 'vleků')}`}`;
   const x = { den: `${d} ${plural(c.p, 'jezdí', 'jezdí', 'jezdí')} ${n}`, vecer: `${d} večerní provoz: ${n}`, pred: `${S.live ? 'Otevírá se' : 'Otevírají'} ${atHour(h8.from.replace(/^0/, ''))}, v plánu ${n}`, pauza: `Večer od ${S.status!.resort.hoursEvening?.from}: ${n}`, po: `${d} už je zavřeno`, zavreno: `${d} se nejezdí` }[c.op.phase];
   return [h('h2', null, nb(x)), src && h('p', { class: 'note' }, capital(src))];
 }
@@ -44,7 +44,7 @@ function item(x: PisteInfo | LiftInfo, kind: string, sub: string, open: boolean 
   const p = view().op.phase, from = p === 'den' && open === false && x.open ? x.hours?.day.from : undefined, later = from && hourOf(S.t) < parseHour(from);
   const label = later ? `od ${from.replace(/^0/, '').replace(':00', '')}` : open == null ? 'neznámo' : open ? (p === 'den' ? 'jezdí' : p === 'vecer' ? 'svítí' : p === 'pred' ? 'v plánu' : p === 'pauza' ? 'večer' : 'ano') : 'zavřeno';
   return h('button', { class: `item${open ? '' : ' off'}`, 'data-id': x.id, 'aria-current': S.selected === x.id ? 'true' : null, onclick: () => { select(x.id); focus(x.id); if (narrow.matches) setPanel(null); }, onpointerenter: () => hover(x.id), onpointerleave: () => hover(null), onfocus: () => hover(x.id), onblur: () => hover(null) },
-    mark({ code: x.code, kind, open: open ?? null }), h('span', null, h('b', null, x.name), h('small', null, sub + extra)), h('span', { class: `st ${open == null ? 'un' : open ? '' : 'no'}` }, kind !== 'lift' || label !== 'svítí' ? label : 'jezdí'));
+    mark({ code: x.code, kind, open: open ?? null }), h('span', null, h('b', null, x.name), h('small', null, (sub + extra).replace(/^, /, ''))), h('span', { class: `st ${open == null ? 'un' : open ? '' : 'no'}` }, kind !== 'lift' || label !== 'svítí' ? label : 'jezdí'));
 }
 const m = (n: number | null) => (n == null ? '' : `${num(n)} m`);
 /** řádek jedné sjezdovky nebo vleku, stejný v seznamu i na kartě u mapy */

@@ -28,6 +28,14 @@ describe('areál, který plán dopředu nezveřejňuje', () => {
     }
     expect(eveningFor(make(), '2026-12-29')).toEqual([]);   // bez večerní doby nic nehádá
   });
+  it('neznámý stav není „zavřeno“ a otevřené sjezdovky bez hlášených vleků nejsou „nejezdí se“', () => {
+    const [first, ...rest] = base.resort.lifts, s = make({ pistes: base.resort.pistes.map(p => ({ ...p, open: true })), lifts: [{ ...first, open: false }, ...rest.map(l => ({ ...l, open: null }))] });
+    const op = operationAt(now, now, s); expect(op).toMatchObject({ phase: 'den', known: 'hlaseni', running: false }); expect(op.open[first.id]).toBe(false); expect(rest.some(l => l.id in op.open)).toBe(false);
+    const v = dayVerdict('2026-12-27', now, s, f); expect(v.level).not.toBe('zavreno'); expect(v.title).not.toContain('nejezdí'); expect(v.reasons.join(' ')).toContain('u vleků stav neznáme');
+    expect(operationAt(pragueTime('2026-12-27', 22), now, s).phase).toBe('po');
+    // když areál všechny vleky opravdu hlásí zavřené, nejezdí se dál
+    const off = make({ lifts: base.resort.lifts.map(l => ({ ...l, open: false })) }); expect(operationAt(now, now, off).phase).toBe('zavreno'); expect(dayVerdict('2026-12-27', now, off, f).level).toBe('zavreno');
+  });
   it('kdo plán má, tomu ho nedomýšlíme', () => expect(planFor(base, '2027-02-20')).toBeNull());
   it('výška sněhu na tratích je v důvodech', () => {
     const s = make({ pistes: base.resort.pistes.map((p, i) => ({ ...p, snowCm: 30 + i })) }); expect(dayVerdict('2026-12-27', now, s, f).reasons.join(' ')).toMatch(/Na otevřených sjezdovkách leží 30 až \d+\scm sněhu/);

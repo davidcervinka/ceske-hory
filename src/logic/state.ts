@@ -52,6 +52,8 @@ export function split(r: Status['resort']) {
   const kid = new Set(r.pistes.filter(p => p.difficulty === 'detska').map(p => p.name));
   return { pistes: r.pistes.filter(p => p.difficulty !== 'detska'), lifts: r.lifts.filter(l => !kid.has(l.name)), kidPistes: r.pistes.filter(p => p.difficulty === 'detska'), kidLifts: r.lifts.filter(l => kid.has(l.name)) };
 }
+/** Sjezdovky jsou otevřené, ale o žádném vleku nevíme, jestli jede (areál je vypisuje jen větou). To není „nejezdí se“. */
+export const liftsUnknown = (r: Status['resort']) => r.pistes.some(p => p.open) && r.lifts.some(l => l.open === null) && !r.lifts.some(l => l.open);
 export const allIds = (s: Status) => [...s.resort.pistes, ...s.resort.lifts].map(x => x.id);
 
 export function operationAt(t: number, now: number, status: Status | null): Operation {
@@ -61,7 +63,7 @@ export function operationAt(t: number, now: number, status: Status | null): Oper
   const plan = planFor(status, date), evening = eveningFor(status, date);
   const day = { from: parseHour(status.resort.hoursDay.from), to: parseHour(status.resort.hoursDay.to) };
   const ev = status.resort.hoursEvening && { from: parseHour(status.resort.hoursEvening.from), to: parseHour(status.resort.hoursEvening.to) };
-  const hasDay = plan ? plan.day.some(isLift) : today && status.resort.lifts.some(l => l.open);
+  const hasDay = plan ? plan.day.some(isLift) : today && (status.resort.lifts.some(l => l.open) || liftsUnknown(status.resort));
   const hasEv = !!ev && evening.some(isLift);
 
   let phase: Phase;
@@ -78,7 +80,7 @@ export function operationAt(t: number, now: number, status: Status | null): Oper
   let known: Operation['known'] = plan ? (plan.guess ? 'odhad' : 'plan') : evening.length && (phase === 'pauza' || phase === 'vecer') ? 'odhad' : 'ne';
   // během denního provozu má dnešní hlášení areálu přednost před plánem (ráno a večer hlásí stav „teď“, ne plán)
   if (today && (phase === 'den' || (phase === 'pred' && !plan))) {
-    for (const x of [...status.resort.pistes, ...status.resort.lifts]) if (x.open != null) { open[x.id] = x.open; known = 'hlaseni'; }
+    for (const x of [...status.resort.pistes, ...status.resort.lifts]) if (x.open != null) { open[x.id] = x.open; known = 'hlaseni'; } else if (!plan) delete open[x.id];   // bez plánu a bez hlášení je stav neznámý, ne „zavřeno“
   }
   // části střediska s vlastní provozní dobou (Severák otevírá později než Špičák)
   for (const x of [...status.resort.pistes, ...status.resort.lifts]) {
