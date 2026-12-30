@@ -5,7 +5,7 @@ import { CATALOG } from '../../lib/destne.ts';
 import { reading } from '../../lib/chmu.ts';
 import { fixtureForecast } from '../../src/ui/fixture.ts';
 import { STREDISKA } from '../../src/strediska/index.ts';
-import { headline, measuredAt, pisteSnow, plural, renderOg, temp } from '../../lib/og.ts';
+import { headline, measuredAt, pisteSnow, plural, renderOg, shown, temp } from '../../lib/og.ts';
 
 const at = (hhmm: string) => Date.parse(`2026-12-27T${hhmm}:00+01:00`);
 const make = (open: string[] | null, evening: string[] = []): Status => ({
@@ -47,4 +47,14 @@ it('vykreslí JPEG pod limitem WhatsAppu i s chybějícími daty', async () => {
 it('výšku sněhu na sjezdovkách bere jen z otevřených', () => {
   const s = make(two); expect(pisteSnow(s)).toBeNull();
   s.resort.pistes = s.resort.pistes.map((p) => ({ ...p, snowCm: p.id === 'sjezdovka:2' ? 35 : p.id === 'sjezdovka:4' ? 60 : 10 })); expect(pisteSnow(s)).toBe('35–60 cm');
+});
+it('stanice: sníh, jen když něco říká o areálu, jinak teploty', () => {
+  const st = (id: string, elevation: number, snowCm: number | null, t: number | null = 1, owner = 'chmu') => ({ id, name: id, elevation, snowCm, temp: t, owner, at: 0 }) as unknown as Status['stations'][number];
+  const pick = (slug: 'zadov' | 'plesivec' | 'bila' | 'klinovec' | 'lipno', ...stations: Status['stations']) => { const x = shown({ ...make(null), stations }, STREDISKA[slug], false); return [x.warmth ? 'teploty' : 'sníh', ...x.stations.map((y) => y.id)]; };
+  expect(pick('zadov', st('vrchol', 1118, null), st('snih', 1052, 19))).toEqual(['sníh', 'snih', 'vrchol']);
+  expect(pick('plesivec', st('dole', 842, 0), st('vrchol', 1020, null, 0, 'areal'))).toEqual(['teploty', 'dole', 'vrchol']);
+  expect(pick('bila', st('stred', 711, 0), st('dole', 613, 0))).toEqual(['teploty', 'stred', 'dole']); expect(pick('bila', st('stred', 711, 12), st('dole', 613, 0))).toEqual(['sníh', 'stred', 'dole']);
+  expect(pick('klinovec', st('vrchol', 1236, null), st('dole', 955, null, 2, 'areal'))).toEqual(['teploty', 'vrchol', 'dole']);
+  expect(pick('lipno', st('snih', 559, 0))).toEqual(['sníh']);
+  expect(pick('bila', st('snih', 956, 0), st('snih', 593, 0))).toEqual(['teploty']); expect(pick('bila', st('snih', 956, 5), st('snih', 593, 0))).toEqual(['sníh', 'snih', 'snih']);
 });
