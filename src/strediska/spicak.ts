@@ -30,5 +30,5 @@ export const spicak: Stredisko = {
       { name: 'Okruh pod areálem', note: '3\u00a0km po rovině na loukách pod Špičákem', url: 'https://lyzovani.spicak.cz/cz/sekce/bezky-a-skitouring-41/' },
     ],
   },
-  sourceNote: 'otevřené sjezdovky, lanovka a\u00a0vleky, výška sněhu, provozní doba a\u00a0dny večerního lyžování. Teplotu z\u00a0vrcholu Špičáku bereme z\u00a0mapy Holidayinfo (Sitour CZ), kterou má areál na svém webu',
+  sourceNote: 'otevřené sjezdovky, lanovka a\u00a0vleky, výška sněhu, provozní doba a\u00a0dny večerního lyžování. Teplotu z\u00a0vrcholu Špičáku bereme z\u00a0mapy Holidayinfo (© Sitour CZ), kterou má areál na svém webu',
 };

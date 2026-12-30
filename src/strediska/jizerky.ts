@@ -30,5 +30,5 @@ export const jizerky: Stredisko = {
       { name: 'Kde nastoupit a zaparkovat', note: '23 míst, u parkovišť je počet aut', url: 'https://www.jizerskaops.cz/magistrala/nastupni-mista/' },
     ],
   },
-  sourceNote: 'otevřené sjezdovky a vleky, výška sněhu, provozní doba, teplota u spodní stanice Špičáku',
+  sourceNote: 'otevřené sjezdovky a vleky, výška sněhu, provozní doba, teplota u spodní stanice Špičáku; ta je z\u00a0mapy Holidayinfo (© Sitour CZ), kterou má areál na svém webu',
 };

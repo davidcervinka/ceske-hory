@@ -30,5 +30,5 @@ export const rokytnice: Stredisko = {
       { name: 'Krkonošská magistrála', note: '72 km po hřebenech z Harrachova do Žacléře', url: 'https://www.krkonose.eu/krkonosska-magistrala' },
     ],
   },
-  sourceNote: 'otevřené sjezdovky a lanovky, výška sněhu, provozní doba a zpráva z úvodní stránky; tabulky webu areálu dodává Sitour CZ (Holidayinfo)',
+  sourceNote: 'otevřené sjezdovky a lanovky, výška sněhu, provozní doba a zpráva z úvodní stránky; tabulky webu areálu dodává Holidayinfo (© Sitour CZ)',
 };

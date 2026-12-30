@@ -30,5 +30,5 @@ export const plesivec: Stredisko = {
       { name: 'Zprávy z tras', note: 'co se upravilo a kde se dá jet', url: 'https://www.krusnehoryaktivne.cz/trate/' },
     ],
   },
-  sourceNote: 'otevřené sjezdovky a lanovky, provozní doba, večerní lyžování a výška sněhu z webu areálu, teploty na vrcholu z mapy areálu od Holidayinfo (Sitour), kterou má areál na svém webu',
+  sourceNote: 'otevřené sjezdovky a lanovky, provozní doba, večerní lyžování a výška sněhu z webu areálu, teploty na vrcholu z mapy areálu od Holidayinfo (© Sitour CZ), kterou má areál na svém webu',
 };

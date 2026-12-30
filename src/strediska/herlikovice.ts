@@ -29,5 +29,5 @@ export const herlikovice: Stredisko = {
       { name: 'Strážné, Dolní Dvůr a Vrchlabí', note: '17,8 km, mírný terén i pro začátečníky', url: 'https://www.krkonose.eu/bezecke-trate-strazne-dolni-dvur-lanov-vrchlabi' },
     ],
   },
-  sourceNote: 'otevřené sjezdovky a lanovky, výška sněhu, provozní doba, teplota u horní stanice Žalého a dolní stanice Bubákova',
+  sourceNote: 'otevřené sjezdovky a lanovky, výška sněhu, provozní doba, teplota u horní stanice Žalého a dolní stanice Bubákova; teploty jsou z\u00a0mapy Holidayinfo (© Sitour CZ), kterou má areál na svém webu',
 };
