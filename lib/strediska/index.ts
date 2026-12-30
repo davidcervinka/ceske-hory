@@ -12,9 +12,10 @@ import { ricky } from './ricky.ts';
 import { rokytnice } from './rokytnice.ts';
 import { spindl } from './spindl.ts';
 import { herlikovice } from './herlikovice.ts';
+import { praded } from './praded.ts';
 import type { Areal } from './typy.ts';
 
-export const AREALY: Record<Slug, Areal> = { destne, ricky, spindl, jested, jizerky, rokytnice, herlikovice, klinovec, 'dolni-morava': dolniMorava, pec, kouty, lipno };
+export const AREALY: Record<Slug, Areal> = { destne, ricky, spindl, jested, jizerky, rokytnice, herlikovice, klinovec, 'dolni-morava': dolniMorava, pec, kouty, lipno, praded };
 /** středisko z adresy /api/…?misto=ricky; bez parametru Deštné, neznámé = null */
 export function slugOf(request: Request): Slug | null {
   const q = new URL(request.url).searchParams.get('misto');
