@@ -1,7 +1,7 @@
 /** Verdikt dne: průhledná pravidla nad plánem areálu, měřením a předpovědí. Nic neslibuje, co v datech není. */
 import type { Forecast, HourPoint, Status, WindWarning } from '../shared/types.ts';
 import { HOUR, atHour, capital, clock, cm, dayKey, degrees, kmh, mm, num1, onDay, outOf, plural, pragueTime, temp, time } from './format.ts';
-import { eveningFor, fogNow, nextSkiDay, operationAt, planFor, snowSum, split, stateAt } from './state.ts';
+import { eveningFor, fogNow, liftsUnknown, nextSkiDay, operationAt, planFor, snowSum, split, stateAt } from './state.ts';
 
 export type VerdictLevel = 'skvele' | 'dobre' | 'jdeto' | 'spisne' | 'zavreno' | 'neznamo';
 export interface Verdict {
@@ -76,9 +76,9 @@ export function rateDay(date: string, now: number, status: Status | null, foreca
   const openL = reported ? lifts.filter(l => l.open).map(l => l.id) : plan?.day.filter(x => isL(x) && counted.has(x)) ?? [];
   const kidOn = (x: { id: string; open: boolean | null }) => !!(reported ? x.open : plan?.day.includes(x.id));
   const kidsOnly = !openL.length && kids.some(kidOn);
-  const eveningOnly = !openL.length && !!plan?.evening.some(isL);
+  const eveningOnly = !openL.length && !!plan?.evening.some(isL), unsure = reported && liftsUnknown(status!.resort);
 
-  if ((plan || reported) && !openL.length && !eveningOnly) return { date, level: 'zavreno', title: `${When} se nejezdí`, reasons: [kidsOnly ? `V provozu je jen dětské hřiště ${kids.find(kidOn)!.name}.` : reported ? 'Areál hlásí všechny vleky mimo provoz.' : 'V plánu areálu není žádný vlek v provozu.'], window: null };
+  if ((plan || reported) && !openL.length && !eveningOnly && !unsure) return { date, level: 'zavreno', title: `${When} se nejezdí`, reasons: [kidsOnly ? `V provozu je jen dětské hřiště ${kids.find(kidOn)!.name}.` : reported ? 'Areál hlásí všechny vleky mimo provoz.' : 'V plánu areálu není žádný vlek v provozu.'], window: null };
   const src = eveningOnly ? status!.resort.hoursEvening! : status?.resort.hoursDay ?? { from: '08:30', to: '16:00' };
   const from = +src.from.slice(0, 2) + +src.from.slice(3) / 60, to = +src.to.slice(0, 2) + +src.to.slice(3) / 60;
   const start = pragueTime(date, from), end = pragueTime(date, to), warnings = (status?.wind ?? []).filter(w => covers(w, start, end, now));
@@ -89,16 +89,17 @@ export function rateDay(date: string, now: number, status: Status | null, foreca
     reasons.push(reported ? `Přes den v provozu ${what}.` : plan?.guess ? `Když pojede totéž co dnes: ${what}.` : `V plánu ${what}.`);
     const snow = reported ? pistes.filter(p => p.open && p.snowCm != null).map(p => p.snowCm!) : [];
     if (snow.length) { const a = Math.min(...snow), b = Math.max(...snow); reasons.push(`Na otevřených sjezdovkách leží ${a === b ? cm(a) : `${a} až ${cm(b)}`} sněhu.`); }
-  } else if (eveningOnly) reasons.push(`Podle plánu jen večerní lyžování ${clock(from)}–${clock(to)}.`);
+  } else if (unsure) reasons.push(`Přes den v provozu ${outOf(openP.length, pistes.length)} sjezdovek, u vleků stav neznáme.`);
+  else if (eveningOnly) reasons.push(`Podle plánu jen večerní lyžování ${clock(from)}–${clock(to)}.`);
   else if (status) reasons.push('Plán provozu na tenhle den areál zatím nezveřejnil.');
 
-  if (!f) return { date, level: 'neznamo', title: openL.length ? `${When} se ${today ? 'jezdí' : plan?.guess ? 'nejspíš jezdí' : 'má jezdit'}` : `${When} zatím bez dat`, reasons: [...reasons, NO_FORECAST], window: null };
+  if (!f) return { date, level: 'neznamo', title: openL.length || unsure ? `${When} se ${today ? 'jezdí' : plan?.guess ? 'nejspíš jezdí' : 'má jezdit'}` : `${When} zatím bez dat`, reasons: [...reasons, NO_FORECAST], window: null };
 
   let score = 3;
   const bad: { w: number; key: 'dest' | 'mokro' | 'led' | 'vitr' | 'malo' }[] = [];
   const hit = (w: number, key: (typeof bad)[number]['key']) => { score -= w; bad.push({ w, key }); };
   // kolik toho jede
-  if (openL.length && pistes.length && openP.length / pistes.length < 0.4) hit(1, 'malo');
+  if ((openL.length || unsure) && pistes.length && openP.length / pistes.length < 0.4) hit(1, 'malo');
   // déšť
   if (f.rain >= 4) hit(2.2, 'dest'); else if (f.rain >= 1) hit(1.2, 'dest');
   if (f.rain >= 0.3) {
@@ -136,7 +137,7 @@ export function rateDay(date: string, now: number, status: Status | null, foreca
   const BUT = { dest: 'počítejte s deštěm', mokro: today ? 'sníh je mokrý' : 'sníh bude mokrý', led: 'ráno bude tvrdo', vitr: 'může foukat', malo: 'jen část areálu' };
   let title: string;
   if (eveningOnly) title = `${When} jen večer, od ${clock(from)}`;
-  else if (!openL.length) title = level === 'spisne' ? `${When} to na lyže nevypadá` : level === 'jdeto' ? `${When} nic moc počasí` : `${When} slibné počasí`;
+  else if (!openL.length && !unsure) title = level === 'spisne' ? `${When} to na lyže nevypadá` : level === 'jdeto' ? `${When} nic moc počasí` : `${When} slibné počasí`;
   else if (level === 'spisne') title = main === 'dest' ? `${When} spíš ne, ${today ? 'je to na déšť' : 'má pršet'}` : main === 'vitr' ? `${When} spíš ne, silně fouká` : `${When} radši ne`;
   else if (level === 'jdeto') title = `${go}, ale ${BUT[main ?? 'mokro']}`;
   else if (level === 'skvele') title = f.fresh >= 5 ? `${When} do čerstvého sněhu` : f.sun ? `${When} to bude krása` : `${When} výborné podmínky`;
