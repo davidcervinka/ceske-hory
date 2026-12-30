@@ -10,11 +10,12 @@ import { ricky } from './ricky.ts';
 import { rokytnice } from './rokytnice.ts';
 import { spindl } from './spindl.ts';
 import { herlikovice } from './herlikovice.ts';
+import { harrachov } from './harrachov.ts';
 import type { Slug, Stredisko } from './typy.ts';
 
 export { MOUNTAINS } from './typy.ts';
 export type { Mountains, Shot, Slug, Stredisko } from './typy.ts';
-export const STREDISKA: Record<Slug, Stredisko> = { destne, ricky, spindl, pec, rokytnice, herlikovice, jested, jizerky, klinovec, lipno, 'dolni-morava': dolniMorava, kouty };
+export const STREDISKA: Record<Slug, Stredisko> = { destne, ricky, spindl, pec, rokytnice, herlikovice, jested, jizerky, klinovec, lipno, 'dolni-morava': dolniMorava, kouty, harrachov };
 export const isSlug = (s: string | null | undefined): s is Slug => !!s && Object.hasOwn(STREDISKA, s);
 /** středisko podle adresy stránky; '/' a neznámé = Deštné */
 export const byPath = (path: string): Stredisko => Object.values(STREDISKA).find((s) => s.path !== '/' && path.replace(/\/+$/, '') === s.path) ?? destne;
