@@ -1,7 +1,7 @@
 import type { Stredisko } from './typy.ts';
 
 export const jested: Stredisko = {
-  slug: 'jested', path: '/jested', name: 'Ještěd', region: 'nad Libercem', at: 'na Ještědu', from: 'z Ještědu',
+  slug: 'jested', path: '/jested', name: 'Ještěd', region: 'nad Libercem', at: 'na Ještědu', from: 'z Ještědu', mountains: 'Jizerské hory a Ještěd',
   description: 'Živá 3D mapa Ještědu a Liberce: otevřené sjezdovky a lanovky, plán provozu, sníh, teplota, předpověď na týden a běžecké okruhy ve Vesci.',
   web: { name: 'Skiareál Ještěd', host: 'skijested.cz', url: 'https://www.skijested.cz', news: 'https://www.skijested.cz/resort/aktuality' },
   center: { lat: 50.733, lon: 15.04 }, size: 9600,

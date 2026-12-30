@@ -5,7 +5,8 @@ import { ricky } from './ricky.ts';
 import { spindl } from './spindl.ts';
 import type { Slug, Stredisko } from './typy.ts';
 
-export type { Shot, Slug, Stredisko } from './typy.ts';
+export { MOUNTAINS } from './typy.ts';
+export type { Mountains, Shot, Slug, Stredisko } from './typy.ts';
 export const STREDISKA: Record<Slug, Stredisko> = { destne, ricky, spindl, jested, jizerky };
 export const isSlug = (s: string | null | undefined): s is Slug => !!s && Object.hasOwn(STREDISKA, s);
 /** středisko podle adresy stránky; '/' a neznámé = Deštné */

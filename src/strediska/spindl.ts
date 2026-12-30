@@ -1,7 +1,7 @@
 import type { Stredisko } from './typy.ts';
 
 export const spindl: Stredisko = {
-  slug: 'spindl', path: '/spindl', name: 'Špindlerův Mlýn', region: 'v Krkonoších', at: 've Špindlerově Mlýně', from: 'ze Špindlerova Mlýna',
+  slug: 'spindl', path: '/spindl', name: 'Špindlerův Mlýn', region: 'v Krkonoších', at: 've Špindlerově Mlýně', from: 'ze Špindlerova Mlýna', mountains: 'Krkonoše',
   description: 'Živá 3D mapa Skiareálu Špindlerův Mlýn v Krkonoších: otevřené sjezdovky a lanovky, sníh, teplota, předpověď, běžecké a skialpové trasy.',
   web: { name: 'Skiareál Špindlerův Mlýn', host: 'skiareal.cz', url: 'https://www.skiareal.cz', news: 'https://www.skiareal.cz/resort/zima/aktuality' },
   center: { lat: 50.7362, lon: 15.5995 }, size: 8000,

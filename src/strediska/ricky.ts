@@ -1,7 +1,7 @@
 import type { Stredisko } from './typy.ts';
 
 export const ricky: Stredisko = {
-  slug: 'ricky', path: '/ricky', name: 'Říčky', region: 'v Orlických horách', at: 'v Říčkách', from: 'z Říček',
+  slug: 'ricky', path: '/ricky', name: 'Říčky', region: 'v Orlických horách', at: 'v Říčkách', from: 'z Říček', mountains: 'Orlické hory',
   description: 'Živá 3D mapa Ski centra Říčky v Orlických horách: otevřené sjezdovky a lanovka, sníh na tratích, teplota nahoře i dole, předpověď a běžecké stopy.',
   web: { name: 'Ski centrum Říčky', host: 'skiricky.cz', url: 'https://skiricky.cz', news: 'https://skiricky.cz/' },
   center: { lat: 50.2265, lon: 16.46 }, size: 5120,

@@ -1,7 +1,7 @@
 import type { Stredisko } from './typy.ts';
 
 export const jizerky: Stredisko = {
-  slug: 'jizerky', path: '/jizerky', name: 'Jizerské hory', region: 'nad Jabloncem', at: 'v Jizerských horách', from: 'z Jizerských hor',
+  slug: 'jizerky', path: '/jizerky', name: 'Jizerské hory', region: 'nad Jabloncem', at: 'v Jizerských horách', from: 'z Jizerských hor', mountains: 'Jizerské hory a Ještěd',
   description: 'Živá 3D mapa Jizerských hor: Jizerská magistrála, Tanvaldský Špičák a Severák. Otevřené sjezdovky a vleky, sníh, teplota a předpověď.',
   web: { name: 'Skiaréna Jizerky', host: 'skijizerky.cz', url: 'https://www.skijizerky.cz', news: 'https://www.skijizerky.cz/cz/zima/informace/novinky' },
   center: { lat: 50.803, lon: 15.243 }, size: 16000,

@@ -1,13 +1,13 @@
 /** Název střediska v rohu je zároveň přepínač na ostatní. Obyčejné odkazy, každé středisko má svou stránku. */
-import { STREDISKA } from '../strediska/index.ts';
+import { MOUNTAINS, STREDISKA } from '../strediska/index.ts';
 import { $, h, icon, narrow } from './dom.ts';
 import { R, setFold, setPanel } from './store.ts';
 
 export function initPlaces() {
   const el = $<HTMLDetailsElement>('places'), all = Object.values(STREDISKA); el.classList.toggle('long', R.name.length > 10); if (all.length < 2) return;
   el.querySelector('summary')!.append(icon('fold'));
-  const links = all.map(r => h('a', { href: r.path, 'aria-current': r === R ? 'page' : null }, h('b', null, r.name), h('span', null, r.region)));
-  el.append(h('nav', { 'aria-label': 'Střediska' }, links));
+  const links = all.map(r => h('a', { href: r.path, 'aria-current': r === R ? 'page' : null }, r.name));
+  el.append(h('nav', { 'aria-label': 'Střediska' }, MOUNTAINS.map(m => { const at = links.filter((_, i) => all[i].mountains === m); return at.length > 0 && h('div', null, h('h2', null, m), at); })));
   // zvolený den a hodina platí i na vedlejší hoře
   el.addEventListener('toggle', () => { if (el.open) all.forEach((r, i) => { const q = new URLSearchParams(location.search); q.delete('kamera'); if ((q.get('vrstva') === 'bezky' && !r.nordic) || (q.get('vrstva') === 'skialp' && !r.tours)) q.delete('vrstva'); links[i].setAttribute('href', `${r.path}${q.size ? `?${q}` : ''}`); }); });
   // na telefonu by otevřená karta nebo předpověď zakryla spodek seznamu

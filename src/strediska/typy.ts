@@ -5,12 +5,18 @@ export type Slug = 'destne' | 'ricky' | 'spindl' | 'jested' | 'jizerky';
 /** záběr kamery: x, z = kam se díváme (m od středu desky), lift = výška cíle nad terénem, dist = odstup, az = odkud (0 = ze severu, kladně k východu), pitch = sklon ve stupních */
 export interface Shot { x: number; z: number; lift: number; dist: number; az: number; pitch: number }
 
+/** pohoří v pořadí, v jakém jdou v seznamu středisek */
+export const MOUNTAINS = ['Orlické hory', 'Krkonoše', 'Jizerské hory a Ještěd', 'Krušné hory', 'Šumava', 'Jeseníky a Králický Sněžník', 'Beskydy'] as const;
+export type Mountains = (typeof MOUNTAINS)[number];
+
 export interface Stredisko {
   slug: Slug;
   /** adresa na webu: '/', '/ricky', '/spindl', '/jested', '/jizerky' */
   path: string;
   /** „Deštné“, „v Orlických horách“, „v Deštném“, „z Deštného“ */
   name: string; region: string; at: string; from: string;
+  /** pod kterým nadpisem je v seznamu středisek */
+  mountains: Mountains;
   /** popis pro vyhledávače a náhledy odkazů, do 160 znaků */
   description: string;
   /** hlavní web areálu; news = stránka s aktuální zprávou */
