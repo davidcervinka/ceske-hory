@@ -15,9 +15,12 @@ Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovk
 | **Ještěd** nad Libercem | [horyzive.cz/jested](https://horyzive.cz/jested) |
 | **Jizerské hory** (Tanvaldský Špičák, Severák, Jizerská magistrála) | [horyzive.cz/jizerky](https://horyzive.cz/jizerky) |
 | **Klínovec** v Krušných horách | [horyzive.cz/klinovec](https://horyzive.cz/klinovec) |
+| **Plešivec** v Krušných horách | [horyzive.cz/plesivec](https://horyzive.cz/plesivec) |
 | **Lipno** na Šumavě | [horyzive.cz/lipno](https://horyzive.cz/lipno) |
 | **Dolní Morava** pod Králickým Sněžníkem | [horyzive.cz/dolni-morava](https://horyzive.cz/dolni-morava) |
 | **Kouty** nad Desnou v Jeseníkách | [horyzive.cz/kouty](https://horyzive.cz/kouty) |
+| **Praděd** – Ovčárna v Jeseníkách | [horyzive.cz/praded](https://horyzive.cz/praded) |
+| **Červenohorské sedlo** v Jeseníkách | [horyzive.cz/cervenohorske-sedlo](https://horyzive.cz/cervenohorske-sedlo) |
 
 Další česká střediska budou přibývat. [Jak přidat další](#další-střediska).
 
@@ -136,6 +139,9 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Skiareál Lipno](https://www.lipno.info) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování; zdroj dat areálu: www.holidayinfo.cz, © Sitour CZ |
 | [Horský resort Dolní Morava](https://www.dolnimorava.cz/provozni-doby) | otevřené sjezdovky, výška sněhu; lanovky podle textu na webu |
 | [Skiareál Kouty](https://kouty.cz) | otevřené sjezdovky, večerní lyžování; lanovky podle textu na webu, výška sněhu z mapy areálu od Holidayinfo, © Sitour CZ |
+| [Resort Praděd](https://www.resortpraded.cz/ski-areal/) | otevřené sjezdovky a vleky, výška sněhu, upravované běžecké trasy |
+| [Skiareál Červenohorské sedlo](https://cervenohorskesedlo.eu/vleky-a-lanovky/) | otevřené sjezdovky a vleky, večerní lyžování |
+| [Skiareál Plešivec](https://www.plesivec.cz) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování; teploty z mapy areálu od Holidayinfo, © Sitour CZ |
 | [Jizerská, o. p. s.](https://www.jizerskaops.cz/zimni-info/aktualni-uprava-stop/) | zprávy o úpravě Jizerské magistrály |
 | [ČHMÚ](https://opendata.chmi.cz) | naměřená teplota, sníh a vítr, výstrahy před větrem |
 | [Horská služba](https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose) | stupeň lavinového nebezpečí v Krkonoších (CC BY-SA 4.0) |
