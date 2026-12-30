@@ -30,6 +30,12 @@ export async function cached<T>(key: string, ttl: number, load: () => Promise<T>
 }
 export function clearCache(): void { store.clear(); }
 
+/** Funkce na Vercelu po odpovědi usne a rozdělaná práce se ztratí; tohle ji nechá doběhnout (stejně to dělá waitUntil z @vercel/functions). Jinde proces běží dál a není co řešit. */
+export function finishLater(work: Promise<unknown>): void {
+  const vercel = (globalThis as Record<symbol, { get?: () => { waitUntil?: (p: Promise<unknown>) => void } | undefined } | undefined>)[Symbol.for('@vercel/request-context')];
+  vercel?.get?.()?.waitUntil?.(work.catch(() => {}));
+}
+
 const UA = 'Mozilla/5.0 (compatible; ceske-hory/1.0)';
 export async function get(url: string, timeout = 8000): Promise<Response> {
   try { return await fetch(url, { headers: { 'user-agent': UA, 'accept-language': 'cs' }, signal: AbortSignal.timeout(timeout) }); }

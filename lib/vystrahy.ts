@@ -1,6 +1,6 @@
 /** Výstrahy ČHMÚ před větrem (opendata.chmi.cz, formát CAP). Patří sem i „výhled jevů“, kterým ČHMÚ varuje den až dva předem. Území se poznává podle obce s rozšířenou působností (číselník CISORP). */
 import type { WindWarning } from '../src/shared/types.ts';
-import { type Cached, cached, get, getText } from './cache.ts';
+import { type Cached, cached, finishLater, get, getText } from './cache.ts';
 import { decode } from './html.ts';
 
 const BASE = 'https://opendata.chmi.cz/meteorology/weather/alerts/cap/';
@@ -38,16 +38,17 @@ export function parseWind(xml: string): Wind[] {
 /** Výpis složky je malý, soubor má přes 1,5 MB, chodí nekomprimovaný a občas déle než 8 s: stahujeme ho, jen když vyjde nový, a dáme mu čas. */
 export const loadWind = () => cached('vystrahy', 20 * 60_000, async (): Promise<Wind[]> => {
   const name = newestFile(await getText(BASE)); if (!name) throw new Error('opendata.chmi.cz: ve složce nejsou výstrahy');
-  return (await cached(`vystrahy:${name}`, 24 * 3600_000, async () => parseWind(await getText(BASE + name, 25_000)))).value;
+  return (await cached(`vystrahy:${name}`, 24 * 3600_000, async () => parseWind(await getText(BASE + name, WHOLE)))).value;
 });
-/** Stav střediska na výstrahy dlouho nečeká. Na Vercelu si pro ně funkce chodí na vlastní /api/vystrahy, kterou drží CDN: každá nová instance by jinak znovu stahovala celý soubor. */
-const PATIENCE = 4000;
-export async function windSoon(site = process.env.VERCEL && process.env.VERCEL_PROJECT_PRODUCTION_URL): Promise<Cached<Wind[]>> {
-  if (site) {
-    const { value, error } = await cached('vystrahy:cdn', 5 * 60_000, async () => { const r = await get(`https://${site}/api/vystrahy`, PATIENCE); if (!r.ok) throw new Error('výstrahy ČHMÚ se teď nedaří načíst'); return await r.json() as { fetchedAt: number; wind: Wind[] }; });
-    return { value: value.wind, fetchedAt: value.fetchedAt, ...(error ? { error } : {}) };
-  }
+/** Stav střediska na výstrahy dlouho nečeká, stahování ale nechá doběhnout, ať je má další dotaz po ruce. Na Vercelu si pro ně funkce chodí na vlastní /api/vystrahy, kterou drží CDN: každá nová instance by jinak znovu stahovala celý soubor. */
+const PATIENCE = 4000, WHOLE = 25_000;
+const shared = async (site: string): Promise<Cached<Wind[]>> => {
+  const { value, error } = await cached('vystrahy:cdn', 5 * 60_000, async () => { const r = await get(`https://${site}/api/vystrahy`, WHOLE); if (!r.ok) throw new Error('výstrahy ČHMÚ se teď nedaří načíst'); return await r.json() as { fetchedAt: number; wind: Wind[] }; });
+  return { value: value.wind, fetchedAt: value.fetchedAt, ...(error ? { error } : {}) };
+};
+export function windSoon(site = process.env.VERCEL && process.env.VERCEL_PROJECT_PRODUCTION_URL): Promise<Cached<Wind[]>> {
+  const work = site ? shared(site) : loadWind(); finishLater(work);
   let t: ReturnType<typeof setTimeout> | undefined; const late = new Promise<never>((_, no) => { t = setTimeout(() => no(new Error('výstrahy ČHMÚ se ještě stahují')), PATIENCE); });
-  return Promise.race([loadWind(), late]).finally(() => clearTimeout(t));
+  return Promise.race([work, late]).finally(() => clearTimeout(t));
 }
 export const windFor = (all: Wind[], orp: string, now: number): WindWarning[] => all.filter((w) => w.orp.includes(orp) && (w.to === null || w.to > now)).map(({ orp: _, ...w }) => w);

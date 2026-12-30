@@ -41,6 +41,14 @@ describe('výstrahy bez dlouhého čekání', () => {
     vi.useFakeTimers(); chmu(9000); const first = windSoon('').then(() => null, (e: Error) => e.message); await vi.advanceTimersByTimeAsync(4000); expect(await first).toMatch(/ještě stahují/);
     await vi.advanceTimersByTimeAsync(5000); expect((await windSoon('')).value).toHaveLength(1);
   });
+  it('na Vercelu si řekne o dokončení stahování i po odeslání odpovědi', async () => {
+    const key = Symbol.for('@vercel/request-context'), kept: Promise<unknown>[] = [], g = globalThis as Record<symbol, unknown>; g[key] = { get: () => ({ waitUntil: (p: Promise<unknown>) => kept.push(p) }) };
+    try {
+      vi.useFakeTimers(); vi.stubGlobal('fetch', async () => { await new Promise((ok) => setTimeout(ok, 6000)); return Response.json({ fetchedAt: 5, wind: [] }); });
+      const first = windSoon('priklad.cz').then(() => null, (e: Error) => e.message); await vi.advanceTimersByTimeAsync(4000); expect(await first).toMatch(/ještě stahují/); expect(kept).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(2000); await kept[0]; expect(await windSoon('priklad.cz')).toEqual({ value: [], fetchedAt: 5 });
+    } finally { delete g[key]; }
+  });
   it('na ostrém webu se ptá vlastní adresy a čas stažení nechá původní', async () => {
     const asked: string[] = []; vi.stubGlobal('fetch', async (u: string) => { asked.push(u); return Response.json({ fetchedAt: 123, wind: parseWind(xml) }); });
     expect(await windSoon('priklad.cz')).toEqual({ value: parseWind(xml), fetchedAt: 123 }); await windSoon('priklad.cz'); expect(asked).toEqual(['https://priklad.cz/api/vystrahy']);
