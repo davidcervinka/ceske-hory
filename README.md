@@ -26,6 +26,7 @@ Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovk
 | **Zadov** a Churáňov na Šumavě | [horyzive.cz/zadov](https://horyzive.cz/zadov) |
 | **Dolní Morava** pod Králickým Sněžníkem | [horyzive.cz/dolni-morava](https://horyzive.cz/dolni-morava) |
 | **Kouty** nad Desnou v Jeseníkách | [horyzive.cz/kouty](https://horyzive.cz/kouty) |
+| **Kunčice** u Starého Města pod Sněžníkem | [horyzive.cz/kuncice](https://horyzive.cz/kuncice) |
 | **Praděd** – Ovčárna v Jeseníkách | [horyzive.cz/praded](https://horyzive.cz/praded) |
 | **Červenohorské sedlo** v Jeseníkách | [horyzive.cz/cervenohorske-sedlo](https://horyzive.cz/cervenohorske-sedlo) |
 | **Karlov** pod Pradědem v Jeseníkách | [horyzive.cz/karlov](https://horyzive.cz/karlov) |
@@ -160,6 +161,7 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Skiareál Malá Úpa](https://www.skimu.cz/zima/vleky-a-sjezdovky) | otevřené sjezdovky a vleky, výška sněhu, provozní doba |
 | [Skiareál Benecko](https://www.benecko.info/zima/skiareal-benecko/mapa-skiarealu/) | otevřené sjezdovky a vleky, výška sněhu, večerní lyžování; data dodává Holidayinfo, © Sitour CZ |
 | [Skiareál Mladé Buky](https://mladebuky.cz/lyzarske-centrum-ski-buky/) | otevřené sjezdovky a vleky, rozpis na dva týdny dopředu, výška sněhu |
+| [Skiareál Kunčice](https://skikuncice.cz/sjezdovky-lanovky-a-vleky) | otevřené sjezdovky a lanovky, výška sněhu, provozní doba |
 | [Jizerská, o. p. s.](https://www.jizerskaops.cz/zimni-info/aktualni-uprava-stop/) | zprávy o úpravě Jizerské magistrály |
 | [ČHMÚ](https://opendata.chmi.cz) | naměřená teplota, sníh a vítr, výstrahy před větrem |
 | [Horská služba](https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose) | stupeň lavinového nebezpečí v Krkonoších (CC BY-SA 4.0) |
