@@ -4,10 +4,11 @@ import { destne } from './destne.ts';
 import { jested } from './jested.ts';
 import { jizerky } from './jizerky.ts';
 import { ricky } from './ricky.ts';
+import { rokytnice } from './rokytnice.ts';
 import { spindl } from './spindl.ts';
 import type { Areal } from './typy.ts';
 
-export const AREALY: Record<Slug, Areal> = { destne, ricky, spindl, jested, jizerky };
+export const AREALY: Record<Slug, Areal> = { destne, ricky, spindl, jested, jizerky, rokytnice };
 /** středisko z adresy /api/…?misto=ricky; bez parametru Deštné, neznámé = null */
 export function slugOf(request: Request): Slug | null {
   const q = new URL(request.url).searchParams.get('misto');
