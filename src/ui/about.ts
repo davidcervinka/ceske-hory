@@ -1,4 +1,4 @@
-import { ago, time } from '../logic/format.ts';
+import { ago, dayKey, dayMonth, time } from '../logic/format.ts';
 import { dialog, h } from './dom.ts';
 import { problems } from './hero.ts';
 import { R, S, now } from './store.ts';
@@ -15,7 +15,7 @@ export function openAbout() {
     h('p', null, 'Stránka skládá veřejně dostupné údaje do jedné mapy. Rozhodující je vždycky to, co hlásí samotný areál, a značení na svahu.'),
     p.length > 0 && h('p', { class: 'warn' }, p.join(' ')),
     h('h3', null, 'Odkud to je'),
-    rows.map(r => h('div', { class: `src${r.ok ? '' : ' bad'}` }, h('i'), a(r.url, r.name), h('span', null, r.ok ? (r.fetchedAt ? `staženo ${ago(r.fetchedAt, n)}` : 'v pořádku') : 'teď nejde načíst'), h('small', null, r.what, r.dataAt && r.dataAt !== r.fetchedAt ? `; data z ${time(r.dataAt)}` : '', !r.ok && r.error ? `; ${r.error}` : ''))),
+    rows.map(r => h('div', { class: `src${r.ok ? '' : ' bad'}` }, h('i'), a(r.url, r.name), h('span', null, r.ok ? (r.fetchedAt ? `staženo ${ago(r.fetchedAt, n)}` : 'v pořádku') : 'teď nejde načíst'), h('small', null, r.what, r.dataAt && r.dataAt !== r.fetchedAt ? `; data z ${dayKey(r.dataAt) === dayKey(n) ? '' : `${dayMonth(dayKey(r.dataAt))} `}${time(r.dataAt)}` : '', !r.ok && r.error ? `; ${r.error}` : ''))),
     h('h3', null, 'Co je měřené a co předpověď'),
     h('p', null, `Tučné teploty a výška sněhu jsou naměřené automatickými stanicemi ČHMÚ${own ? ' a čidly areálu' : ''}. Chodí s jednou až dvěma hodinami zpoždění, proto je u nich vždy čas. Srážky, vítr nahoře a všechno od teď dál je předpověď modelu. Jestli jde o sníh nebo déšť, dopočítáváme z teploty a vlhkosti v dané výšce.`),
     h('p', null, S.cameras.some(c => c.image) ? 'Mlhu přes den poznáváme přímo ze snímků kamer: když na nich zmizí obrysy, zahalíme i mapu od té výšky nahoru. V noci a na příští dny se řídí předpovědí.' : 'Mlha na mapě se řídí předpovědí.'),
