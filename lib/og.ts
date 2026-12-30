@@ -5,7 +5,7 @@ import satori from 'satori';
 import { getPosition } from 'suncalc';
 import { addDays, capital, dayKey, onDay } from '../src/logic/format.ts';
 import { bestDays } from '../src/logic/nejlepsi.ts';
-import { nextSkiDay } from '../src/logic/state.ts';
+import { nextSkiDay, type Plan } from '../src/logic/state.ts';
 import { rateDay } from '../src/logic/verdict.ts';
 import type { Forecast, StationReading, Status } from '../src/shared/types.ts';
 import type { Slug, Stredisko } from '../src/strediska/typy.ts';
@@ -35,6 +35,7 @@ const SCENES: Record<Slug, { day: URL; night: URL }> = {
   herlikovice: { day: new URL('../public/og/herlikovice-den.jpg', import.meta.url), night: new URL('../public/og/herlikovice-noc.jpg', import.meta.url) },
   klinovec: { day: new URL('../public/og/klinovec-den.jpg', import.meta.url), night: new URL('../public/og/klinovec-noc.jpg', import.meta.url) },
   'dolni-morava': { day: new URL('../public/og/dolni-morava-den.jpg', import.meta.url), night: new URL('../public/og/dolni-morava-noc.jpg', import.meta.url) },
+  pec: { day: new URL('../public/og/pec-den.jpg', import.meta.url), night: new URL('../public/og/pec-noc.jpg', import.meta.url) },
 };
 const DISPLAY = 'Anybody, Anybody Ext', TEXT = 'Instrument, Instrument Ext';
 let fonts: Promise<{ name: string; weight: 500 | 600 | 800; style: 'normal'; data: Buffer }[]> | undefined;
@@ -59,7 +60,7 @@ export function headline(s: Status, now: number, f: Forecast | null = null): { t
   if (pistes.every((p) => p.open === null)) return { title: 'Jak se dnes lyžuje', sub: 'Stav sjezdovek se teď nepodařilo načíst' };
   const n = pistes.filter((p) => p.open).length, short = (h: string) => h.replace(/^0/, '');
   const count = `${r.pistes.filter((p) => p.open).length} z ${r.pistes.length} sjezdovek v provozu`;
-  const next = tomorrow?.day.some((k) => k.startsWith('sjezdovka')) ? `Zítra se jezdí od ${short(r.hoursDay.from)}` : null;
+  const next = tomorrow && !(tomorrow as Plan).guess && tomorrow.day.some((k) => k.startsWith('sjezdovka')) ? `Zítra se jezdí od ${short(r.hoursDay.from)}` : null;
   const evening = r.hoursEvening && today?.evening.length ? r.hoursEvening : null;
   if (!n) return (minutes >= toMinutes(r.hoursDay.to) && ahead(s, now, f)) || { title: 'Dnes se nejezdí', sub: next };
   if (minutes < toMinutes(r.hoursDay.to)) return { title: 'Dnes se jezdí', sub: `${count}, ${short(r.hoursDay.from)}–${short(r.hoursDay.to)}` };
