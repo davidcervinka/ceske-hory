@@ -22,6 +22,7 @@ Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovk
 | **Jizerské hory** (Tanvaldský Špičák, Severák, Jizerská magistrála) | [horyzive.cz/jizerky](https://horyzive.cz/jizerky) |
 | **Klínovec** v Krušných horách | [horyzive.cz/klinovec](https://horyzive.cz/klinovec) |
 | **Plešivec** v Krušných horách | [horyzive.cz/plesivec](https://horyzive.cz/plesivec) |
+| **Bublava** a Stříbrná v Krušných horách | [horyzive.cz/bublava](https://horyzive.cz/bublava) |
 | **Lipno** na Šumavě | [horyzive.cz/lipno](https://horyzive.cz/lipno) |
 | **Špičák** u Železné Rudy na Šumavě | [horyzive.cz/spicak](https://horyzive.cz/spicak) |
 | **Zadov** a Churáňov na Šumavě | [horyzive.cz/zadov](https://horyzive.cz/zadov) |
@@ -164,6 +165,7 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Skiareál Mladé Buky](https://mladebuky.cz/lyzarske-centrum-ski-buky/) | otevřené sjezdovky a vleky, rozpis na dva týdny dopředu, výška sněhu |
 | [Skiareál Kunčice](https://skikuncice.cz/sjezdovky-lanovky-a-vleky) | otevřené sjezdovky a lanovky, výška sněhu, provozní doba |
 | [Skiareál Kamenec](https://skikamenec.cz/lyzarske-trate) | otevřené sjezdovky a vleky, výška sněhu, večerní lyžování, teploty nahoře a dole |
+| [Skiareál Bublava – Stříbrná](https://www.bublava.cz/cs) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování |
 | [Jizerská, o. p. s.](https://www.jizerskaops.cz/zimni-info/aktualni-uprava-stop/) | zprávy o úpravě Jizerské magistrály |
 | [ČHMÚ](https://opendata.chmi.cz) | naměřená teplota, sníh a vítr, výstrahy před větrem |
 | [Horská služba](https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose) | stupeň lavinového nebezpečí v Krkonoších (CC BY-SA 4.0) |
