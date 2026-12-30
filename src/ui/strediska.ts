@@ -4,7 +4,7 @@ import { $, h, icon, narrow } from './dom.ts';
 import { R, setFold, setPanel } from './store.ts';
 
 export function initPlaces() {
-  const el = $<HTMLDetailsElement>('places'), all = Object.values(STREDISKA); el.classList.toggle('long', R.name.length > 10); if (all.length < 2) return;
+  const el = $<HTMLDetailsElement>('places'), all = Object.values(STREDISKA); el.classList.toggle('long', R.name.length > 10); el.classList.toggle('xlong', R.name.length > 17); if (all.length < 2) return;
   el.querySelector('summary')!.append(icon('fold'));
   const links = all.map(r => h('a', { href: r.path, 'aria-current': r === R ? 'page' : null }, r.name));
   el.append(h('nav', { 'aria-label': 'Střediska' }, MOUNTAINS.map(m => { const at = links.filter((_, i) => all[i].mountains === m); return at.length > 0 && h('div', null, h('h2', null, m), at); })));

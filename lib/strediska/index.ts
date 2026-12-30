@@ -13,10 +13,11 @@ import { rokytnice } from './rokytnice.ts';
 import { spindl } from './spindl.ts';
 import { herlikovice } from './herlikovice.ts';
 import { praded } from './praded.ts';
+import { cervenohorskeSedlo } from './cervenohorske-sedlo.ts';
 import type { Areal } from './typy.ts';
 import { plesivec } from './plesivec.ts';
 
-export const AREALY: Record<Slug, Areal> = { destne, ricky, spindl, jested, jizerky, rokytnice, herlikovice, klinovec, 'dolni-morava': dolniMorava, pec, kouty, lipno, praded, plesivec };
+export const AREALY: Record<Slug, Areal> = { destne, ricky, spindl, jested, jizerky, rokytnice, herlikovice, klinovec, 'dolni-morava': dolniMorava, pec, kouty, lipno, praded, plesivec, 'cervenohorske-sedlo': cervenohorskeSedlo };
 /** středisko z adresy /api/…?misto=ricky; bez parametru Deštné, neznámé = null */
 export function slugOf(request: Request): Slug | null {
   const q = new URL(request.url).searchParams.get('misto');
