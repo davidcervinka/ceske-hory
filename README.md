@@ -12,6 +12,7 @@ Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovk
 | **Černá hora – Pec** v Krkonoších (Janské Lázně, Pec, Velká Úpa, Černý Důl) | [horyzive.cz/pec](https://horyzive.cz/pec) |
 | **Rokytnice** v Krkonoších | [horyzive.cz/rokytnice](https://horyzive.cz/rokytnice) |
 | **Paseky** nad Jizerou v Krkonoších | [horyzive.cz/paseky](https://horyzive.cz/paseky) |
+| **Kamenec** v Jablonci nad Jizerou | [horyzive.cz/kamenec](https://horyzive.cz/kamenec) |
 | **Herlíkovice** a Bubákov v Krkonoších | [horyzive.cz/herlikovice](https://horyzive.cz/herlikovice) |
 | **Benecko** v Krkonoších | [horyzive.cz/benecko](https://horyzive.cz/benecko) |
 | **Mladé Buky** v Krkonoších | [horyzive.cz/mlade-buky](https://horyzive.cz/mlade-buky) |
@@ -162,6 +163,7 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Skiareál Benecko](https://www.benecko.info/zima/skiareal-benecko/mapa-skiarealu/) | otevřené sjezdovky a vleky, výška sněhu, večerní lyžování; data dodává Holidayinfo, © Sitour CZ |
 | [Skiareál Mladé Buky](https://mladebuky.cz/lyzarske-centrum-ski-buky/) | otevřené sjezdovky a vleky, rozpis na dva týdny dopředu, výška sněhu |
 | [Skiareál Kunčice](https://skikuncice.cz/sjezdovky-lanovky-a-vleky) | otevřené sjezdovky a lanovky, výška sněhu, provozní doba |
+| [Skiareál Kamenec](https://skikamenec.cz/lyzarske-trate) | otevřené sjezdovky a vleky, výška sněhu, večerní lyžování, teploty nahoře a dole |
 | [Jizerská, o. p. s.](https://www.jizerskaops.cz/zimni-info/aktualni-uprava-stop/) | zprávy o úpravě Jizerské magistrály |
 | [ČHMÚ](https://opendata.chmi.cz) | naměřená teplota, sníh a vítr, výstrahy před větrem |
 | [Horská služba](https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose) | stupeň lavinového nebezpečí v Krkonoších (CC BY-SA 4.0) |
