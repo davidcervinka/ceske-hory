@@ -15,6 +15,7 @@ Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovk
 | **Paseky** nad Jizerou v Krkonoších | [horyzive.cz/paseky](https://horyzive.cz/paseky) |
 | **Kamenec** v Jablonci nad Jizerou | [horyzive.cz/kamenec](https://horyzive.cz/kamenec) |
 | **Herlíkovice** a Bubákov v Krkonoších | [horyzive.cz/herlikovice](https://horyzive.cz/herlikovice) |
+| **Kněžický vrch** ve Vrchlabí | [horyzive.cz/knezicky-vrch](https://horyzive.cz/knezicky-vrch) |
 | **Benecko** v Krkonoších | [horyzive.cz/benecko](https://horyzive.cz/benecko) |
 | **Mladé Buky** v Krkonoších | [horyzive.cz/mlade-buky](https://horyzive.cz/mlade-buky) |
 | **Malá Úpa** v Krkonoších | [horyzive.cz/mala-upa](https://horyzive.cz/mala-upa) |
@@ -168,6 +169,7 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Skiareál Kamenec](https://skikamenec.cz/lyzarske-trate) | otevřené sjezdovky a vleky, výška sněhu, večerní lyžování, teploty nahoře a dole |
 | [Skiareál Bublava – Stříbrná](https://www.bublava.cz/cs) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování |
 | [Horský resort Buková hora](https://www.skibukovka.cz/cz/novinky/provozni-doba) | otevřené sjezdovky a lanovky, výška sněhu, provozní doba |
+| [Skiareál Vrchlabí – Kněžický vrch](https://www.skivrchlabi-knezice.cz/skiareal/) | otevřené sjezdovky a lanovky, výška sněhu, provozní doba |
 | [Jizerská, o. p. s.](https://www.jizerskaops.cz/zimni-info/aktualni-uprava-stop/) | zprávy o úpravě Jizerské magistrály |
 | [ČHMÚ](https://opendata.chmi.cz) | naměřená teplota, sníh a vítr, výstrahy před větrem |
 | [Horská služba](https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose) | stupeň lavinového nebezpečí v Krkonoších (CC BY-SA 4.0) |
