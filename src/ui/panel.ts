@@ -44,7 +44,7 @@ function item(x: PisteInfo | LiftInfo, kind: string, sub: string, open: boolean 
   const p = view().op.phase, from = p === 'den' && open === false && x.open ? x.hours?.day.from : undefined, later = from && hourOf(S.t) < parseHour(from);
   const label = later ? `od ${from.replace(/^0/, '').replace(':00', '')}` : open == null ? 'neznámo' : open ? (p === 'den' ? 'jezdí' : p === 'vecer' ? 'svítí' : p === 'pred' ? 'v plánu' : p === 'pauza' ? 'večer' : 'ano') : 'zavřeno';
   return h('button', { class: `item${open ? '' : ' off'}`, 'data-id': x.id, 'aria-current': S.selected === x.id ? 'true' : null, onclick: () => { select(x.id); focus(x.id); if (narrow.matches) setPanel(null); }, onpointerenter: () => hover(x.id), onpointerleave: () => hover(null), onfocus: () => hover(x.id), onblur: () => hover(null) },
-    mark({ code: x.code, kind, open: open ?? null }), h('span', null, h('b', null, x.name), h('small', null, sub + extra)), h('span', { class: `st ${open == null ? 'un' : open ? '' : 'no'}` }, kind !== 'lift' || label !== 'svítí' ? label : 'jezdí'));
+    mark({ code: x.code, kind, open: open ?? null }), h('span', null, h('b', null, x.name), h('small', null, (sub + extra).replace(/^, /, ''))), h('span', { class: `st ${open == null ? 'un' : open ? '' : 'no'}` }, kind !== 'lift' || label !== 'svítí' ? label : 'jezdí'));
 }
 const m = (n: number | null) => (n == null ? '' : `${num(n)} m`);
 /** řádek jedné sjezdovky nebo vleku, stejný v seznamu i na kartě u mapy */
