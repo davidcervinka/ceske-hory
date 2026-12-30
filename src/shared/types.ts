@@ -60,6 +60,8 @@ export interface Status {
   generatedAt: number;
   resort: {
     hoursDay: Hours; hoursEvening: Hours | null;
+    /** dny, na které areál večerní lyžování vypsal (RRRR-MM-DD), když plán nezveřejňuje; bez nich počítáme s každým večerem */
+    eveningDays?: string[];
     /** dnešní zpráva z webu areálu, zkrácená na první věty */
     message: string | null;
     /** zprávu jsme složili z údajů na webu my, takže nepatří do uvozovek */

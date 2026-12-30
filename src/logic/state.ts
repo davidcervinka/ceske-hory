@@ -36,14 +36,14 @@ export function planFor(status: Status | null, date: string): Plan | null {
   const { plan, pistes, lifts, seasonEnd } = status.resort, known = plan.find(p => p.date === date); if (known) return known;
   if (plan.length > 1 || date <= dayKey(status.generatedAt) || (seasonEnd && date > seasonEnd)) return null;
   const day = [...pistes, ...lifts].filter(x => x.open).map(x => x.id);
-  return day.some(isLift) ? { date, day, evening: litNow(status), guess: true } : null;
+  return day.some(isLift) ? { date, day, evening: litNow(status, date), guess: true } : null;
 }
-/** bez plánu: večer svítí osvětlené sjezdovky a k nim určené vleky, které jedou přes den */
-const litNow = (s: Status) => (s.resort.hoursEvening ? [...s.resort.pistes, ...s.resort.lifts].filter(x => x.lit && x.open && x.hours?.evening !== null).map(x => x.id) : []);
+/** bez plánu: večer svítí osvětlené sjezdovky a k nim určené vleky, které jedou přes den; když areál večery vypsal, jen v ty dny */
+const litNow = (s: Status, date: string) => (s.resort.hoursEvening && (s.resort.eveningDays?.includes(date) ?? true) ? [...s.resort.pistes, ...s.resort.lifts].filter(x => x.lit && x.open && x.hours?.evening !== null).map(x => x.id) : []);
 /** co jede na večerní lyžování; dnešek bez plánu odhadujeme stejně jako další dny */
 export function eveningFor(status: Status | null, date: string): string[] {
   const plan = planFor(status, date); if (plan) return plan.evening;
-  return status && !status.resort.plan.length && date === dayKey(status.generatedAt) ? litNow(status) : [];
+  return status && !status.resort.plan.length && date === dayKey(status.generatedAt) ? litNow(status, date) : [];
 }
 const isPiste = (id: string) => id.startsWith('sjezdovka:');
 const isLift = (id: string) => id.startsWith('vlek:');
@@ -80,8 +80,10 @@ export function operationAt(t: number, now: number, status: Status | null): Oper
   let known: Operation['known'] = plan ? (plan.guess ? 'odhad' : 'plan') : evening.length && (phase === 'pauza' || phase === 'vecer') ? 'odhad' : 'ne';
   // během denního provozu má dnešní hlášení areálu přednost před plánem (ráno a večer hlásí stav „teď“, ne plán)
   if (today && (phase === 'den' || (phase === 'pred' && !plan))) {
-    for (const x of [...status.resort.pistes, ...status.resort.lifts]) if (x.open != null) { open[x.id] = x.open; known = 'hlaseni'; } else if (!plan) delete open[x.id];   // bez plánu a bez hlášení je stav neznámý, ne „zavřeno“
+    for (const x of [...status.resort.pistes, ...status.resort.lifts]) if (x.open != null) { open[x.id] = x.open; known = 'hlaseni'; }
   }
+  // o čem areál mlčí, to není „zavřeno“: bez plánu zůstane stav neznámý
+  if ((!plan || plan.guess) && (phase === 'pred' || phase === 'den')) for (const x of [...status.resort.pistes, ...status.resort.lifts]) if (x.open == null) delete open[x.id];
   // části střediska s vlastní provozní dobou (Severák otevírá později než Špičák)
   for (const x of [...status.resort.pistes, ...status.resort.lifts]) {
     const own = x.hours && (phase === 'den' ? x.hours.day : phase === 'vecer' ? x.hours.evening : null);
