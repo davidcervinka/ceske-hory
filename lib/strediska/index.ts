@@ -23,13 +23,14 @@ import { paseky } from './paseky.ts';
 import { benecko } from './benecko.ts';
 import { kamenec } from './kamenec.ts';
 import { bublava } from './bublava.ts';
+import { bukovaHora } from './bukova-hora.ts';
 import type { Areal } from './typy.ts';
 import { plesivec } from './plesivec.ts';
 import { malaUpa } from './mala-upa.ts';
 import { mladeBuky } from './mlade-buky.ts';
 import { kuncice } from './kuncice.ts';
 
-export const AREALY: Record<Slug, Areal> = { destne, ricky, spindl, jested, jizerky, rokytnice, herlikovice, klinovec, 'dolni-morava': dolniMorava, pec, kouty, lipno, praded, plesivec, 'cervenohorske-sedlo': cervenohorskeSedlo, harrachov, zadov, bila, karlov, spicak, paseky, 'mala-upa': malaUpa, benecko, 'mlade-buky': mladeBuky, kuncice, kamenec, bublava };
+export const AREALY: Record<Slug, Areal> = { destne, ricky, spindl, jested, jizerky, rokytnice, herlikovice, klinovec, 'dolni-morava': dolniMorava, pec, kouty, lipno, praded, plesivec, 'cervenohorske-sedlo': cervenohorskeSedlo, harrachov, zadov, bila, karlov, spicak, paseky, 'mala-upa': malaUpa, benecko, 'mlade-buky': mladeBuky, kuncice, kamenec, bublava, 'bukova-hora': bukovaHora };
 /** středisko z adresy /api/…?misto=ricky; bez parametru Deštné, neznámé = null */
 export function slugOf(request: Request): Slug | null {
   const q = new URL(request.url).searchParams.get('misto');

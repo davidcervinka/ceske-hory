@@ -25,11 +25,12 @@ import { mladeBuky } from './mlade-buky.ts';
 import { kuncice } from './kuncice.ts';
 import { kamenec } from './kamenec.ts';
 import { bublava } from './bublava.ts';
+import { bukovaHora } from './bukova-hora.ts';
 import type { Slug, Stredisko } from './typy.ts';
 
 export { MOUNTAINS } from './typy.ts';
 export type { Mountains, Shot, Slug, Stredisko } from './typy.ts';
-export const STREDISKA: Record<Slug, Stredisko> = { destne, ricky, spindl, pec, rokytnice, herlikovice, jested, jizerky, klinovec, lipno, 'dolni-morava': dolniMorava, kouty, praded, plesivec, 'cervenohorske-sedlo': cervenohorskeSedlo, harrachov, zadov, bila, karlov, spicak, paseky, 'mala-upa': malaUpa, benecko, 'mlade-buky': mladeBuky, kuncice, kamenec, bublava };
+export const STREDISKA: Record<Slug, Stredisko> = { destne, ricky, spindl, pec, rokytnice, herlikovice, jested, jizerky, klinovec, lipno, 'dolni-morava': dolniMorava, kouty, praded, plesivec, 'cervenohorske-sedlo': cervenohorskeSedlo, harrachov, zadov, bila, karlov, spicak, paseky, 'mala-upa': malaUpa, benecko, 'mlade-buky': mladeBuky, kuncice, kamenec, bublava, 'bukova-hora': bukovaHora };
 export const isSlug = (s: string | null | undefined): s is Slug => !!s && Object.hasOwn(STREDISKA, s);
 /** středisko podle adresy stránky; '/' a neznámé = Deštné */
 export const byPath = (path: string): Stredisko => Object.values(STREDISKA).find((s) => s.path !== '/' && path.replace(/\/+$/, '') === s.path) ?? destne;

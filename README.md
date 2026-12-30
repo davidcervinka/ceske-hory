@@ -8,6 +8,7 @@ Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovk
 |---|---|
 | **Deštné** v Orlických horách | [horyzive.cz](https://horyzive.cz) |
 | **Říčky** v Orlických horách | [horyzive.cz/ricky](https://horyzive.cz/ricky) |
+| **Buková hora** v Orlických horách (Červená Voda, Čenkovice) | [horyzive.cz/bukova-hora](https://horyzive.cz/bukova-hora) |
 | **Špindlerův Mlýn** v Krkonoších | [horyzive.cz/spindl](https://horyzive.cz/spindl) |
 | **Černá hora – Pec** v Krkonoších (Janské Lázně, Pec, Velká Úpa, Černý Důl) | [horyzive.cz/pec](https://horyzive.cz/pec) |
 | **Rokytnice** v Krkonoších | [horyzive.cz/rokytnice](https://horyzive.cz/rokytnice) |
@@ -166,6 +167,7 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Skiareál Kunčice](https://skikuncice.cz/sjezdovky-lanovky-a-vleky) | otevřené sjezdovky a lanovky, výška sněhu, provozní doba |
 | [Skiareál Kamenec](https://skikamenec.cz/lyzarske-trate) | otevřené sjezdovky a vleky, výška sněhu, večerní lyžování, teploty nahoře a dole |
 | [Skiareál Bublava – Stříbrná](https://www.bublava.cz/cs) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování |
+| [Horský resort Buková hora](https://www.skibukovka.cz/cz/novinky/provozni-doba) | otevřené sjezdovky a lanovky, výška sněhu, provozní doba |
 | [Jizerská, o. p. s.](https://www.jizerskaops.cz/zimni-info/aktualni-uprava-stop/) | zprávy o úpravě Jizerské magistrály |
 | [ČHMÚ](https://opendata.chmi.cz) | naměřená teplota, sníh a vítr, výstrahy před větrem |
 | [Horská služba](https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose) | stupeň lavinového nebezpečí v Krkonoších (CC BY-SA 4.0) |
