@@ -3,7 +3,11 @@ import { Resvg } from '@resvg/resvg-js';
 import { encode } from 'jpeg-js';
 import satori from 'satori';
 import { getPosition } from 'suncalc';
-import type { StationReading, Status } from '../src/shared/types.ts';
+import { addDays, capital, dayKey, onDay } from '../src/logic/format.ts';
+import { bestDays } from '../src/logic/nejlepsi.ts';
+import { nextSkiDay } from '../src/logic/state.ts';
+import { rateDay } from '../src/logic/verdict.ts';
+import type { Forecast, StationReading, Status } from '../src/shared/types.ts';
 import type { Slug, Stredisko } from '../src/strediska/typy.ts';
 import { prague, toMinutes } from './cas.ts';
 
@@ -34,8 +38,18 @@ const loadFonts = () => (fonts ??= Promise.all(FONTS.map(async (f) => ({ name: f
 
 export function plural(n: number, one: string, few: string, many: string): string { return n === 1 ? one : n >= 2 && n <= 4 ? few : many; }
 
+/** Po zavření koho zajímá dnešek: který den vyjet a jak bude ten nejbližší. Bez předpovědi null. */
+export function ahead(s: Status, now: number, f: Forecast | null): { title: string; sub: string } | null {
+  const next = nextSkiDay(s, now), today = dayKey(now), best = bestDays(Array.from({ length: 7 }, (_, i) => addDays(today, i)), now, s, f);
+  if (!next || !best) return null;
+  const v = rateDay(next, now, s, f), top = [...best.days].sort((a, b) => b.rank! - a.rank!)[0]!, h = s.resort.hoursDay, short = (x: string) => x.replace(/^0/, '');
+  if (!v.brief) return null;
+  // „spíš ne“ nevydáváme za tip
+  return { title: top.level === 'spisne' ? v.title : `Nejlíp ${onDay(top.date, now)}`, sub: `${capital(onDay(next, now))} ${short(h.from)}–${short(h.to)}: ${v.brief}` };
+}
+
 /** Titulek podle dnešního provozu a hodin */
-export function headline(s: Status, now: number): { title: string; sub: string | null } {
+export function headline(s: Status, now: number, f: Forecast | null = null): { title: string; sub: string | null } {
   const { date, minutes } = prague(now), r = s.resort, pistes = r.pistes.filter((p) => p.difficulty !== 'detska');
   const i = r.plan.findIndex((d) => d.date === date), today = r.plan[i], tomorrow = i >= 0 ? r.plan[i + 1] : undefined;
   if (pistes.every((p) => p.open === null)) return { title: 'Jak se dnes lyžuje', sub: 'Stav sjezdovek se teď nepodařilo načíst' };
@@ -43,13 +57,13 @@ export function headline(s: Status, now: number): { title: string; sub: string |
   const count = `${r.pistes.filter((p) => p.open).length} z ${r.pistes.length} sjezdovek v provozu`;
   const next = tomorrow?.day.some((k) => k.startsWith('sjezdovka')) ? `Zítra se jezdí od ${short(r.hoursDay.from)}` : null;
   const evening = r.hoursEvening && today?.evening.length ? r.hoursEvening : null;
-  if (!n) return { title: 'Dnes se nejezdí', sub: next };
+  if (!n) return (minutes >= toMinutes(r.hoursDay.to) && ahead(s, now, f)) || { title: 'Dnes se nejezdí', sub: next };
   if (minutes < toMinutes(r.hoursDay.to)) return { title: 'Dnes se jezdí', sub: `${count}, ${short(r.hoursDay.from)}–${short(r.hoursDay.to)}` };
   if (evening && minutes < toMinutes(evening.to)) {
     const e = pistes.filter((p) => today!.evening.includes(p.id)).length;
     return { title: 'Dnes se jezdí i večer', sub: `${e} ${plural(e, 'osvětlená sjezdovka', 'osvětlené sjezdovky', 'osvětlených sjezdovek')}, ${short(evening.from)}–${short(evening.to)}` };
   }
-  return { title: 'Dnes už je zavřeno', sub: next };
+  return ahead(s, now, f) ?? { title: 'Dnes už je zavřeno', sub: next };
 }
 
 export const temp = (t: number | null): string => (t === null ? 'bez dat' : `${(Math.round(t * 10) / 10).toLocaleString('cs-CZ', { minimumFractionDigits: 1 }).replace('-', '−')} °C`);
@@ -86,10 +100,10 @@ export function measuredAt(stations: StationReading[]): string | null {
   return a === b ? a : `${a}–${b}`;
 }
 
-export async function renderOg(s: Status, r: Stredisko, now = Date.now()): Promise<Buffer> {
+export async function renderOg(s: Status, r: Stredisko, now = Date.now(), f: Forecast | null = null): Promise<Buffer> {
   const { bg, dark, sun } = sky(now, r.center), scene = await jpeg(dark ? SCENES[r.slug].night : SCENES[r.slug].day), onPistes = pisteSnow(s), ink = dark ? '#FFFFFF' : INK;
   // čidla areálu bez měření sněhu sem nepatří, „bez dat“ by vypadalo jako porucha
-  const { title, sub } = headline(s, now), stations = s.stations.filter((x) => x.snowCm !== null || x.owner !== 'areal'), measured = measuredAt(stations);
+  const { title, sub } = headline(s, now, f), stations = s.stations.filter((x) => x.snowCm !== null || x.owner !== 'areal'), measured = measuredAt(stations);
   const when = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', weekday: 'long', day: 'numeric', month: 'long' }).format(now);
   const img = (src: string, style: Style): Node => ({ type: 'img', props: { src, style: { position: 'absolute', ...style }, width: style.width, height: style.height } });
   const tree = el({ width: W, height: H, position: 'relative', flexDirection: 'column', justifyContent: 'space-between', backgroundImage: bg, fontFamily: TEXT },

@@ -8,6 +8,7 @@ import { byPath, isSlug, STREDISKA, type Slug } from '../src/strediska/index.ts'
 const read = <T>(slug: Slug, f: string) => JSON.parse(readFileSync(`public/data/${slug}/${f}`, 'utf8')) as T;
 describe('adresy', () => {
   it('kořen a neznámá adresa vedou na Deštné', () => { for (const p of ['/', '/neni', '/index.html']) expect(byPath(p).slug).toBe('destne'); expect(byPath('/ricky/').slug).toBe('ricky'); expect(byPath('/spindl').slug).toBe('spindl'); });
+  it('stránka 404 nabízí všechna střediska', () => { const html = readFileSync('public/404.html', 'utf8'); for (const r of Object.values(STREDISKA)) expect(html).toContain(`<a href="${r.path}">${r.name}</a>`); });
   it('slug z cizího vstupu', () => { expect(isSlug('ricky')).toBe(true); for (const x of ['constructor', '__proto__', '', null, undefined]) expect(isSlug(x)).toBe(false); });
 });
 describe.each(Object.keys(STREDISKA) as Slug[])('%s', (slug) => {
@@ -38,5 +39,6 @@ describe.each(Object.keys(STREDISKA) as Slug[])('%s', (slug) => {
     for (const t of tours) { t.lines.forEach(inside); inside([t.label, t.label]); expect(t.id).toBe(`skialp:${t.code}`); expect(t.lengthKm).toBeGreaterThan(1); expect(t.topM).toBeLessThan(1603); }
     for (const x of [...r.tours.items, ...r.tours.rules]) expect(x.url).toMatch(/^https:/); expect(areal.avalanche, 'bez lavinové předpovědi skialp neukazujeme').toMatch(/^https:/);
   });
+  it('ví, pro které území platí výstrahy ČHMÚ', () => expect(areal.orp).toMatch(/^[1-8]\d{3}$/));
   it('kamery bez svolení nemají snímek ani video', () => { for (const c of areal.cameras) { expect(c.pageUrl).toMatch(/^https:/); if (!c.allowed) expect(c.fogAt).toBeUndefined(); } if (slug !== 'destne') expect(areal.cameras.some((c) => c.allowed)).toBe(false); });
 });

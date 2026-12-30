@@ -23,7 +23,7 @@ Další česká střediska budou přibývat. [Jak přidat další](#další-stř
 - **Hodnocení dne** jednou větou („V sobotu dobrý den na lyže“) a důvody pod ním.
 - **3D mapa areálu** ze skutečného výškopisu. Otevřené tratě svítí, zavřené jsou čárkované, podle výšky padá sníh nebo déšť a lanovky jezdí, jen když opravdu jezdí.
 - **Počasí po hodinách na 7 dní** pro horní a dolní stanici. Naměřené hodnoty jsou odlišené od předpovědi.
-- **Nejlepší den** v příštím týdnu.
+- **Nejlepší den** v příštím týdnu. Dny se silným větrem nebo s výstrahou ČHMÚ nedoporučí, dokud je v týdnu klidnější.
 - **Mlha podle kamer:** kde na snímcích zmizí obrysy, zahalí se i mapa.
 - **Běžky** (Orlické hory): kdy kudy projela rolba, kde rolby právě jsou a poslední zprávy z hor.
 - **Jizerská magistrála:** poslední zpráva o úpravě, odkud a kudy je upraveno a na co si dát pozor.
@@ -98,7 +98,7 @@ Všechno, čím se střediska liší, je v pěti souborech. Nejlíp poslouží o
 | Soubor | Co v něm je |
 |---|---|
 | `src/strediska/<slug>.ts` | jméno, adresa, střed mapy, výšky pro předpověď, pohledy |
-| `lib/strediska/<slug>.ts` | čtečka webu areálu, nejbližší stanice ČHMÚ, kamery |
+| `lib/strediska/<slug>.ts` | čtečka webu areálu, nejbližší stanice ČHMÚ, území pro výstrahy, kamery |
 | `scripts/strediska/<slug>.py` | výřez mapy a ruční doladění |
 | `scripts/strediska/<slug>_sit.py` | tratě a vleky z OpenStreetMap a mapy areálu |
 | `test/server/<slug>.test.ts` | testy čtečky nad uloženou ukázkou webu |
@@ -123,7 +123,7 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Skiareál Ještěd](https://www.skijested.cz) | otevřené sjezdovky a lanovky, sníh na tratích |
 | [Skiaréna Jizerky](https://www.skijizerky.cz) | otevřené sjezdovky a vleky na Tanvaldském Špičáku a Severáku, výška sněhu |
 | [Jizerská, o. p. s.](https://www.jizerskaops.cz/zimni-info/aktualni-uprava-stop/) | zprávy o úpravě Jizerské magistrály |
-| [ČHMÚ](https://opendata.chmi.cz) | naměřená teplota, sníh a vítr |
+| [ČHMÚ](https://opendata.chmi.cz) | naměřená teplota, sníh a vítr, výstrahy před větrem |
 | [Horská služba](https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose) | stupeň lavinového nebezpečí v Krkonoších (CC BY-SA 4.0) |
 | [Správa KRNAP](https://www.krnap.cz/navstevnici/zimni-aktivity/skialpy/trasy-pro-skialpinisty/popis-tras/) a [krkonose.eu](https://www.krkonose.eu) | skialpové trasy ve Špindlu |
 | [Open-Meteo](https://open-meteo.com) | předpověď (CC BY 4.0) |

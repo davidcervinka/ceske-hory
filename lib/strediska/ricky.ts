@@ -139,6 +139,7 @@ const ttnet = (id: string, name: string): CameraDef => ({ id, name, place: 'Ski 
 export const ricky: Areal = {
   load,
   // vrchol: nejbližší měření sněhu na témže hřebeni, 9 km severně; obě stanice lanovky mají vlastní čidlo areálu
+  orp: '5213',   // Rychnov nad Kněžnou
   stations: [
     { id: 'vrchol', name: 'Velká Deštná', elevation: 1105, wsi: '0-203-0-10201053001', rainWsi: null },
     // jen sníh pro mapu: údolí ho mívá mnohem míň než hřeben

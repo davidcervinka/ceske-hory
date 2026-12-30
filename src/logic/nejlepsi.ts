@@ -21,8 +21,10 @@ export function bestDays(dates: string[], now: number, status: Status | null, fo
   const todayOn = op.phase === 'pred' || (op.phase === 'den' && now < pragueTime(today, op.hoursDay!.to) - 2 * HOUR);
   const list = dates.filter(d => d >= today && d <= addDays(today, 6) && (d !== today || todayOn)).map(d => rateDay(d, now, status, forecast)).filter(v => v.rank != null);
   if (list.length < 2) return null;
-  const top = [...list].sort((a, b) => b.rank! - a.rank!), best = top[0], near = top.filter(v => v.rank! >= best.rank! - CLOSE && v.level === best.level);
-  const alike = near.length >= Math.max(4, list.length - 1);
+  // den, kdy můžou lanovky stát kvůli větru, doporučíme jen tehdy, když klidné dny za nic nestojí
+  const calm = list.filter(v => !v.windy), pool = calm.some(v => v.level !== 'spisne') ? calm : list;
+  const top = [...pool].sort((a, b) => b.rank! - a.rank!), best = top[0], near = top.filter(v => v.rank! >= best.rank! - CLOSE && v.level === best.level);
+  const alike = pool.length === list.length && near.length >= Math.max(4, list.length - 1);
   const days = (alike ? [best] : near.slice(0, 2)).sort((a, b) => (a.date < b.date ? -1 : 1)).map(v => ({ ...v, far: v.date > addDays(today, 3) }));
   const title = best.level === 'spisne' ? 'Příštích 7 dní nic moc, nejlíp asi' : alike ? 'Příštích 7 dní vychází podobně, o kousek líp' : best.level === 'jdeto' ? 'Z příštích 7 dní vychází nejlíp' : `${days.length > 1 ? 'Nejlepší dny' : 'Nejlepší den'} v příštích 7 dnech`;
   const short = best.level === 'spisne' ? 'Týden nic moc, nejlíp' : alike ? 'Dny jsou podobné, líp' : best.level === 'jdeto' ? 'Z týdne nejlíp' : days.length > 1 ? 'Nejlepší dny' : 'Nejlepší den';

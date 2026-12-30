@@ -8,7 +8,7 @@ export function openAbout() {
   const n = now(), rows: { name: string; url: string; ok: boolean; fetchedAt: number | null; dataAt: number | null; error?: string; what: string }[] = [];
   const st = S.status?.stations ?? [], names = st.filter(s => s.owner !== 'areal').map(s => s.name), own = st.some(s => s.owner === 'areal'), snow = S.status?.resort.pistes.some(p => p.snowCm != null);
   const WHAT: Record<string, string> = { areal: R.sourceNote, serlich: 'provoz a kamera menšího areálu', chmu: `teplota, sníh a vítr ze ${names.length === 1 ? 'stanice' : 'stanic'} ${names.join(', ').replace(/, ([^,]*)$/, ' a $1')}`, openmeteo: 'předpověď po hodinách pro tři výšky',
-    bezky: 'poslední průjezdy rolb, jejich poloha a zprávy', facebook: 'příspěvky stránky Běžky Deštné', uprava: 'zprávy o úpravě běžeckých stop', horska: `stupeň lavinového nebezpečí ${R.region}, licence CC BY-SA 4.0` };
+    bezky: 'poslední průjezdy rolb, jejich poloha a zprávy', facebook: 'příspěvky stránky Běžky Deštné', uprava: 'zprávy o úpravě běžeckých stop', horska: `stupeň lavinového nebezpečí ${R.region}, licence CC BY-SA 4.0`, vystrahy: 'výstrahy a předběžná varování před větrem' };
   for (const s of [...(S.status?.sources ?? []), ...(S.forecast ? [S.forecast.source] : []), ...(S.nordic?.sources ?? []), ...(S.word?.sources ?? [])]) rows.push({ ...s, what: WHAT[s.id] ?? '' });
   const p = problems();
   dialog('about', 'O datech',
@@ -23,13 +23,15 @@ export function openAbout() {
     R.nordic?.report && h('h3', null, R.tours ? 'Běžecké a skialpové trasy' : 'Běžecké trasy'),
     R.nordic?.report && h('p', null, R.nordic.report.live ? ['Čáry na mapě jsou z OpenStreetMap. Odkud a kudy se upravovalo, bereme ze zpráv, které píše ', a(R.nordic.report.url, R.nordic.report.name), ' Polohu roleb neznáme. '] : [`Běžecké trasy jsou z OpenStreetMap. ${R.nordic.report.say ?? 'Jejich denní úpravu tady neznáme.'} ${R.nordic.report.say ? 'Víc je na ' : 'Živě ji ukazují '}`, a(R.nordic.report.url, R.nordic.report.name), '. '], R.tours && ['Skialpové trasy vedeme podle popisu ', a('https://www.krnap.cz/navstevnici/zimni-aktivity/skialpy/trasy-pro-skialpinisty/popis-tras/', 'Správy KRNAP'), ' a webu ', a('https://www.krkonose.eu', 'krkonose.eu'), '. Délky a převýšení počítáme z výškopisu.']),
     h('h3', null, 'Jak vzniká hodnocení dne'),
-    h('p', null, 'Jsou to jednoduchá pravidla: kolik tratí jede, jestli prší, jak moc je nad nulou, jestli v noci přimrzlo, kolik napadlo a jestli nárazy větru nepřesáhnou 60 km/h. Je to vodítko, ne záruka. Nejlepší dny vybíráme podle stejných pravidel; předpověď na víc než tři dny dopředu se ještě může změnit.'),
+    h('p', null, 'Jsou to jednoduchá pravidla: kolik tratí jede, jestli prší, jak moc je nad nulou, jestli v noci přimrzlo, kolik napadlo a jestli nárazy větru nepřesáhnou 60 km/h nebo před větrem nevaruje ČHMÚ. Takový den mezi nejlepší nedáme, dokud je v týdnu klidnější. Hodnocení je vodítko, ne záruka. Nejlepší dny vybíráme podle stejných pravidel; předpověď na víc než tři dny dopředu se ještě může změnit.'),
     h('h3', null, 'Ovládání mapy'),
     h('p', null, 'Tažením mapu otáčíte, kolečkem nebo tlačítky + a − přibližujete. Na klávesnici ji posouvají šipky, + a − fungují taky. Předpověď dole jde skrýt tlačítkem vpravo.'),
     h('h3', null, 'Na svahu bez signálu'),
     h('p', null, 'Po první návštěvě se stránka otevře i bez připojení. Ukáže poslední známý stav, nejvýš dva dny starý, a napíše, z kdy je.'),
     h('h3', null, 'Co je jen na okrasu'),
     h('p', null, 'Terén, lesy, domy, tratě a vleky stojí na skutečných místech podle výškopisu ČÚZK, OpenStreetMap a mapy areálu. Pro přehlednost je krajina svisle převýšená a stromy, domy a sedačky větší než ve skutečnosti. Lyžaři, mraky a hustota sněžení jsou ilustrace.'),
+    h('h3', null, 'Počítání návštěv'),
+    h('p', null, 'Počítáme, kolikrát se stránka otevřela, bez cookies a přes službu Vercel. Vidíme přitom, z jakého webu, země a města a na jakém zařízení návštěva přišla, ne čí byla.'),
     h('h3', null, 'Autoři podkladů'),
     h('p', null, a('https://geoportal.cuzk.gov.cz', 'Výškopis © ČÚZK'), ', ', a('https://www.openstreetmap.org/copyright', 'mapa © přispěvatelé OpenStreetMap'), ', ', a('https://open-meteo.com', 'předpověď Open-Meteo'), ', ', a('https://opendata.chmi.cz', 'měření ČHMÚ'), '. Snímky a videa kamer patří provozovatelům areálů. Stránka není oficiálním webem areálu.'));
 }

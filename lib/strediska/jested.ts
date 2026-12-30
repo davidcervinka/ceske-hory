@@ -199,6 +199,7 @@ const cam = (id: string, name: string): CameraDef => ({ id, name, place: 'Skiare
 export const jested: Areal = {
   load,
   // Na Ještědu ani jinde na hřebeni stanice ČHMÚ s otevřenými daty není, výš proto platí předpověď. Liberec sníh neměří.
+  orp: '5105',   // Liberec
   stations: [{ id: 'dole', name: 'Liberec', elevation: 398, wsi: '0-20000-0-11603', rainWsi: '0-20000-0-11603' }],
   cameras: [cam('skalka-horni-stanice', 'Skalka, horní stanice'), cam('skalka-dolni-stanice', 'Skalka, dolní stanice'), cam('jested-f10-dolni-stanice', 'F10, dolní stanice'), cam('plane', 'Pláně')],
 };

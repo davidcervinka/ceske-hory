@@ -11,6 +11,8 @@ await rm(OUT, { recursive: true, force: true });
 
 // veřejná adresa pro náhledy odkazů; po připojení vlastní domény se změní sama
 if (!process.env.VITE_SITE_URL && process.env.VERCEL_PROJECT_PRODUCTION_URL) process.env.VITE_SITE_URL = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+// návštěvy počítá jen ostrý web, ne náhledy ani cizí kopie
+if (process.env.VERCEL_ENV === 'production') process.env.VITE_NAVSTEVY = '1';
 await build({ build: { outDir: `${OUT}/static`, emptyOutDir: true } });
 
 // api/*.ts v jednom souboru; resvg je nativní modul, ten se přikládá vedle

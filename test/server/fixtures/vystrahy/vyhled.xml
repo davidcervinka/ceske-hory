@@ -1,0 +1,269 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>2.49.0.0.203.0.CZ.261230091022.XOCZ50_OKPR_000454</identifier>
+  <sender>chmi@chmi.cz</sender>
+  <sent>2026-12-30T10:10:22+01:00</sent>
+  <status>Actual</status>
+  <msgType>Alert</msgType>
+  <scope>Public</scope>
+  <incidents></incidents>
+  <info>
+    <language>cs</language>
+    <category>Met</category>
+    <event>Žádná výstraha před větrem</event>
+    <responseType>None</responseType>
+    <urgency>Immediate</urgency>
+    <severity>Minor</severity>
+    <certainty>Unlikely</certainty>
+    <onset>2026-12-30T10:07:13+01:00</onset>
+    <senderName>ČHMÚ</senderName>
+    <description></description>
+    <instruction></instruction>
+    <web>https://vystrahy-cr.chmi.cz/</web>
+    <area>
+      <areaDesc>Hlavní město Praha</areaDesc>
+      <geocode>
+        <valueName>CISORP</valueName>
+        <value>1100</value>
+      </geocode>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>CZ01100</value>
+      </geocode>
+    </area>
+    <area>
+      <areaDesc>Liberecký kraj</areaDesc>
+      <geocode>
+        <valueName>CISORP</valueName>
+        <value>5105</value>
+      </geocode>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>CZ05105</value>
+      </geocode>
+      <geocode>
+        <valueName>CISORP</valueName>
+        <value>5108</value>
+      </geocode>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>CZ05108</value>
+      </geocode>
+    </area>
+    <area>
+      <areaDesc>Královéhradecký kraj</areaDesc>
+      <geocode>
+        <valueName>CISORP</valueName>
+        <value>5202</value>
+      </geocode>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>CZ05202</value>
+      </geocode>
+      <geocode>
+        <valueName>CISORP</valueName>
+        <value>5213</value>
+      </geocode>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>CZ05213</value>
+      </geocode>
+      <geocode>
+        <valueName>CISORP</valueName>
+        <value>5215</value>
+      </geocode>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>CZ05215</value>
+      </geocode>
+    </area>
+  </info>
+  <info>
+    <language>cs</language>
+    <category>Met</category>
+    <event>Výhled jevů</event>
+    <urgency>Future</urgency>
+    <severity>Unknown</severity>
+    <certainty>Unknown</certainty>
+    <audience>veřejnost, HZS, web</audience>
+    <eventCode>
+      <valueName>SIVS</valueName>
+      <value>OUTLOOK</value>
+    </eventCode>
+    <onset>2027-01-01T21:00:00+01:00</onset>
+    <expires>2027-01-02T12:00:00+01:00</expires>
+    <senderName>ČHMÚ</senderName>
+    <description>Nárazy větru jižních směrů se mohou místy pohybovat kolem 70 km/h, v horských a exponovaných polohách i kolem 90 km/h. Na horách se mohou místy tvořit sněhové jazyky a závěje. Předběžné varování.
+
+Možné komplikace v dopravě, energetice a dalších odvětvích, škody na majetku, omezení venkovních aktivit nebo i ohrožení zdraví člověka.</description>
+    <instruction>Sledovat výstrahy v mobilní aplikaci ČHMÚ nebo na webových stránkách www.chmi.cz.</instruction>
+    <web>https://vystrahy-cr.chmi.cz/</web>
+    <parameter>
+      <valueName>situation</valueName>
+      <value></value>
+    </parameter>
+    <parameter>
+      <valueName>eventEndingTime</valueName>
+      <value>2027-01-02T12:00:00+01:00</value>
+    </parameter>
+    <parameter>
+      <valueName>awareness_level</valueName>
+      <value>2; yellow; Moderate</value>
+    </parameter>
+    <parameter>
+      <valueName>awareness_type</valueName>
+      <value>11; unknown</value>
+    </parameter>
+    <area>
+      <areaDesc>Hlavní město Praha</areaDesc>
+      <geocode>
+        <valueName>CISORP</valueName>
+        <value>1100</value>
+      </geocode>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>CZ01100</value>
+      </geocode>
+    </area>
+    <area>
+      <areaDesc>Liberecký kraj</areaDesc>
+      <geocode>
+        <valueName>CISORP</valueName>
+        <value>5105</value>
+      </geocode>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>CZ05105</value>
+      </geocode>
+      <geocode>
+        <valueName>CISORP</valueName>
+        <value>5108</value>
+      </geocode>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>CZ05108</value>
+      </geocode>
+    </area>
+    <area>
+      <areaDesc>Královéhradecký kraj</areaDesc>
+      <geocode>
+        <valueName>CISORP</valueName>
+        <value>5202</value>
+      </geocode>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>CZ05202</value>
+      </geocode>
+      <geocode>
+        <valueName>CISORP</valueName>
+        <value>5213</value>
+      </geocode>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>CZ05213</value>
+      </geocode>
+      <geocode>
+        <valueName>CISORP</valueName>
+        <value>5215</value>
+      </geocode>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>CZ05215</value>
+      </geocode>
+    </area>
+  </info>
+  <info>
+    <language>en-GB</language>
+    <category>Met</category>
+    <event>Severe Weather Outlook</event>
+    <urgency>Future</urgency>
+    <severity>Unknown</severity>
+    <certainty>Unknown</certainty>
+    <audience>public, FRS, website</audience>
+    <eventCode>
+      <valueName>SIVS</valueName>
+      <value>OUTLOOK</value>
+    </eventCode>
+    <onset>2027-01-01T21:00:00+01:00</onset>
+    <expires>2027-01-02T12:00:00+01:00</expires>
+    <senderName>ČHMÚ</senderName>
+    <description>Wind gusts from southerly directions may reach around 70 km/h in places, and around 90 km/h in mountainous and exposed areas. In the mountains, snowdrifts and accumulations of wind-blown snow may form in some locations. Preliminary warning.
+
+Possible complications in transport, energy industry, and other sectors; property damage; restrictions on outdoor activities; or even threats to human health.</description>
+    <instruction>Follow weather warnings website www.chmi.cz.</instruction>
+    <web>https://vystrahy-cr.chmi.cz/</web>
+    <parameter>
+      <valueName>situation</valueName>
+      <value></value>
+    </parameter>
+    <parameter>
+      <valueName>eventEndingTime</valueName>
+      <value>2027-01-02T12:00:00+01:00</value>
+    </parameter>
+    <parameter>
+      <valueName>awareness_level</valueName>
+      <value>2; yellow; Moderate</value>
+    </parameter>
+    <parameter>
+      <valueName>awareness_type</valueName>
+      <value>11; unknown</value>
+    </parameter>
+    <area>
+      <areaDesc>Hlavní město Praha</areaDesc>
+      <geocode>
+        <valueName>CISORP</valueName>
+        <value>1100</value>
+      </geocode>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>CZ01100</value>
+      </geocode>
+    </area>
+    <area>
+      <areaDesc>Liberecký kraj</areaDesc>
+      <geocode>
+        <valueName>CISORP</valueName>
+        <value>5105</value>
+      </geocode>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>CZ05105</value>
+      </geocode>
+      <geocode>
+        <valueName>CISORP</valueName>
+        <value>5108</value>
+      </geocode>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>CZ05108</value>
+      </geocode>
+    </area>
+    <area>
+      <areaDesc>Královéhradecký kraj</areaDesc>
+      <geocode>
+        <valueName>CISORP</valueName>
+        <value>5202</value>
+      </geocode>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>CZ05202</value>
+      </geocode>
+      <geocode>
+        <valueName>CISORP</valueName>
+        <value>5213</value>
+      </geocode>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>CZ05213</value>
+      </geocode>
+      <geocode>
+        <valueName>CISORP</valueName>
+        <value>5215</value>
+      </geocode>
+      <geocode>
+        <valueName>EMMA_ID</valueName>
+        <value>CZ05215</value>
+      </geocode>
+    </area>
+  </info>
+</alert>

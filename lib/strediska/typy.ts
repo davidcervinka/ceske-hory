@@ -30,6 +30,8 @@ export interface Areal {
   /** Nikdy nevyhodí chybu: když web areálu neodpovídá, vrátí známý seznam s open: null a zdroj s ok: false. */
   load(now: number): Promise<ResortData>;
   stations: StationDef[];
+  /** číslo obce s rozšířenou působností (číselník ČSÚ CISORP), podle něj platí výstrahy ČHMÚ */
+  orp: string;
   cameras: CameraDef[];
   /** stránka Horské služby s lavinovou předpovědí pro tohle pohoří */
   avalanche?: string;

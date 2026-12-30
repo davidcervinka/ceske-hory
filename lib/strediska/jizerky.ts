@@ -175,6 +175,7 @@ const cam = (a: Part, id: string, name: string): CameraDef => ({ id, name, place
 
 export const jizerky: Areal = {
   load,
+  orp: '5108',   // Tanvald
   stations: [
     // Rozmezí je křižovatka magistrály na náhorní plošině; srážky a vítr neměří, déšť proto bere ze Smědavy
     { id: 'vrchol', name: 'Rozmezí', elevation: 993, wsi: '0-203-0-10501061001', rainWsi: '0-203-0-20410001101' },

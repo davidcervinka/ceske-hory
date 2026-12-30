@@ -21,7 +21,7 @@ export function outdated(): string | null {
 export function problems(): string[] {
   const s = S.status, old = outdated(), out: string[] = old ? [old] : [];
   if (S.errors.stav && !s) out.push('Provoz areálu a měření se teď nedaří načíst.');
-  for (const x of s?.sources ?? []) if (!x.ok && (x.id !== 'horska' || S.layer === 'skialp')) out.push({ areal: 'Web areálu neodpovídá, provoz ukazuju podle posledních známých údajů.', serlich: 'Web Šerlišského mlýna teď neodpovídá.', chmu: 'Stanice ČHMÚ teď neposílají data.', openmeteo: 'Předpověď teď není dostupná.', horska: 'Lavinovou předpověď Horské služby se teď nedaří načíst.' }[x.id]);
+  for (const x of s?.sources ?? []) if (!x.ok && (x.id !== 'horska' || S.layer === 'skialp')) out.push({ areal: 'Web areálu neodpovídá, provoz ukazuju podle posledních známých údajů.', serlich: 'Web Šerlišského mlýna teď neodpovídá.', chmu: 'Stanice ČHMÚ teď neposílají data.', openmeteo: 'Předpověď teď není dostupná.', horska: 'Lavinovou předpověď Horské služby se teď nedaří načíst.', vystrahy: 'Výstrahy ČHMÚ se teď nedaří načíst.' }[x.id]);
   if ((S.errors.predpoved && !S.forecast) || S.forecast?.source.ok === false) out.push(S.forecast ? 'Předpověď je starší, novou se nedaří stáhnout.' : 'Předpověď počasí se teď nedaří načíst.');
   if (S.errors.bezky && ((S.layer === 'skialp' && !S.tours) || (S.layer === 'bezky' && R.nordic?.report && !S.nordic))) out.splice(old ? 1 : 0, 0, 'Trasy se teď nedaří načíst.');
   else if (S.layer === 'bezky' && ((S.errors.bezky && !S.nordic) || S.nordic?.sources.find(x => x.id === 'bezky')?.ok === false)) out.splice(old ? 1 : 0, 0, 'Údaje o stopách teď vázne, web běžek neodpovídá.');

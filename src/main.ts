@@ -12,6 +12,7 @@ import { initHero } from './ui/hero.ts';
 import { initKeys, initZoom } from './ui/klavesy.ts';
 import { initLabels } from './ui/labels.ts';
 import { initNapoveda } from './ui/napoveda.ts';
+import { countVisit } from './ui/navstevy.ts';
 import { connectPanel, initPanel, legend } from './ui/panel.ts';
 import { openShare } from './ui/share.ts';
 import { LAYERS, R, S, STUB, emit, linkFor, loadNetwork, loadTrails, on, readUrl, refresh, select, setFold, setLayer, setPanel, startClock, trails, view, type Layer } from './ui/store.ts';
@@ -43,7 +44,7 @@ on(['layer'], () => { scene?.setLayer(S.layer); go(home()); });
 
 /* ---------- moduly ---------- */
 initPlaces(); initHero(); initTimeline(); initPanel(); if (!urlCamera) current = home(); drawTop();
-startClock(); startCameras();
+startClock(); startCameras(); countVisit();
 if (S.layer !== 'sjezdovky' && !narrow.matches) setPanel(S.layer);
 void refresh(true); void loadTrails();
 

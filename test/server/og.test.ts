@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import type { Status } from '../../src/shared/types.ts';
 import { CATALOG } from '../../lib/destne.ts';
 import { reading } from '../../lib/chmu.ts';
+import { fixtureForecast } from '../../src/ui/fixture.ts';
 import { STREDISKA } from '../../src/strediska/index.ts';
 import { headline, measuredAt, pisteSnow, plural, renderOg, temp } from '../../lib/og.ts';
 
@@ -25,6 +26,12 @@ it('titulek podle provozu a hodin', () => {
   expect(headline(make(two, two), at('17:00'))).toEqual({ title: 'Dnes se jezdí i večer', sub: '2 osvětlené sjezdovky, 18:00–21:00' });
   expect(headline(make(two), at('17:00'))).toEqual({ title: 'Dnes už je zavřeno', sub: 'Zítra se jezdí od 8:30' });
   expect(headline(make([]), at('10:00')).title).toBe('Dnes se nejezdí');
+});
+it('po zavření řekne, kdy vyrazit a jak bude zítra', () => {
+  const now = at('17:00'), f = fixtureForecast(now), s = make(two); s.resort.lifts = CATALOG.lifts.map((l) => ({ ...l, open: true })); s.resort.plan = Array.from({ length: 7 }, (_, i) => ({ date: `2026-12-${27 + i}`, day: [...two, 'vlek:9'], evening: [] })).filter((d) => d.date <= '2026-12-31');
+  const a = headline(s, now, f); expect(a.title).toMatch(/^Nejlíp (zítra|ve? )/); expect(a.sub).toMatch(/^Zítra 8:30–16:00: .*°/);
+  const none = make([]); none.resort.plan = s.resort.plan; none.resort.lifts = s.resort.lifts.map((l) => ({ ...l, open: false })); expect(headline(none, now, f)).toEqual(a);   // areály po zavření hlásí všechno zavřené
+  expect(headline(none, at('10:00'), f).title).toBe('Dnes se nejezdí'); expect(headline(s, now, null).title).toBe('Dnes už je zavřeno');
 });
 it('neznámý stav nevydává za zavřeno', () => expect(headline(make(null), at('10:00')).title).toBe('Jak se dnes lyžuje'));
 it('česká čísla', () => {

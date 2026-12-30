@@ -46,6 +46,7 @@ const own = (id: string, name: string, fogAt: number): CameraDef => ({
 
 export const destne: Areal = {
   load,
+  orp: '5202',   // Dobruška
   stations: [
     { id: 'vrchol', name: 'Velká Deštná', elevation: 1105, wsi: '0-203-0-10201053001', rainWsi: null },
     { id: 'stred', name: 'Luisino údolí', elevation: 875, wsi: '0-203-0-10201037002', rainWsi: '0-203-0-10201037001' },

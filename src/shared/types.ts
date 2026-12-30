@@ -1,7 +1,7 @@
 /** Sdílený kontrakt mezi serverem, scénou a UI. Mění ho jen integrátor. Větry v km/h, výšky v m n. m., čas v ms (epoch), pokud není uvedeno jinak. */
 
 /** areal = web střediska, serlich = menší soused Deštného */
-export type SourceId = 'areal' | 'serlich' | 'chmu' | 'openmeteo' | 'horska';
+export type SourceId = 'areal' | 'serlich' | 'chmu' | 'openmeteo' | 'horska' | 'vystrahy';
 /** co zrovna ukazuje mapa */
 export type Layer = 'sjezdovky' | 'bezky' | 'skialp';
 export interface SourceInfo {
@@ -77,7 +77,18 @@ export interface Status {
   fog?: CameraFog | null;
   /** lavinová předpověď, jen v horách, kde ji Horská služba vydává; null = teď ji nemáme nebo je stará */
   avalanche?: Avalanche | null;
+  /** platné a ohlášené výstrahy ČHMÚ před větrem pro tohle místo */
+  wind?: WindWarning[];
   sources: SourceInfo[];
+}
+export interface WindWarning {
+  from: number;
+  /** null = platí do odvolání */
+  to: number | null;
+  /** nejvyšší nárazy z textu výstrahy, když je uvádí */
+  gustKmh: number | null;
+  /** jen předběžné varování (výhled jevů) */
+  outlook: boolean;
 }
 export interface Avalanche {
   level: 1 | 2 | 3 | 4 | 5; name: string;
