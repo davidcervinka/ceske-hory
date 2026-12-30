@@ -1,6 +1,7 @@
 import { destne } from './destne.ts';
 import { jested } from './jested.ts';
 import { jizerky } from './jizerky.ts';
+import { klinovec } from './klinovec.ts';
 import { ricky } from './ricky.ts';
 import { rokytnice } from './rokytnice.ts';
 import { spindl } from './spindl.ts';
@@ -9,7 +10,7 @@ import type { Slug, Stredisko } from './typy.ts';
 
 export { MOUNTAINS } from './typy.ts';
 export type { Mountains, Shot, Slug, Stredisko } from './typy.ts';
-export const STREDISKA: Record<Slug, Stredisko> = { destne, ricky, spindl, jested, jizerky, rokytnice, herlikovice };
+export const STREDISKA: Record<Slug, Stredisko> = { destne, ricky, spindl, jested, jizerky, rokytnice, herlikovice, klinovec };
 export const isSlug = (s: string | null | undefined): s is Slug => !!s && Object.hasOwn(STREDISKA, s);
 /** středisko podle adresy stránky; '/' a neznámé = Deštné */
 export const byPath = (path: string): Stredisko => Object.values(STREDISKA).find((s) => s.path !== '/' && path.replace(/\/+$/, '') === s.path) ?? destne;
