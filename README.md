@@ -23,6 +23,7 @@ Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovk
 | **Kouty** nad Desnou v Jeseníkách | [horyzive.cz/kouty](https://horyzive.cz/kouty) |
 | **Praděd** – Ovčárna v Jeseníkách | [horyzive.cz/praded](https://horyzive.cz/praded) |
 | **Červenohorské sedlo** v Jeseníkách | [horyzive.cz/cervenohorske-sedlo](https://horyzive.cz/cervenohorske-sedlo) |
+| **Karlov** pod Pradědem v Jeseníkách | [horyzive.cz/karlov](https://horyzive.cz/karlov) |
 | **Bílá** v Beskydech | [horyzive.cz/bila](https://horyzive.cz/bila) |
 
 Další česká střediska budou přibývat. [Jak přidat další](#další-střediska).
@@ -148,6 +149,7 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Skiareál Harrachov](https://skiareal.com) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování, teploty u lanovek |
 | [Lyžařský areál Zadov](https://www.lazadov.cz/la/snih_zadov.asp) | otevřené sjezdovky a vleky, výška sněhu, večerní lyžování, provoz na zítřek |
 | [Ski areál Bílá](https://www.skibila.cz/zima/aktualni-stav/) | otevřené sjezdovky a vleky, výška sněhu, večerní lyžování |
+| [Ski Karlov](https://www.skikarlov.cz) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování |
 | [Jizerská, o. p. s.](https://www.jizerskaops.cz/zimni-info/aktualni-uprava-stop/) | zprávy o úpravě Jizerské magistrály |
 | [ČHMÚ](https://opendata.chmi.cz) | naměřená teplota, sníh a vítr, výstrahy před větrem |
 | [Horská služba](https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose) | stupeň lavinového nebezpečí v Krkonoších (CC BY-SA 4.0) |
