@@ -4,7 +4,7 @@ import { HOUR, addDays, dayKey, pragueTime } from '../logic/format.ts';
 import { stateAt, type View } from '../logic/state.ts';
 import { staticTrails, tourTrails } from '../logic/trasy.ts';
 import { bestDays, type Best } from '../logic/nejlepsi.ts';
-import { dayVerdict, type Verdict } from '../logic/verdict.ts';
+import { NO_FORECAST, dayVerdict, type Verdict } from '../logic/verdict.ts';
 import { dataUrl } from '../data-url.ts';
 import { byPath } from '../strediska/index.ts';
 import { narrow } from './dom.ts';
@@ -42,11 +42,14 @@ export function view(): View {
   if (vc?.k !== k) vc = { k, v: stateAt(S.t, now(), S.status, S.forecast, R.usualSnow) };
   return vc.v;
 }
+export const waiting = () => !S.forecast && !S.errors.predpoved;
 const verdicts = new Map<string, Verdict>();
 export function verdict(date: string): Verdict {
   const k = `${date}|${version}|${Math.floor(now() / 60000)}`;
   let v = verdicts.get(k);
-  if (!v) { if (verdicts.size > 60) verdicts.clear(); verdicts.set(k, (v = dayVerdict(date, now(), S.status, S.forecast))); }
+  if (!v) { if (verdicts.size > 60) verdicts.clear(); verdicts.set(k, (v = dayVerdict(date, now(), S.status, S.forecast)));
+    // předpověď chodí později než provoz: dokud se stahuje, nejde o výpadek
+    if (waiting()) v.reasons = v.reasons.map(r => (r === NO_FORECAST ? 'Předpověď počasí se načítá.' : r)); }
   return v;
 }
 let bc: { k: string; v: Best | null } | null = null;

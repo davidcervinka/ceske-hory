@@ -45,6 +45,7 @@ function facts(date: string, from: number, to: number, f: Forecast, warned: (fro
   };
 }
 
+export const NO_FORECAST = 'Předpověď počasí teď není k dispozici.';
 const penalty = (x: DayFacts['hours'][number]) => {
   const t = (x.top.temp + x.low.temp) / 2, r = (x.top.rainMm + x.low.rainMm) / 2;
   return Math.min(4, r * 3) + Math.max(0, Math.min(3, (t - 1) * 0.5)) + (x.top.gust >= 60 || x.warned ? 1.5 : 0) + (x.top.gust >= 80 ? 1.5 : 0);
@@ -91,7 +92,7 @@ export function rateDay(date: string, now: number, status: Status | null, foreca
   } else if (eveningOnly) reasons.push(`Podle plánu jen večerní lyžování ${clock(from)}–${clock(to)}.`);
   else if (status) reasons.push('Plán provozu na tenhle den areál zatím nezveřejnil.');
 
-  if (!f) return { date, level: 'neznamo', title: openL.length ? `${When} se ${today ? 'jezdí' : plan?.guess ? 'nejspíš jezdí' : 'má jezdit'}` : `${When} zatím bez dat`, reasons: [...reasons, 'Předpověď počasí teď není k dispozici.'], window: null };
+  if (!f) return { date, level: 'neznamo', title: openL.length ? `${When} se ${today ? 'jezdí' : plan?.guess ? 'nejspíš jezdí' : 'má jezdit'}` : `${When} zatím bez dat`, reasons: [...reasons, NO_FORECAST], window: null };
 
   let score = 3;
   const bad: { w: number; key: 'dest' | 'mokro' | 'led' | 'vitr' | 'malo' }[] = [];

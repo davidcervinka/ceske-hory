@@ -4,7 +4,7 @@ import { HOUR, addDays, capital, clock, cm, dayKey, dayMonth, degrees, degrees1,
 import { operationAt, stateAt } from '../logic/state.ts';
 import { LEVEL_LABEL } from '../logic/verdict.ts';
 import { $, fill, h, icon, narrow, rate, reduced, svg } from './dom.ts';
-import { S, best, day, days, emit, goDay, goLive, now, on, setFold, setPlaying, setTime, verdict } from './store.ts';
+import { S, best, day, days, emit, goDay, goLive, now, on, setFold, setPlaying, setTime, verdict, waiting } from './store.ts';
 
 const KIND = { snih: 'sníh', dest: 'déšť', smisene: 'sníh s deštěm' } as const;
 const amount = (p: HourPoint) => (p.kind === 'snih' ? cm(p.snowCm) : p.kind === 'smisene' ? `${cm(p.snowCm)} + ${mm(p.rainMm)}` : mm(p.rainMm));
@@ -71,7 +71,7 @@ export function initTimeline() {
     const item = (c: string, t: string) => h('span', null, h('i', { class: c }), t);
     const m = narrow.matches, legend = [item('k-snih', 'sníh'), item('k-dest', 'déšť'), item('k-smisene', 'obojí')];
     const opsKey = [ski && op.hoursDay && item('o', m ? 'provoz' : `denní provoz ${clock(op.hoursDay.from)}–${clock(op.hoursDay.to)}`), ski && op.hoursEvening && item('o e', m ? 'večerní' : `večerní ${clock(op.hoursEvening.from)}–${clock(op.hoursEvening.to)}`)];
-    fill(key, S.forecast ? legend : 'Předpověď teď není k dispozici.', ...opsKey, !m && S.forecast && h('span', null, top >= 0.05 ? `nejvyšší sloupec ${mm(top)} vody za hodinu` : 'beze srážek'), !m && h('span', null, 'nárazy v km/h'), !m && today && h('span', null, h('b', null, 'tučně'), ' naměřené teploty'));
+    fill(key, S.forecast ? legend : waiting() ? 'Předpověď se načítá.' : 'Předpověď teď není k dispozici.', ...opsKey, !m && S.forecast && h('span', null, top >= 0.05 ? `nejvyšší sloupec ${mm(top)} vody za hodinu` : 'beze srážek'), !m && h('span', null, 'nárazy v km/h'), !m && today && h('span', null, h('b', null, 'tučně'), ' naměřené teploty'));
     const wet = (p: HourPoint | null) => h('td', null, p?.kind ? `${KIND[p.kind]} ${amount(p)}` : 'nic');
     fill(table, h('table', null, h('caption', null, `Počasí po hodinách, ${weekday(d)} ${dayMonth(d)}`), h('thead', null, h('tr', null, ['Hodina', 'Nahoře', 'Srážky nahoře', 'Dole', 'Srážky dole', 'Nárazy'].map(x => h('th', { scope: 'col' }, x)))),
       h('tbody', null, hour24.map(i => h('tr', null, h('th', { scope: 'row' }, `${i}:00`), h('td', null, degrees1(states[i].nahore.temp)), wet(rows.nahore[i]), h('td', null, degrees1(states[i].dole.temp)), wet(rows.dole[i]), h('td', null, rows.nahore[i] ? kmh(rows.nahore[i]!.gust) : ''))))));
