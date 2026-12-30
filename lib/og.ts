@@ -115,8 +115,8 @@ export async function renderOg(s: Status, r: Stredisko, now = Date.now(), f: For
   // čidla areálu bez měření sněhu sem nepatří, „bez dat“ by vypadalo jako porucha
   // stanice hluboko pod areálem (Vyšší Brod u Lipna) je jen pro mapu: její „0 cm“ by tu vypadalo jako sníh v areálu
   const near = s.stations.filter((x) => x.id !== 'snih' || x.elevation > r.levels.dole.elevation - 150);
-  // kde sníh neměří vůbec nikdo (Klínovec), ukážeme místo něj teploty, i z čidel areálu
-  const warmth = !onPistes && near.some((x) => x.temp !== null) && near.every((x) => x.snowCm === null);
+  // kde sníh neměří vůbec nikdo (Klínovec) nebo jen stanice v údolí (Pernink pod Plešivcem), ukážeme místo něj teploty, i z čidel areálu
+  const warmth = !onPistes && near.some((x) => x.temp !== null && x.id !== 'dole') && near.every((x) => x.snowCm === null || x.id === 'dole');
   const { title, sub } = headline(s, now, f), deep = near.filter((x) => x.snowCm !== null), stations = !warmth && deep.length > 1 ? deep : near.filter((x) => warmth || x.snowCm !== null || x.owner !== 'areal'), measured = measuredAt(stations);
   // bez jediné stanice zbývá předpověď teploty pro tuhle hodinu
   const guess = onPistes || stations.length || !f ? [] : (['nahore', 'dole'] as const).flatMap((l) => { const x = f.levels[l].hours.find((q) => q.t <= now && now < q.t + 3600_000); return x ? [column(l === 'nahore' ? 'Nahoře' : 'Dole', temp(x.temp), `${r.levels[l].elevation} m, předpověď`, true)] : []; });
