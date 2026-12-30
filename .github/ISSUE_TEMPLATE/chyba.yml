@@ -6,7 +6,7 @@ body:
     id: stredisko
     attributes:
       label: Středisko
-      options: [Deštné, Říčky, Špindlerův Mlýn, Černá hora – Pec, Rokytnice, Paseky, Herlíkovice, Benecko, Malá Úpa, Harrachov, Ještěd, Jizerské hory, Klínovec, Plešivec, Lipno, Špičák, Zadov, Dolní Morava, Kouty, Praděd, Červenohorské sedlo, Karlov, Bílá, Všechna]
+      options: [Deštné, Říčky, Špindlerův Mlýn, Černá hora – Pec, Rokytnice, Paseky, Herlíkovice, Benecko, Mladé Buky, Malá Úpa, Harrachov, Ještěd, Jizerské hory, Klínovec, Plešivec, Lipno, Špičák, Zadov, Dolní Morava, Kouty, Praděd, Červenohorské sedlo, Karlov, Bílá, Všechna]
     validations:
       required: true
   - type: textarea
