@@ -13,6 +13,7 @@ Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovk
 | **Rokytnice** v Krkonoších | [horyzive.cz/rokytnice](https://horyzive.cz/rokytnice) |
 | **Paseky** nad Jizerou v Krkonoších | [horyzive.cz/paseky](https://horyzive.cz/paseky) |
 | **Herlíkovice** a Bubákov v Krkonoších | [horyzive.cz/herlikovice](https://horyzive.cz/herlikovice) |
+| **Malá Úpa** v Krkonoších | [horyzive.cz/mala-upa](https://horyzive.cz/mala-upa) |
 | **Harrachov** v Krkonoších | [horyzive.cz/harrachov](https://horyzive.cz/harrachov) |
 | **Ještěd** nad Libercem | [horyzive.cz/jested](https://horyzive.cz/jested) |
 | **Jizerské hory** (Tanvaldský Špičák, Severák, Jizerská magistrála) | [horyzive.cz/jizerky](https://horyzive.cz/jizerky) |
@@ -154,6 +155,7 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Ski Karlov](https://www.skikarlov.cz) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování |
 | [Šumavský Špičák](https://lyzovani.spicak.cz) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování; teploty z mapy areálu od Holidayinfo, © Sitour CZ |
 | [Skiareál Paseky](https://www.skipaseky.cz/cs/aktualne-z-arealu) | otevřené sjezdovky a lanovky, výška sněhu, večerní lyžování; tabulky dodává Holidayinfo, © Sitour CZ |
+| [Skiareál Malá Úpa](https://www.skimu.cz/zima/vleky-a-sjezdovky) | otevřené sjezdovky a vleky, výška sněhu, provozní doba |
 | [Jizerská, o. p. s.](https://www.jizerskaops.cz/zimni-info/aktualni-uprava-stop/) | zprávy o úpravě Jizerské magistrály |
 | [ČHMÚ](https://opendata.chmi.cz) | naměřená teplota, sníh a vítr, výstrahy před větrem |
 | [Horská služba](https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose) | stupeň lavinového nebezpečí v Krkonoších (CC BY-SA 4.0) |
