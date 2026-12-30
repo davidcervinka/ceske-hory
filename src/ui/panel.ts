@@ -24,7 +24,7 @@ export function counts() {
   return { p: c(pistes), pAll: pistes.length, l: c(lifts), lAll: lifts.length, op, unsure: !lifts.some(l => op.open[l.id]) && lifts.some(l => op.open[l.id] == null) };
 }
 export function countsText(): string {
-  const c = counts(); if (!c) return 'bez dat';
+  const c = counts(); if (!c) return S.status || S.errors.stav ? 'bez dat' : 'načítá se';
   if (c.op.phase === 'po' || c.op.phase === 'zavreno') return 'mimo provoz';
   return `${c.op.phase === 'pauza' ? 'večer ' : c.op.phase === 'pred' ? 'v plánu ' : ''}${outOf(c.p, c.pAll)} sjezdovek${c.unsure ? '' : `, ${outOf(c.l, c.lAll)} vleků`}`;
 }
@@ -186,7 +186,7 @@ function tabNote(p: PanelId | null): string {
   if (p === 'skialp') return 'laviny, trasy';
   if (p === 'bezky' && S.word?.report) { const d = dayKey(S.word.report.at), t = dayKey(now()); return nb(`úprava ${d === t ? 'dnes' : d === addDays(t, -1) ? 'včera' : dayMonth(d)}`); }
   if (p === 'bezky') { const s = !R.nordic?.report && S.nordic?.summary; return s ? nb(s.km24h >= 1 ? `dnes ${Math.round(s.km24h)} km` : `3 dny ${Math.round(s.km72h)} km`) : 'trasy a tipy'; }
-  const c = counts(); if (!c) return 'bez dat';
+  const c = counts(); if (!c) return S.status || S.errors.stav ? 'bez dat' : 'načítá se';
   const word = { den: 'jezdí', vecer: 'svítí', pred: 'plán', pauza: 'večer', po: '', zavreno: '' }[c.op.phase];
   return word ? nb(`${word} ${outOf(c.p, c.pAll)}`) : 'zavřeno';
 }
