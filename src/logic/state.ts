@@ -36,7 +36,7 @@ export function planFor(status: Status | null, date: string): Plan | null {
   const { plan, pistes, lifts, seasonEnd } = status.resort, known = plan.find(p => p.date === date); if (known) return known;
   if (plan.length > 1 || date <= dayKey(status.generatedAt) || (seasonEnd && date > seasonEnd)) return null;
   const day = [...pistes, ...lifts].filter(x => x.open).map(x => x.id);
-  return day.some(isLift) ? { date, day, evening: litNow(status), guess: true } : null;
+  return day.some(isLift) ? { date, day, evening: status.resort.eveningOff?.includes(date) ? [] : litNow(status), guess: true } : null;
 }
 /** bez plánu: večer svítí osvětlené sjezdovky a k nim určené vleky, které jedou přes den */
 const litNow = (s: Status) => (s.resort.hoursEvening ? [...s.resort.pistes, ...s.resort.lifts].filter(x => x.lit && x.open && x.hours?.evening !== null).map(x => x.id) : []);
