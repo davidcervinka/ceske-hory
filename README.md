@@ -32,6 +32,7 @@ Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovk
 | **Dolní Morava** pod Králickým Sněžníkem | [horyzive.cz/dolni-morava](https://horyzive.cz/dolni-morava) |
 | **Kouty** nad Desnou v Jeseníkách | [horyzive.cz/kouty](https://horyzive.cz/kouty) |
 | **Kunčice** u Starého Města pod Sněžníkem | [horyzive.cz/kuncice](https://horyzive.cz/kuncice) |
+| **Kraličák** v Hynčicích pod Sušinou | [horyzive.cz/kralicak](https://horyzive.cz/kralicak) |
 | **Praděd** – Ovčárna v Jeseníkách | [horyzive.cz/praded](https://horyzive.cz/praded) |
 | **Červenohorské sedlo** v Jeseníkách | [horyzive.cz/cervenohorske-sedlo](https://horyzive.cz/cervenohorske-sedlo) |
 | **Karlov** pod Pradědem v Jeseníkách | [horyzive.cz/karlov](https://horyzive.cz/karlov) |
@@ -172,6 +173,7 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Horský resort Buková hora](https://www.skibukovka.cz/cz/novinky/provozni-doba) | otevřené sjezdovky a lanovky, výška sněhu, provozní doba |
 | [Skiareál Vrchlabí – Kněžický vrch](https://www.skivrchlabi-knezice.cz/skiareal/) | otevřené sjezdovky a lanovky, výška sněhu, provozní doba |
 | [Ski centrum Zdobnice](https://www.skizdobnice.cz) | otevřené sjezdovky a vleky, výška sněhu, provozní doba, večerní lyžování |
+| [Areál Kraličák](https://www.mujkralicak.cz) | provozní doba, seznam sjezdovek (jen když je čerstvý) |
 | [Jizerská, o. p. s.](https://www.jizerskaops.cz/zimni-info/aktualni-uprava-stop/) | zprávy o úpravě Jizerské magistrály |
 | [ČHMÚ](https://opendata.chmi.cz) | naměřená teplota, sníh a vítr, výstrahy před větrem |
 | [Horská služba](https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose) | stupeň lavinového nebezpečí v Krkonoších (CC BY-SA 4.0) |

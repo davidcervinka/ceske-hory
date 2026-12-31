@@ -5,7 +5,7 @@ import satori from 'satori';
 import { getPosition } from 'suncalc';
 import { addDays, capital, dayKey, onDay } from '../src/logic/format.ts';
 import { bestDays } from '../src/logic/nejlepsi.ts';
-import { nextSkiDay, type Plan } from '../src/logic/state.ts';
+import { blind, nextSkiDay, type Plan } from '../src/logic/state.ts';
 import { rateDay } from '../src/logic/verdict.ts';
 import type { Forecast, StationReading, Status } from '../src/shared/types.ts';
 import type { Slug, Stredisko } from '../src/strediska/typy.ts';
@@ -56,6 +56,7 @@ const SCENES: Record<Slug, { day: URL; night: URL }> = {
   'bukova-hora': { day: new URL('../public/og/bukova-hora-den.jpg', import.meta.url), night: new URL('../public/og/bukova-hora-noc.jpg', import.meta.url) },
   'knezicky-vrch': { day: new URL('../public/og/knezicky-vrch-den.jpg', import.meta.url), night: new URL('../public/og/knezicky-vrch-noc.jpg', import.meta.url) },
   zdobnice: { day: new URL('../public/og/zdobnice-den.jpg', import.meta.url), night: new URL('../public/og/zdobnice-noc.jpg', import.meta.url) },
+  kralicak: { day: new URL('../public/og/kralicak-den.jpg', import.meta.url), night: new URL('../public/og/kralicak-noc.jpg', import.meta.url) },
 };
 const DISPLAY = 'Anybody, Anybody Ext', TEXT = 'Instrument, Instrument Ext';
 let fonts: Promise<{ name: string; weight: 500 | 600 | 800; style: 'normal'; data: Buffer }[]> | undefined;
@@ -77,6 +78,8 @@ export function ahead(s: Status, now: number, f: Forecast | null): { title: stri
 export function headline(s: Status, now: number, f: Forecast | null = null): { title: string; sub: string | null } {
   const { date, minutes } = prague(now), r = s.resort, pistes = r.pistes.filter((p) => p.difficulty !== 'detska');
   const i = r.plan.findIndex((d) => d.date === date), today = r.plan[i], tomorrow = i >= 0 ? r.plan[i + 1] : undefined;
+  // co jede, areál nenapsal: zbývá počasí, na dnešek, po zavírací době na zítřek
+  if (r.unknown && blind(s, date)) { const d = minutes < toMinutes(r.hoursDay.to) || !blind(s, addDays(date, 1)) ? date : addDays(date, 1); return { title: rateDay(d, now, s, f).title, sub: r.unknown.why.replace(/\.$/, '') }; }
   if (pistes.every((p) => p.open === null)) return { title: 'Jak se dnes lyžuje', sub: 'Stav sjezdovek se teď nepodařilo načíst' };
   const n = pistes.filter((p) => p.open).length, short = (h: string) => h.replace(/^0/, '');
   const count = `${r.pistes.filter((p) => p.open).length} z ${r.pistes.length} sjezdovek v provozu`;

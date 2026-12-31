@@ -5,7 +5,7 @@ import { R, S, now } from './store.ts';
 
 const a = (href: string, t: string) => h('a', { href, target: '_blank', rel: 'noopener' }, t);
 export function openAbout() {
-  const n = now(), rows: { name: string; url: string; ok: boolean; fetchedAt: number | null; dataAt: number | null; error?: string; what: string }[] = [];
+  const n = now(), rows: { id: string; name: string; url: string; ok: boolean; fetchedAt: number | null; dataAt: number | null; error?: string; what: string }[] = [];
   const st = S.status?.stations ?? [], names = st.filter(s => s.owner !== 'areal').map(s => s.name), own = st.some(s => s.owner === 'areal'), snow = S.status?.resort.pistes.some(p => p.snowCm != null);
   const WHAT: Record<string, string> = { areal: R.sourceNote, serlich: 'provoz a kamera menšího areálu', chmu: `teplota, sníh a vítr ze ${names.length === 1 ? 'stanice' : 'stanic'} ${names.join(', ').replace(/, ([^,]*)$/, ' a $1')}`, openmeteo: 'předpověď po hodinách pro tři výšky',
     bezky: 'poslední průjezdy rolb, jejich poloha a zprávy', facebook: 'příspěvky stránky Běžky Deštné', uprava: 'zprávy o úpravě běžeckých stop', horska: `stupeň lavinového nebezpečí ${R.region}, licence CC BY-SA 4.0`, vystrahy: 'výstrahy a předběžná varování před větrem' };
@@ -15,7 +15,7 @@ export function openAbout() {
     h('p', null, 'Stránka skládá veřejně dostupné údaje do jedné mapy. Rozhodující je vždycky to, co hlásí samotný areál, a značení na svahu.'),
     p.length > 0 && h('p', { class: 'warn' }, p.join(' ')),
     h('h3', null, 'Odkud to je'),
-    rows.map(r => h('div', { class: `src${r.ok ? '' : ' bad'}` }, h('i'), a(r.url, r.name), h('span', null, r.ok ? (r.fetchedAt ? `staženo ${ago(r.fetchedAt, n)}` : 'v pořádku') : 'teď nejde načíst'), h('small', null, r.what, r.dataAt && r.dataAt !== r.fetchedAt ? `; data z ${dayKey(r.dataAt) === dayKey(n) ? '' : `${dayMonth(dayKey(r.dataAt))} `}${time(r.dataAt)}` : '', !r.ok && r.error ? `; ${r.error}` : ''))),
+    rows.map(r => h('div', { class: `src${r.ok ? '' : ' bad'}` }, h('i'), a(r.url, r.name), h('span', null, r.ok ? (r.fetchedAt ? `staženo ${ago(r.fetchedAt, n)}` : 'v pořádku') : r.id === 'areal' && r.fetchedAt && S.status?.resort.unknown ? 'bez dnešního stavu' : 'teď nejde načíst'), h('small', null, r.what, r.dataAt && r.dataAt !== r.fetchedAt ? `; data z ${dayKey(r.dataAt) === dayKey(n) ? '' : `${dayMonth(dayKey(r.dataAt))} `}${time(r.dataAt)}` : '', !r.ok && r.error ? `; ${r.error}` : ''))),
     h('h3', null, 'Co je měřené a co předpověď'),
     h('p', null, `Tučné teploty a výška sněhu jsou naměřené automatickými stanicemi ČHMÚ${own ? ' a čidly areálu' : ''}. Chodí s jednou až dvěma hodinami zpoždění, proto je u nich vždy čas. Srážky, vítr nahoře a všechno od teď dál je předpověď modelu. Jestli jde o sníh nebo déšť, dopočítáváme z teploty a vlhkosti v dané výšce.`),
     h('p', null, S.cameras.some(c => c.image) ? 'Mlhu přes den poznáváme přímo ze snímků kamer: když na nich zmizí obrysy, zahalíme i mapu od té výšky nahoru. V noci a na příští dny se řídí předpovědí.' : 'Mlha na mapě se řídí předpovědí.'),
