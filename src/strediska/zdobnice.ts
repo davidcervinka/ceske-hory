@@ -24,8 +24,6 @@ export const zdobnice: Stredisko = {
   ],
   nordic: {
     name: 'Zakletý', view: { x: 1000, z: -200, lift: 0, dist: 6500, az: 235, pitch: 42 },
-    // kudy a kdy projela rolba, ukazuje web společný pro celé hory; okruh ze Zdobnice má v něm vlastní úseky
-    report: { name: 'Běžky v Orlických horách', url: 'https://bezkyorlickehory.cz' },
     tips: [
       { name: 'Okruh Zdobnice', note: '9\u00a0km a asi 200\u00a0m převýšení, strojově upravovaný', url: 'https://www.skizdobnice.cz/sluzby_okruh.php' },
       { name: 'Nástup od vleku', note: 'od horní stanice vleku TLV vede na okruh upravená stopa', url: 'https://www.skizdobnice.cz/sluzby_okruh.php' },
