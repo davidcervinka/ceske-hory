@@ -123,18 +123,21 @@ export function rateDay(date: string, now: number, status: Status | null, foreca
   else if (f.snowing >= 1.5) reasons.push(`Během dne má připadnout kolem ${cm(Math.round(f.snowing))} sněhu.`);
   // vítr a mlha
   // výstraha má přednost: model v exponovaných místech vítr podceňuje
-  const warn = [...warnings].sort((a, b) => Number(a.outlook) - Number(b.outlook) || (b.gustKmh ?? 0) - (a.gustKmh ?? 0))[0], windy = !!warn || f.gust >= 60;
-  if (windy) hit(Math.max(f.gust, warn?.gustKmh ?? 0) >= 80 ? 2 : 1, 'vitr');
-  if (f.gust >= 60) reasons.push(`Nahoře nárazy až ${kmh(f.gust)}${warn ? '' : ', lanovky můžou stát'}.`);
+  const warn = [...warnings].sort((a, b) => Number(a.outlook) - Number(b.outlook) || (b.gustKmh ?? 0) - (a.gustKmh ?? 0))[0], windy = !!warn || f.gust >= 60, strong = Math.max(f.gust, warn?.gustKmh ?? 0) >= 80;
+  if (windy) hit(strong ? 2 : 1, 'vitr');
+  // vítr patří dopředu, zobrazí se jen první čtyři důvody; u výstrahy jen když předpověď čeká víc než ona
+  if (f.gust >= 60 && (!warn || f.gust > (warn.gustKmh ?? 0) + 5)) reasons.unshift(`Nahoře nárazy až ${kmh(f.gust)}${warn ? '' : ', lanovky můžou stát'}.`);
   if (warn) reasons.unshift(`ČHMÚ ${warn.outlook ? 'předběžně ' : ''}varuje před větrem${warn.from > start ? ` od ${time(warn.from)}` : ''}${warn.to && warn.to < end ? ` do ${time(warn.to)}` : ''}${warn.gustKmh ? `, nárazy kolem ${kmh(warn.gustKmh)}` : ''}. Lanovky můžou stát.`);
   if (f.fog) { score -= 0.4; reasons.push(FOG); }
   else if (f.sun) { score += 0.5; reasons.push('Má být převážně jasno.'); }
 
+  // den s výstrahou nebo silným větrem není zelený, ani když nasněží
+  if (windy) score = Math.min(score, 2.5);
   const level: VerdictLevel = score >= 3.7 ? 'skvele' : score >= 2.6 ? 'dobre' : score >= 1.2 ? 'jdeto' : 'spisne';
   const main = bad.sort((a, b) => b.w - a.w)[0]?.key;
   const w = bestWindow(f.hours, from, to);
   const go = today ? 'Jezdí se' : plan?.guess ? `${When} se nejspíš jezdí` : `${When} se má jezdit`;
-  const BUT = { dest: 'počítejte s deštěm', mokro: today ? 'sníh je mokrý' : 'sníh bude mokrý', led: 'ráno bude tvrdo', vitr: 'může foukat', malo: 'jen část areálu' };
+  const BUT = { dest: 'počítejte s deštěm', mokro: today ? 'sníh je mokrý' : 'sníh bude mokrý', led: 'ráno bude tvrdo', vitr: strong ? 'čekejte silný vítr' : 'může foukat', malo: 'jen část areálu' };
   let title: string;
   if (eveningOnly) title = `${When} jen večer, od ${clock(from)}`;
   else if (!openL.length && !unsure) title = level === 'spisne' ? `${When} to na lyže nevypadá` : level === 'jdeto' ? `${When} nic moc počasí` : `${When} slibné počasí`;
