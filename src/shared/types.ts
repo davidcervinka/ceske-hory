@@ -71,6 +71,11 @@ export interface Status {
     pistes: PisteInfo[]; lifts: LiftInfo[];
     /** plán provozu po dnech, klíče jako 'sjezdovka:1', 'vlek:11'; prázdný, když areál plán dopředu nezveřejňuje */
     plan: DayPlan[];
+    /**
+     * Areál má sezonu, ale co dnes jede, z jeho webu nevíme (Kraličák). Bez téhle značky by si appka samé „nevíme“ vyložila tak, že se nejezdí.
+     * why = proč, celá věta pro lidi; more = co s tím, končí odkazem link.
+     */
+    unknown?: { why: string; more: string; link: { name: string; url: string } };
     /** poslední den sezony (RRRR-MM-DD), když ho areál uvádí */
     seasonEnd?: string | null;
   };

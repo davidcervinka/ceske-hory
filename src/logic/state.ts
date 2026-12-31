@@ -54,6 +54,8 @@ export function split(r: Status['resort']) {
 }
 /** Sjezdovky jsou otevřené, ale o žádném vleku nevíme, jestli jede (areál je vypisuje jen větou). To není „nejezdí se“. */
 export const liftsUnknown = (r: Status['resort']) => r.pistes.some(p => p.open) && r.lifts.some(l => l.open === null) && !r.lifts.some(l => l.open);
+/** Areál stav nezveřejnil a sezona běží: nevíme, co jede, a nesmíme tvrdit, že se nejezdí. */
+export const blind = (s: Status | null, date: string): boolean => !!s?.resort.unknown && (!s.resort.seasonEnd || date <= s.resort.seasonEnd);
 export const allIds = (s: Status) => [...s.resort.pistes, ...s.resort.lifts].map(x => x.id);
 
 export function operationAt(t: number, now: number, status: Status | null): Operation {
@@ -63,7 +65,7 @@ export function operationAt(t: number, now: number, status: Status | null): Oper
   const plan = planFor(status, date), evening = eveningFor(status, date);
   const day = { from: parseHour(status.resort.hoursDay.from), to: parseHour(status.resort.hoursDay.to) };
   const ev = status.resort.hoursEvening && { from: parseHour(status.resort.hoursEvening.from), to: parseHour(status.resort.hoursEvening.to) };
-  const hasDay = plan ? plan.day.some(isLift) : today && (status.resort.lifts.some(l => l.open) || liftsUnknown(status.resort));
+  const hasDay = plan ? plan.day.some(isLift) : blind(status, date) || today && (status.resort.lifts.some(l => l.open) || liftsUnknown(status.resort));
   const hasEv = !!ev && evening.some(isLift);
 
   let phase: Phase;

@@ -1,7 +1,7 @@
 /** Nastavení jednoho střediska, společné pro web i server. Jen data, žádné výpočty a žádné importy z three ani node. */
 import type { LevelId } from '../shared/types.ts';
 
-export type Slug = 'destne' | 'ricky' | 'spindl' | 'jested' | 'jizerky' | 'rokytnice' | 'herlikovice' | 'klinovec' | 'dolni-morava' | 'pec' | 'kouty' | 'lipno' | 'praded' | 'plesivec' | 'cervenohorske-sedlo' | 'harrachov' | 'zadov' | 'bila' | 'karlov' | 'spicak' | 'paseky' | 'mala-upa' | 'benecko' | 'mlade-buky' | 'kuncice' | 'kamenec' | 'bublava' | 'bukova-hora' | 'knezicky-vrch';
+export type Slug = 'destne' | 'ricky' | 'spindl' | 'jested' | 'jizerky' | 'rokytnice' | 'herlikovice' | 'klinovec' | 'dolni-morava' | 'pec' | 'kouty' | 'lipno' | 'praded' | 'plesivec' | 'cervenohorske-sedlo' | 'harrachov' | 'zadov' | 'bila' | 'karlov' | 'spicak' | 'paseky' | 'mala-upa' | 'benecko' | 'mlade-buky' | 'kuncice' | 'kamenec' | 'bublava' | 'bukova-hora' | 'knezicky-vrch' | 'kralicak';
 /** záběr kamery: x, z = kam se díváme (m od středu desky), lift = výška cíle nad terénem, dist = odstup, az = odkud (0 = ze severu, kladně k východu), pitch = sklon ve stupních */
 export interface Shot { x: number; z: number; lift: number; dist: number; az: number; pitch: number }
 

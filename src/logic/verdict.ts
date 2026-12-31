@@ -1,7 +1,7 @@
 /** Verdikt dne: průhledná pravidla nad plánem areálu, měřením a předpovědí. Nic neslibuje, co v datech není. */
 import type { Forecast, HourPoint, Status, WindWarning } from '../shared/types.ts';
-import { HOUR, atHour, capital, clock, cm, dayKey, degrees, kmh, mm, num1, onDay, outOf, plural, pragueTime, temp, time } from './format.ts';
-import { eveningFor, fogNow, liftsUnknown, nextSkiDay, operationAt, planFor, snowSum, split, stateAt } from './state.ts';
+import { HOUR, addDays, atHour, capital, clock, cm, dayKey, degrees, kmh, mm, num1, onDay, outOf, plural, pragueTime, temp, time } from './format.ts';
+import { blind, eveningFor, fogNow, liftsUnknown, nextSkiDay, operationAt, planFor, snowSum, split, stateAt } from './state.ts';
 
 export type VerdictLevel = 'skvele' | 'dobre' | 'jdeto' | 'spisne' | 'zavreno' | 'neznamo';
 export interface Verdict {
@@ -91,7 +91,7 @@ export function rateDay(date: string, now: number, status: Status | null, foreca
     if (snow.length) { const a = Math.min(...snow), b = Math.max(...snow); reasons.push(`Na otevřených sjezdovkách leží ${a === b ? cm(a) : `${a} až ${cm(b)}`} sněhu.`); }
   } else if (unsure) reasons.push(`Přes den v provozu ${outOf(openP.length, pistes.length)} sjezdovek, u vleků stav neznáme.`);
   else if (eveningOnly) reasons.push(`Podle plánu jen večerní lyžování ${clock(from)}–${clock(to)}.`);
-  else if (status) reasons.push('Plán provozu na tenhle den areál zatím nezveřejnil.');
+  else if (status) reasons.push(today && status.resort.unknown ? status.resort.unknown.why : 'Plán provozu na tenhle den areál zatím nezveřejnil.');
 
   if (!f) return { date, level: 'neznamo', title: openL.length || unsure ? `${When} se ${today ? 'jezdí' : plan?.guess ? 'nejspíš jezdí' : 'má jezdit'}` : `${When} zatím bez dat`, reasons: [...reasons, NO_FORECAST], window: null };
 
@@ -161,9 +161,9 @@ export function dayVerdict(date: string, now: number, status: Status | null, for
     return left <= 1.5 ? { ...v, window: null, reasons: [`Zavírají ${atHour(clock(op.hoursDay!.to))}${op.hoursEvening ? `, večer se jezdí od ${clock(op.hoursEvening.from)}` : ''}.`, ...v.reasons].slice(0, 4) } : { ...v, reasons: v.reasons.slice(0, 4), window: v.window && pragueTime(date, v.window.to) > now + HOUR ? v.window : null };
   }
   const evP = eveningFor(status, date).filter(isP).length;
-  const next = nextSkiDay(status, now), nv = next ? rateDay(next, now, status, forecast) : null;
+  const unknown = blind(status, date), next = nextSkiDay(status, now) ?? (blind(status, addDays(date, 1)) ? addDays(date, 1) : null), nv = next ? rateDay(next, now, status, forecast) : null;
   const then = nv ? [`${nv.title}.`, ...nv.reasons.slice(0, 2)] : ['Další provozní den v plánu zatím není.'];
   if (op.phase === 'pauza') return { ...v, level: v.level, title: `Večer se jezdí od ${clock(op.hoursEvening!.from)}`, reasons: [`Denní provoz skončil. Večer ${plural(evP, 'svítí', 'svítí', 'svítí')} ${evP} ${plural(evP, 'sjezdovka', 'sjezdovky', 'sjezdovek')} do ${clock(op.hoursEvening!.to)}.`, ...(fog ? [fog] : []), ...then].slice(0, 4), window: null };
   if (op.phase === 'vecer') return { ...v, title: `Večerní lyžování do ${clock(op.hoursEvening!.to)}`, reasons: [`Pod světly ${plural(evP, 'je', 'jsou', 'je')} ${evP} ${plural(evP, 'sjezdovka', 'sjezdovky', 'sjezdovek')}.`, ...(fog ? [fog] : []), ...then].slice(0, 4), window: null };
-  return { ...v, title: 'Dnes už je dojeto', reasons: then.slice(0, 4), window: null };
+  return { ...v, title: unknown ? 'Dnes už je zavřeno' : 'Dnes už je dojeto', reasons: then.slice(0, 4), window: null };
 }
