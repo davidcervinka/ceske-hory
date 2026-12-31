@@ -2,12 +2,13 @@
  * Jizerské hory: Tanvaldský Špičák a Severák (skijizerky.cz). Každý areál má vlastní stránku se dvěma tabulkami, kódy tratí a vleků se v nich opakují, proto má Severák v id předponu „s“.
  * robots.txt webu chce pět vteřin mezi dotazy a ve dne nejvýš šest za minutu: stránky čteme po jedné s pauzou a držíme je pět minut.
  */
-import type { Difficulty, Hours, LiftInfo, PisteInfo, SourceInfo, StationReading } from '../../src/shared/types.ts';
+import type { DayPlan, Difficulty, Hours, LiftInfo, PisteInfo, SourceInfo, StationReading } from '../../src/shared/types.ts';
 import { cached, getText } from '../cache.ts';
 import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { parseDays } from './kouty.ts';
 import { merge } from './spindl.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
 
@@ -109,6 +110,73 @@ export function parsePage(html: string, a: Part): Page {
   return { ...parseHours(text(time)), snowCm: cm ? Number(cm) : null, news: [...flash.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((x) => text(x[1]!)).filter(Boolean), pistes, lifts };
 }
 
+/* ---------- večery z bleskové informace ---------- */
+const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[‐-―]/g, '-').replace(/\s+/g, ' ').trim();
+/** „hod. a večerní“ větu nekončí, „hod. Večerní“ ano */
+const split = (s: string) => s.split(/(?<=\p{L}{2}[.!?]+)\s+(?=\p{Lu})/u);
+/** Věta o denním provozu nebo o tom, kdy se jezdí večer. Do zprávy jen tak nepatří: buď jí rozumíme a stránka to ukáže sama, nebo ji ocitujeme u večera. */
+const isNight = (s: string) => /vecer|nocni/.test(s) && /lyz|vlek|lanov|sjezdov|provoz|jezd|jed[eo]/.test(s), isDay = (s: string) => /denni(?:ho|m)? provoz/.test(s);
+const MESICE = ['ledn', 'unor', 'brezn', 'dubn', 'kvetn', 'cervn', 'cervenc', 'srpn', 'zari', 'rijn', 'listopad', 'prosinc'], MES = String.raw`(?:${MESICE.join('|')})[ui]?`;
+const SPAN = String.raw`\d{1,2}[.:]\d\d ?- ?\d{1,2}[.:]\d\d`, HOD = String.raw`(?: ?hod(?:in)?\b\.?)?`, DATUM = String.raw`(\d{1,2})\. ?(\d{1,2})\.(?: ?(\d{4}))?`;
+const hoursIn = (s: string): Hours | null => { const h = span(s.match(new RegExp(T))!.slice(1)); return h.from < h.to && h.to <= '24:00' ? h : null; };
+/** rok u data bývá jen někdy, jinak nejbližší; když napsaný rok nesedí s nejbližším, je v datu překlep nebo loňská zpráva */
+function dayOf(d: string, m: string, y: string | undefined, now: number): string | null {
+  const n = Number(prague(now).date.slice(0, 4)), t = [n - 1, n, n + 1].map((k) => Date.UTC(k, Number(m) - 1, Number(d), 12)).sort((a, b) => Math.abs(a - now) - Math.abs(b - now))[0]!, r = new Date(t).toISOString().slice(0, 10);
+  return Number(r.slice(8)) === Number(d) && (!y || r.startsWith(y)) ? r : null;
+}
+/** „2. 1. a v lednu každé úterý a sobotu“ → nejbližší dny; null = seznamu nerozumíme celému */
+function daysIn(list: string, now: number): { days: string[]; weekly: boolean; range: boolean } | null {
+  const m = list.match(new RegExp(String.raw`^(.*?)(?:(?:^|,? a |, )(?:v (${MES}(?:(?:, | a )${MES})*) )?(?:vzdy )?(kazd\w+ .+))?$`))!, bare = m[1]!.replace(new RegExp(DATUM, 'g'), (x, d: string, mo: string, y?: string) => (y ? (dayOf(d, mo, y, now) ? `${d}. ${mo}.` : '?') : x));
+  const dates = bare ? parseDays(bare, now) : [], week = m[3] ? parseDays(m[3], now) : [], months = m[2]?.split(/, | a /).map((x) => MESICE.findIndex((y) => x.startsWith(y)) + 1);
+  return dates && week && (bare || m[3]) ? { days: [...dates, ...week.filter((d) => !months || months.includes(Number(d.slice(5, 7))))], weekly: !/\d/.test(bare), range: /\d\. ?(?:-|az|do) ?\d/.test(bare) } : null;
+}
+/** hours null = večer ten den areál vyloučil; range = souvislé období („26.–31. 12.“) */
+interface Say { days: string[]; hours: Hours | null; weekly: boolean; range: boolean; say: string }
+/** on = večery na deset dní dopředu od dneška, všechny ve stejných hodinách; notes = věty, které patří do zprávy, protože jim nerozumíme nebo je neumíme ukázat */
+export interface Nights { on: Map<string, Hours>; notes: string[] }
+/**
+ * Které večery se jezdí. Souvislé období píše areál do rámečku s provozní dobou, jednotlivé dny a dny v týdnu jen do bleskové informace („Večerní lyžování 17.00–20.00 hod.: 2. 1. a v lednu každé úterý a sobotu“).
+ * Větu bereme, jen když jí rozumíme celé. Jediná nejasná stačí, abychom neslíbili žádný večer: může zrovna rušit ten, který jsme přečetli jinde.
+ */
+export function nights(x: Page, now: number): Nights {
+  const { date } = prague(now), next = parseDays('denne', now)!, near = new Set(next), box = (d: string) => eveningOn(x.evening, d), says: Say[] = [], notes: string[] = []; let clear = true, last = x.evening?.hours ?? null;
+  /** část věty o večeru; day = den, o kterém mluvila předchozí část */
+  const read = (part: string, day: string | null, say: string): boolean => {
+    if (/^(?:(?:ten|tento) den )?bez vecerniho lyzovani$|^vecerni lyzovani (?:(?:ten|tento) den )?nebude$/.test(part)) { if (day) says.push({ days: [day], hours: null, weekly: false, range: false, say }); return !!day; }
+    const all = part.match(new RegExp(SPAN, 'g')) ?? [], h = all.length ? hoursIn(all[0]!) : last; if (all.length > 1 || !h || !/\bvecerni lyzovani\b/.test(part)) return false;
+    // Arnika je na Severáku jediné místo s osvětlením, takže nic neomezuje
+    const list = part.replace(new RegExp(SPAN + HOD), ' ').replace(/\bvecerni lyzovani\b(?: take\b)?(?: u arniky\b)?/, ' ').replace(/:/g, ' ').replace(/\s+/g, ' ').trim(), dates = list.replace(/ ?\bdenne$/, '');
+    const d = dates ? daysIn(dates, now) : day ? { days: [day], weekly: false, range: false } : list ? { days: next, weekly: true, range: false } : null;
+    if (d) { last = h; says.push({ ...d, hours: h, say }); } return !!d;
+  };
+  for (const item of x.news) {
+    let day: string | null = null;
+    for (const say of split(item)) {
+      const s = plain(say).replace(/(?:(?<!\d)\.|(?<=\d{4})\.|[\s!])+$/, ''), eve = isNight(s);   // tečka za dnem a měsícem k datu patří
+      if (!eve && !isDay(s)) continue;
+      const m = s.match(new RegExp(String.raw`^(?:dne )?${DATUM} bude (?:bezny )?denni provoz(?: (${SPAN})${HOD})?(?:(?:,| a) (.*))?$`)), past = [...s.matchAll(new RegExp(DATUM, 'g'))].map((q) => dayOf(q[1]!, q[2]!, q[3], now));
+      if (m) day = dayOf(m[1]!, m[2]!, m[3], now);
+      const usual = (h: string | undefined) => !h || !x.hours || JSON.stringify(hoursIn(h)) === JSON.stringify(x.hours);
+      const ok = m ? !!day && (!m[5] || read(m[5], day, say)) : eve ? read(s, day, say) : usual(s.match(SPAN)?.[0]) && new RegExp(`^(?:bezny )?denni provoz (?:denne )?${SPAN}${HOD}$`).test(s);
+      // věta jen o minulých dnech už nic neruší ani neslibuje
+      if (past.length && past.every((d) => d && d < date) && !/kazd|vzdy|\bod\b(?!.*\bdo\b)|\bv [a-z]/.test(s)) continue;
+      if (!ok || !usual(m?.[4])) notes.push(say); if (!ok && eve) clear = false;
+    }
+  }
+  if (x.eveningNote && !read(`vecerni lyzovani ${plain(x.eveningNote)}`, null, x.eveningNote)) { notes.push(x.eveningNote); clear = false; }
+  const on = new Map<string, { h: Hours; say: string }>(next.flatMap((d) => { const h = box(d); return h ? [[d, { h, say: '' }] as const] : []; }));
+  // pravidelné dny ustoupí konkrétnímu datu a to zase tomu, co areál vyloučil
+  for (const y of says.sort((a, b) => Number(b.weekly) - Number(a.weekly) || Number(!a.hours) - Number(!b.hours))) {
+    // období, které v rámečku chybí, areál nejspíš zrušil a na větu zapomněl
+    if (y.range && y.say !== x.eveningNote && y.days.some((d) => !box(d))) { notes.push(y.say); continue; }
+    for (const d of y.days.filter((q) => near.has(q))) if (y.hours) on.set(d, { h: y.hours, say: y.say }); else on.delete(d);
+  }
+  // stránka umí ukázat jen jedny večerní hodiny; dny s jinými radši neslíbíme a větu ocitujeme
+  const days = clear ? [...on].sort(([a], [b]) => (a < b ? -1 : 1)) : [], first = days[0]?.[1].h, same = days.filter(([, y]) => y.h.from === first!.from && y.h.to === first!.to);
+  for (const [, y] of days) if (y.say && !same.some(([, z]) => z === y)) notes.push(y.say);
+  return { on: new Map(same.map(([d, y]) => [d, y.h])), notes: [...new Set(notes)] };
+}
+
 const clock = (h: Hours) => `${h.from.replace(/^0/, '').replace(':', '.')}–${h.to.replace(/^0/, '').replace(':', '.')}`;
 /** Jede se, když jede aspoň jeden areál: od dřívějšího otevření do pozdějšího zavření. */
 export const widest = (a: Hours | null, b: Hours | null): Hours | null => (a && b ? { from: a.from < b.from ? a.from : b.from, to: a.to > b.to ? a.to : b.to } : a ?? b);
@@ -117,18 +185,21 @@ function dayHours(sp: Page | null, se: Page | null): Hours {
   const a = sp?.hours ?? SPICAK.hours, b = se?.hours ?? SEVERAK.hours, idle = (x: Page | null) => !!x && x.lifts.every((l) => l.open === false);
   return idle(sp) && !idle(se) ? b : idle(se) && !idle(sp) ? a : widest(a, b)!;
 }
-/** Stránka ukazuje provoz celého střediska; areál, který jezdí jinak, má hodiny u svých tratí a řekne je i tahle zpráva. Věty o běžném provozu a večeru z ní vynecháme, stránka je ukazuje sama. */
-export function message(sp: Page | null, se: Page | null): string | null {
+/** Skládá zprávu z celých vět podle pořadí; ta, která se už nevejde, uvolní místo kratší. */
+function fit(items: string[], max: number): string | null {
+  let out = ''; for (const x of new Set(items)) if (`${out} ${x}`.trim().length <= max) out = `${out} ${x}`.trim();
+  return out || (items.length ? shorten(items[0]!, max) : null);
+}
+/** Stránka ukazuje provoz celého střediska; areál, který jezdí jinak, má hodiny u svých tratí a řekne je i tahle zpráva. Věty o běžném provozu a večeru z ní vynecháme, stránka je ukazuje sama; jen ty nejasné (notes) ocitujeme. */
+export function message(sp: Page | null, se: Page | null, notes: { sp?: string[]; se?: string[] } = {}): string | null {
   const out: string[] = [], base = dayHours(sp, se);
   for (const [a, x] of [[SPICAK, sp], [SEVERAK, se]] as const) if (x?.hours && clock(x.hours) !== clock(base)) out.push(`${a.area} jezdí ${clock(x.hours)} hod.`);
+  for (const [a, list] of [[SPICAK, notes.sp], [SEVERAK, notes.se]] as const) for (const n of list ?? []) out.push(`Provoz ${a.at} podle webu: „${shorten(n, 200)!.replace(/["„“”]/g, '').replace(/[.\s]+$/, '')}“.`);
   const snow = ([[SPICAK, sp], [SEVERAK, se]] as const).filter(([, x]) => x?.snowCm).map(([a, x]) => `${a.at} ${x!.snowCm} cm`);
   if (snow.length) out.push(`Areál hlásí sníh: ${snow.join(', ')}.`);
-  for (const [a, x] of [[SPICAK, sp], [SEVERAK, se]] as const) {
-    if (x?.dayNote) out.push(`Provozní doba ${a.at} podle webu: ${x.dayNote}.`);
-    if (x?.eveningNote) out.push(`Večer ${a.at}: ${x.eveningNote}.`);
-  }
-  for (const n of [...(sp?.news ?? []), ...(se?.news ?? [])]) if (!/večerní lyžování|denní provoz/iu.test(n)) out.push(/[.!?]$/.test(n) ? n : `${n}.`);
-  return shorten([...new Set(out)].join(' '));
+  for (const [a, x] of [[SPICAK, sp], [SEVERAK, se]] as const) if (x?.dayNote) out.push(`Provozní doba ${a.at} podle webu: ${x.dayNote}.`);
+  for (const n of [...(sp?.news ?? []), ...(se?.news ?? [])].flatMap(split)) { const s = plain(n); if (!isNight(s) && !isDay(s)) out.push(/[.!?]$/.test(n) ? n : `${n}.`); }
+  return fit(out, 300);
 }
 
 /* ---------- mapa areálu: čidlo u kamery a čas poslední změny údajů ---------- */
@@ -150,21 +221,34 @@ const toStations = (m: MapData | null, now: number): StationReading[] => (m?.sen
   id: 'dole', name: 'Špičák, spodní stanice', elevation: 550, owner: 'areal', at: m.sensor.at, temp: m.sensor.temp, snowCm: null, humidity: null, windKmh: null, gustKmh: null, windDir: null, snowChange24h: null, precip1h: null, history: [],
 }] : []);
 
+/** guess = den dopředu: areál hlásí jen dnešek, denní provoz proto předpokládáme stejný; večery jsou z toho, co vypsal */
+type Plan = DayPlan & { guess?: true };
+/** Plán potřebujeme, jen když se večery obou areálů liší (Špičák v úterý, Severák v pátek): eveningDays platí pro celé středisko. Když dnes nic nejede, o dalších dnech nevíme nic. */
+export function toPlan(pistes: PisteInfo[], lifts: LiftInfo[], a: Nights, b: Nights, now: number): Plan[] {
+  if ([...a.on.keys()].join() === [...b.on.keys()].join() || !lifts.some((x) => x.open)) return [];
+  const { date } = prague(now), all = [...pistes, ...lifts].filter((x) => x.open), lit = (d: string) => all.filter((x) => x.lit && (x.area === SEVERAK.area ? b : a).on.has(d)).map((x) => x.id);
+  return parseDays('denne', now)!.map((d): Plan => ({ date: d, day: all.map((x) => x.id), evening: lit(d), ...(d > date && { guess: true as const }) }));
+}
+
 /* ---------- načtení ---------- */
 async function load(now: number): Promise<ResortData> {
   const page = (a: Part) => attempt(cached(`jizerky:${a.key}`, 5 * MIN, async () => parsePage(await polite(a.url), a)));
   const [spicak, severak, map] = await Promise.all([page(SPICAK), page(SEVERAK), attempt(cached('jizerky:mapa', 15 * MIN, async () => parseMap(await getText(MAPA))))]);
   const sp = val(spicak), se = val(severak), date = prague(now).date, live = <K extends 'pistes' | 'lifts'>(k: K) => [...(sp?.[k] ?? []), ...(se?.[k] ?? [])] as Page[K];
-  const day = dayHours(sp, se), eve = (x: Page | null) => eveningOn(x?.evening ?? null, date), evening = widest(eve(sp), eve(se));
+  const day = dayHours(sp, se), a = sp && nights(sp, now), b = se && nights(se, now), eve = (n: Nights | null) => n?.on.values().next().value ?? null;
+  // dnešní večer může být kratší než ten, kdy svítí oba areály
+  const tonight = widest(a?.on.get(date) ?? null, b?.on.get(date) ?? null), usual = widest(eve(a), eve(b)), evening = tonight ?? usual;
   // hodiny jen k areálu, který jezdí jinak než středisko jako celek
-  const own = <X extends PisteInfo | LiftInfo>(list: X[]): X[] => list.map((x) => { const a = x.area === SEVERAK.area ? SEVERAK : SPICAK, y = a === SEVERAK ? se : sp, hours = { day: y?.hours ?? a.hours, evening: eve(y) }; return JSON.stringify(hours) === JSON.stringify({ day, evening }) ? x : { ...x, hours }; });
+  const own = <X extends PisteInfo | LiftInfo>(list: X[]): X[] => list.map((x) => { const p = x.area === SEVERAK.area ? SEVERAK : SPICAK, y = p === SEVERAK ? se : sp, hours = { day: y?.hours ?? p.hours, evening: eve(p === SEVERAK ? b : a) }; return JSON.stringify(hours) === JSON.stringify({ day, evening }) ? x : { ...x, hours }; });
+  const pistes = own(merge(CATALOG.pistes, live('pistes'))), lifts = own(merge(CATALOG.lifts, live('lifts'))), days = [...new Set([...(a?.on.keys() ?? []), ...(b?.on.keys() ?? [])])].sort();
   const error = [err(spicak), err(severak)].filter(Boolean).join('; '), fetched = [at(spicak), at(severak)].filter((x): x is number => x !== null);
   const sources: SourceInfo[] = [{ id: 'areal', name: 'Skiaréna Jizerky', url: SPICAK.url, ok: !error, fetchedAt: fetched.length ? Math.min(...fetched) : null, dataAt: val(map)?.changedAt ?? null, ...(error ? { error } : {}) }];
   return {
     resort: {
-      hoursDay: day, hoursEvening: evening, message: message(sp, se), summed: true,
-      // plán po dnech ani konec sezony areál nezveřejňuje
-      pistes: own(merge(CATALOG.pistes, live('pistes'))), lifts: own(merge(CATALOG.lifts, live('lifts'))), plan: [], seasonEnd: null,
+      hoursDay: day, hoursEvening: evening, ...(days.length ? { eveningDays: days } : {}), ...(tonight && JSON.stringify(tonight) !== JSON.stringify(usual) ? { eveningUsual: usual! } : {}),
+      message: message(sp, se, { sp: a?.notes, se: b?.notes }), summed: true,
+      // konec sezony areál nezveřejňuje
+      pistes, lifts, plan: a && b ? toPlan(pistes, lifts, a, b, now) : [], seasonEnd: null,
     },
     sources, stations: toStations(val(map), now),
   };

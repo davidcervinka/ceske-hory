@@ -200,21 +200,30 @@ export function message(x: Page, notes: string[]): string | null {
   for (const n of notes) out.push(`Na webu stojí: „${n.replace(/^(?:\d{1,2}\. ?\d{1,2}\. ?(?:\d{4} ?)?[-–:]? ?)/, '')}“.`);
   return shorten(out.join(' '), 260);
 }
-/** večer jen podle rozpisu a jen když ho úvodní text na dnešek neruší */
-export function eveningOn(x: Page, date: string): Hours | null {
-  const off = x.lines.some((s) => /večerní lyžování/i.test(s) && /mimo provoz|zruse|nebude|nekona|nejezdi|neprobiha/.test(plain(s)) && applies(s, date) !== false);
+/** večer jen podle rozpisu a jen když ho úvodní text na ten den neruší; „dnes“ v textu neruší dny po dnešku */
+export function eveningOn(x: Page, date: string, today = date): Hours | null {
+  const off = x.lines.some((s) => /večerní lyžování/i.test(s) && /mimo provoz|zruse|nebude|nekona|nejezdi|neprobiha/.test(plain(s)) && applies(s, date) !== false && !(date > today && /\bdnes(?:ni|ka)?\b/.test(plain(s))));
   return off ? null : hoursOn(x.table, 'evening', date);
+}
+/**
+ * Večery na dva týdny dopředu: po 2. lednu se jezdí jen ve středu, v pátek a v sobotu. Dnešní večer může mít jiné hodiny než ostatní (usual), víc různých ale stránka ukázat neumí,
+ * dny navíc proto vynecháme. null = v rozpisu žádný večer není nebo mu nerozumíme.
+ */
+export function evenings(x: Page, date: string): { hours: Hours; usual: Hours | null; days: string[] } | null {
+  const noon = Date.parse(`${date}T12:00:00Z`), all = Array.from({ length: 14 }, (_, i) => new Date(noon + i * 1440 * MIN).toISOString().slice(0, 10)).flatMap((d) => { const h = eveningOn(x, d, date); return h ? [{ d, h, key: `${h.from}-${h.to}` }] : []; });
+  const first = all[0], other = all.find((e) => e.d !== date); if (!first) return null;
+  return { hours: first.h, usual: other && other.key !== first.key ? other.h : null, days: all.filter((e) => e === first || e.key === other?.key).map((e) => e.d) };
 }
 
 async function load(now: number): Promise<ResortData> {
   const date = prague(now).date, page = await attempt(cached('dolni-morava:provoz', 5 * MIN, async () => parsePage(await getText(PAGE))));
   // jediná stopa po stáří stránky je sezona v nadpisu provozních dob: loňské stavy na podzim neplatí
   const x = val(page), old = !!x?.table && x.table.season < seasonOf(date), known = <T extends { open: boolean | null }>(a: T[]): T[] => (old ? a.map((y) => ({ ...y, open: null })) : a);
-  const error = err(page) ?? (old ? `dolnimorava.cz ukazuje ještě sezonu ${x.table!.season}/${x.table!.season + 1}` : undefined), prose = x && parseLiftProse(x.lines, date), pistes = merge(CATALOG.pistes, x?.pistes ?? null);
+  const error = err(page) ?? (old ? `dolnimorava.cz ukazuje ještě sezonu ${x.table!.season}/${x.table!.season + 1}` : undefined), prose = x && parseLiftProse(x.lines, date), eve = x && evenings(x, date), pistes = merge(CATALOG.pistes, x?.pistes ?? null);
   const sources: SourceInfo[] = [{ id: 'areal', name: 'Horský resort Dolní Morava', url: PAGE, ok: !error, fetchedAt: at(page), dataAt: null, ...(error ? { error } : {}) }];
   return {
     resort: {
-      hoursDay: (x && hoursOn(x.table, 'day', date)) ?? HOURS, hoursEvening: x && eveningOn(x, date), message: x && !old ? message(x, prose!.notes) : null, summed: true,
+      hoursDay: (x && hoursOn(x.table, 'day', date)) ?? HOURS, hoursEvening: eve?.hours ?? null, ...(eve && { eveningDays: eve.days, ...(eve.usual && { eveningUsual: eve.usual }) }), message: x && !old ? message(x, prose!.notes) : null, summed: true,
       // plán po dnech ani konec sezony areál nezveřejňuje
       pistes: known(pistes), lifts: known(x ? liftStates(prose!.said, pistes, x.report.lifts) : CATALOG.lifts), plan: [], seasonEnd: null,
     },

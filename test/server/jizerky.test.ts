@@ -1,14 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearCache } from '../../lib/cache.ts';
-import { CATALOG, eveningOn, jizerky, message, pace, parseHours, parseMap, parsePage, pragueStamp, SEVERAK, SPICAK } from '../../lib/strediska/jizerky.ts';
+import { CATALOG, eveningOn, jizerky, message, nights, pace, parseHours, parseMap, parsePage, pragueStamp, SEVERAK, SPICAK } from '../../lib/strediska/jizerky.ts';
 import { pragueTime } from '../../src/logic/format.ts';
-import { operationAt } from '../../src/logic/state.ts';
+import { operationAt, planFor } from '../../src/logic/state.ts';
 import type { Network } from '../../src/shared/types.ts';
 const fx = (n: string) => readFileSync(new URL(`./fixtures/jizerky/${n}.html`, import.meta.url), 'utf8');
 const A = fx('spicak'), B = fx('severak'), M = fx('mapa');
 const codes = (a: { code: string; open: boolean | null }[], open: boolean) => a.filter((x) => x.open === open).map((x) => x.code);
 const CIDLO = Date.parse('2026-12-27T23:42:36+01:00'), ZMENA = Date.parse('2026-12-27T07:18:03+01:00'), T = Date.parse('2026-12-28T00:20:00+01:00');
+/** blesková informace obou areálů z 31. 12. 2026: Nový rok a leden mají každý jiné večery */
+const [BLESK_A, BLESK_B] = fx('blesk-31-12').trim().split('\n') as [string, string], blesk = (html: string, b: string) => html.replace(/<section class="bleskovka">[\s\S]*?<\/section>/, b), A31 = blesk(A, BLESK_A), B31 = blesk(B, BLESK_B);
 pace.gapMs = 0;
 
 describe('stránka areálu', () => {
@@ -85,6 +87,38 @@ describe('provozní doba a zpráva', () => {
   });
 });
 
+describe('večery z bleskové informace', () => {
+  const T31 = Date.parse('2026-12-31T11:30:00+01:00'), VEC = { from: '17:00', to: '20:00' }, sp = parsePage(A31, SPICAK), se = parsePage(B31, SEVERAK);
+  const on = (x: typeof sp, now = T31) => [...nights(x, now).on.keys()].map((d) => d.slice(5)), say = (news: string[], x = sp, now = T31) => { const n = nights({ ...x, news }, now); return { on: [...n.on.keys()].map((d) => d.slice(5)), notes: n.notes }; };
+  it('každý areál má jiné dny: Špičák na Nový rok ne a pak úterý a sobota, Severák na Nový rok ano a pak pátek a sobota', () => {
+    expect(on(sp)).toEqual(['12-31', '01-02', '01-05', '01-09']); expect(on(se)).toEqual(['12-31', '01-01', '01-02', '01-08', '01-09']);
+    expect(nights(sp, T31)).toMatchObject({ notes: [] }); expect(nights(se, T31).notes).toEqual([]); expect(nights(se, T31).on.get('2027-01-02')).toEqual(VEC);
+    // zpráva, která s provozní dobou nesouvisí, do večerů nepatří
+    expect(say(['Prosíme řidiče, aby parkovali jen na vyznačených místech.', ...sp.news])).toEqual({ on: on(sp), notes: [] });
+  });
+  it('totéž přečte i v lednu, ať je období v rámečku prošlé, nebo už smazané', () => {
+    const t = Date.parse('2027-01-02T09:00:00+01:00'); for (const x of [sp, se]) expect(on({ ...x, evening: null }, t)).toEqual(on(x, t)); expect(on(sp, t)).toEqual(['01-02', '01-05', '01-09']); expect(on(se, t)).toEqual(['01-02', '01-08', '01-09']);
+    expect(on(se, Date.parse('2027-01-28T09:00:00+01:00'))).toEqual(['01-29', '01-30']);   // v únoru už „v lednu každý pátek“ neplatí
+  });
+  it('jediná nejasná věta zruší všechny večery areálu a ocituje se', () => {
+    for (const s of ['Večerní lyžování 2. 1. podle počasí.', 'Dnes se večer nelyžuje.', 'Večerní lyžování v lednu 17.00–20.00 hod.', 'Večerní lyžování 17.00–20.00 hod.: 2. 1. 2026.', 'Večerní lyžování 17.00–20.00 hod.: 2. 1. kromě Zalomené.']) expect(say([...sp.news, s]), s).toEqual({ on: [], notes: [s] });
+    expect(message(sp, se, { sp: ['Dnes se večer nelyžuje.'] })).toBe('Severák jezdí 9.00–16.00 hod. Provoz na Tanvaldském Špičáku podle webu: „Dnes se večer nelyžuje“. Areál hlásí sníh: na Tanvaldském Špičáku 120 cm, na Severáku 100 cm.');
+    expect(message({ ...sp, news: ['Dnes se večer nelyžuje. Vlek D kvůli větru stojí.'] }, null)).toBe('Areál hlásí sníh: na Tanvaldském Špičáku 120 cm. Vlek D kvůli větru stojí.');
+  });
+  it('vyloučený den má přednost před pravidelným, prošlá věta nevadí', () => {
+    expect(say(['Večerní lyžování každý pátek a sobotu 17.00–20.00 hod.', '1. 1. 2027 bude běžný denní provoz 8.30–16.00 hod. Večerní lyžování tento den nebude.'])).toEqual({ on: ['12-31', '01-02', '01-08', '01-09'], notes: [] });
+    expect(say(['Večerní lyžování 30. 12. kvůli větru zrušeno.', 'Večerní lyžování denně 17.00–20.00 hod.']).on).toHaveLength(10);
+  });
+  it('období, které v rámečku chybí, neslíbí; jiné hodiny ocituje', () => {
+    expect(say(['Od 1. 1. do 3. 1. večerní lyžování denně 17.00–20.00 hod'])).toEqual({ on: ['12-31'], notes: ['Od 1. 1. do 3. 1. večerní lyžování denně 17.00–20.00 hod'] });
+    expect(say(['Večerní lyžování 17.00–20.00 hod.: 2. 1. 2027.']).on).toEqual(['12-31', '01-02']); expect(say(['Večerní lyžování 18.00–21.00 hod.: 2. 1.'])).toEqual({ on: ['12-31'], notes: ['Večerní lyžování 18.00–21.00 hod.: 2. 1.'] });
+    expect(say(['1. 1. 2027 bude denní provoz 10.00–15.00 hod.'])).toEqual({ on: ['12-31'], notes: ['1. 1. 2027 bude denní provoz 10.00–15.00 hod.'] });
+  });
+  it('dny v rámečku čte stejně, nesrozumitelné ocituje', () => {
+    const x = { ...sp, news: [], evening: null }; expect(on({ ...x, eveningNote: 'pátek 17.00–20.00' })).toEqual(['01-01', '01-08']); expect(nights({ ...x, eveningNote: 'dle počasí 17.00–20.00' }, T31)).toEqual({ on: new Map(), notes: ['dle počasí 17.00–20.00'] });
+  });
+});
+
 describe('mapa areálu', () => {
   it('čidlo u spodní stanice a čas změny jsou v pražském čase', () => {
     expect(parseMap(M)).toEqual({ changedAt: ZMENA, sensor: { at: CIDLO, temp: .1 } });
@@ -119,6 +153,15 @@ describe('načtení', () => {
     serve(); const { resort } = await jizerky.load(T), s = { generatedAt: T, resort, serlich: null, stations: [], sources: [] }, on = (hh: number) => operationAt(pragueTime('2026-12-28', hh), pragueTime('2026-12-28', hh), { ...s, generatedAt: pragueTime('2026-12-28', hh) }).open;
     expect(resort.lifts.filter((x) => x.hours).every((x) => x.area === 'Severák')).toBe(true); expect(resort.lifts.find((x) => x.id === 'vlek:sa')!.hours).toEqual({ day: { from: '09:00', to: '16:00' }, evening: { from: '17:00', to: '20:00' } });
     expect([on(8.75)['vlek:a'], on(8.75)['vlek:sa'], on(9.25)['vlek:a'], on(9.25)['vlek:sa']]).toEqual([true, false, true, true]);
+  });
+  it('když se večery areálů liší, vypíše plán po dnech', async () => {
+    serve({ A: A31, B: B31 }); const now = Date.parse('2026-12-31T11:30:00+01:00'), { resort } = await jizerky.load(now), s = { generatedAt: now, resort, serlich: null, stations: [], sources: [] };
+    const lit = (d: string) => { const op = operationAt(pragueTime(d, 19.25), now, s); return [op.phase, op.known, Object.keys(op.open).filter((k) => op.open[k] && k.startsWith('vlek')).join(' ')].join(' '); };
+    expect(['2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05'].map(lit)).toEqual(['vecer plan vlek:c vlek:sa vlek:sb', 'vecer odhad vlek:sa vlek:sb', 'vecer odhad vlek:c vlek:sa vlek:sb', 'po odhad ', 'po odhad ', 'vecer odhad vlek:c']);
+    expect(planFor(s, '2027-01-03')).toMatchObject({ guess: true, evening: [] }); expect(planFor(s, '2027-01-03')!.day).toHaveLength(27); expect(resort.message).toBe('Severák jezdí 9.00–16.00 hod. Areál hlásí sníh: na Tanvaldském Špičáku 120 cm, na Severáku 100 cm.');
+  });
+  it('při výpadku jednoho areálu platí večery toho druhého', async () => {
+    serve({ A: 503, B: B31 }); const { resort } = await jizerky.load(Date.parse('2026-12-31T11:30:00+01:00')); expect(resort).toMatchObject({ plan: [], hoursEvening: { from: '17:00', to: '20:00' }, eveningDays: ['2026-12-31', '2027-01-01', '2027-01-02', '2027-01-08', '2027-01-09'] });
   });
   it('večer jen v jednom areálu nesvítí v druhém', async () => {
     serve({ B: B.replace(/(ai-lmi[^"]*">\s*<i class="tip">)[\s\S]*?<\/i>/, '$1DENNĚ 9.00–16.00</i>') }); const { resort } = await jizerky.load(T), at = pragueTime('2026-12-28', 18.5);

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Network, Status } from '../../src/shared/types.ts';
 import { clearCache } from '../../lib/cache.ts';
-import { CATALOG, bublava, doubt, message, parseLifts, parsePage, parsePistes, parseState, readSign } from '../../lib/strediska/bublava.ts';
+import { CATALOG, bublava, doubt, extend, message, parseLifts, parseNews, parsePage, parsePistes, parseState, parseWeek, readSign, weekOf } from '../../lib/strediska/bublava.ts';
 import { pragueTime } from '../../src/logic/format.ts';
 import { eveningFor, operationAt, planFor } from '../../src/logic/state.ts';
 import { dayVerdict } from '../../src/logic/verdict.ts';
@@ -10,6 +10,8 @@ import { fixtureForecast } from '../../src/ui/fixture.ts';
 import { bublava as nastaveni } from '../../src/strediska/bublava.ts';
 
 const WEB = readFileSync(new URL('./fixtures/bublava/provoz.html', import.meta.url), 'utf8');
+/** 31. 12. 2026: aktuality na úvodní stránce a týdenní rozpis, na který vedou */
+const fx = (n: string) => readFileSync(new URL(`./fixtures/bublava/${n}.html`, import.meta.url), 'utf8'), AKTUALITY = fx('aktuality'), WEEK = fx('jak-pojedeme'), WEB31 = WEB.replace('30. 12. 2026 07:59', '31. 12. 2026 08:01').replace('</body>', `${AKTUALITY}</body>`);
 const states = (a: { code: string; open: boolean | null }[]) => Object.fromEntries(a.map((x) => [x.code, x.open]));
 const at = (d: string, h: number) => pragueTime(d, h), DNES = '2026-12-30', NOON = at(DNES, 12);
 const OPEN = { 1: false, 2: false, 3: false, 4: true, 5: false, 6: false, 7: true }, LIFTS = { A: false, B: false, C: true, D: false, E: false, F1: false, F2: true };
@@ -67,8 +69,28 @@ describe('rámeček s provozem', () => {
   });
 });
 
+describe('aktualita „Jak pojedeme…“', () => {
+  const NOW = at('2026-12-31', 11.5), DEN = { from: '09:00', to: '17:00' }, plan = parseWeek(WEEK, NOW), line = (a: string, b: string) => [...parseWeek(WEEK.replace(a, b), NOW).keys()].map((d) => d.slice(5)), S = readSign(SIGN, NOW);
+  it('na úvodní stránce najde jen týdenní rozpis', () => {
+    expect(parseNews(AKTUALITY)).toEqual([{ url: 'https://www.bublava.cz/cs/novinky/jak-pojedeme-41-1012027', title: 'Jak pojedeme 4.1.-10.1.2027' }]); expect(parsePage(WEB).news).toEqual([]);
+    expect(weekOf('Jak pojedeme 28.12.-3.1.2027', NOW)).toEqual({ from: '2026-12-28', to: '2027-01-03' }); for (const t of ['Jak pojedeme o víkendu', 'Jak pojedeme 4.1.-10.1.2026', 'Jak pojedeme 10.1.-4.1.2027', 'Jak pojedeme 31.2.-3.3.']) expect(weekOf(t, NOW), t).toBeNull();
+  });
+  it('přečte hodiny na sedm dní; čemu nerozumí, k tomu žádné nedá', () => {
+    expect([...plan]).toEqual([4, 5, 6, 7, 8, 9, 10].map((d) => [`2027-01-${String(d).padStart(2, '0')}`, d === 9 ? { from: '09:00', to: '20:00' } : DEN]));
+    expect(line('Sobota 9. 1.', 'Neděle 9. 1.')).not.toContain('01-09'); expect(line('Sobota 9. 1. |', 'Sobota 9. 1. podle počasí')).not.toContain('01-09'); expect(line('Neděle 10. 1.', 'Neděle 17. 1.')).toHaveLength(6); expect(line('4.–8. 1. |', 'Všední dny')).toEqual(['01-09', '01-10']); expect(line('9:00–20:00', '9:00–20:00, půjčovna 8:30–17:00')).not.toContain('01-09');
+    expect(line('Otevírací doba:', 'Půjčovna:')).toEqual([]); expect(() => parseWeek('<html>údržba</html>', NOW)).toThrow(/vypadá jinak/);
+  });
+  it('navazuje na nápis a končí prvním dnem, který chybí', () => {
+    expect(extend(S, plan, NOW)).toEqual({ until: '2027-01-10', to: '17:00', nights: { days: ['2027-01-02', '2027-01-09'], to: '20:00' }, clear: true }); expect(extend(S, new Map([...plan].filter(([d]) => d !== '2027-01-06')), NOW).until).toBe('2027-01-05'); expect(extend(S, new Map([...plan].slice(1)), NOW).until).toBe('2027-01-03');
+    const zmatek = readSign('Kvůli větru jede jen Dětský park', NOW); expect(extend(zmatek, plan, NOW)).toEqual(zmatek);
+  });
+  it('dny s jinými hodinami řekne ve zprávě', () => {
+    const e = extend(S, new Map([...plan, ['2027-01-06', { from: '09:00', to: '15:00' }], ['2027-01-08', { from: '09:00', to: '21:00' }]]), NOW); expect(e.odd).toEqual(['6.\u00a01. se jezdí 9.00–15.00.', '8.\u00a01. se jezdí i večer do 21.00.']); expect(e.nights!.days).toEqual(['2027-01-02', '2027-01-09']); expect(message(parsePage(WEB), e, NOW)).toMatch(/6\.\u00a01\. se jezdí 9\.00–15\.00\. 8\./);
+  });
+});
+
 describe('celé středisko', () => {
-  const load = async (now: number, web: string | number = WEB) => { vi.stubGlobal('fetch', vi.fn(async () => (typeof web === 'number' ? new Response('', { status: web }) : new Response(web)))); const r = await bublava.load(now); return { ...r, status: { generatedAt: now, resort: r.resort, serlich: null, stations: [], sources: r.sources } as Status }; };
+  const load = async (now: number, web: string | number = WEB, week: string | number = 404) => { vi.stubGlobal('fetch', vi.fn(async (u: string) => { const b = String(u).includes('/novinky/') ? week : web; return typeof b === 'number' ? new Response('', { status: b }) : new Response(b); })); const r = await bublava.load(now); return { ...r, status: { generatedAt: now, resort: r.resort, serlich: null, stations: [], sources: r.sources } as Status }; };
   const on = (t: number, status: Status) => { const op = operationAt(t, t, status); return [op.phase, Object.keys(op.open).filter((k) => op.open[k]).sort().join(' ')]; };
   beforeEach(clearCache); afterEach(() => { vi.unstubAllGlobals(); clearCache(); });
 
@@ -85,6 +107,14 @@ describe('celé středisko', () => {
       const now = at('2027-01-02', 18), { status, resort } = await load(now, html); expect(resort).toMatchObject({ hoursDay: { from: '09:00', to: '17:00' }, hoursEvening: { from: '17:00', to: '20:00' }, eveningDays: ['2027-01-02'] });
       expect(on(now, status)).toEqual(['vecer', 'sjezdovka:4 sjezdovka:7 vlek:c vlek:f2']); expect(on(at('2027-01-02', 20.5), status)[0]).toBe('po'); expect(eveningFor(status, '2027-01-03')).toEqual([]); clearCache();
     }
+  });
+  it('provoz na další týden doplní z aktuality, dotaz navíc je jediný', async () => {
+    const r = await load(at('2026-12-31', 11.5), WEB31, WEEK); expect(vi.mocked(fetch)).toHaveBeenCalledTimes(2); expect(r.resort).toMatchObject({ hoursDay: { from: '09:00', to: '17:00' }, hoursEvening: { from: '17:00', to: '20:00' }, eveningDays: ['2027-01-02', '2027-01-09'], plan: [] }); expect(r.resort.message).toMatch(/Provoz je vypsaný do 10\.\u00a01\., večerní lyžování na 2\.\u00a01\. a 9\.\u00a01\. do 20\.00\.$/);
+    clearCache(); const bez = await load(at('2026-12-31', 11.5), WEB31, 500); expect(bez.resort.eveningDays).toEqual(['2027-01-02']); expect(bez.resort.message).toMatch(/do 3\.\u00a01\./); expect(bez.sources[0]!.ok).toBe(true);
+  });
+  it('čtvrtého ledna drží stav podle aktuality i se starým nápisem, devátého svítí', async () => {
+    const po = await load(at('2027-01-04', 12), WEB31, WEEK); expect(po.sources[0]!.ok).toBe(true); expect(on(at('2027-01-04', 12), po.status)[0]).toBe('den'); expect(on(at('2027-01-04', 19.25), po.status)[0]).toBe('po'); clearCache();
+    const so = await load(at('2027-01-09', 18), WEB31.replace('31. 12. 2026 08:01', '9. 1. 2027 08:01').replace('Dnes 09:00–17:00', 'Dnes 09:00–20:00'), WEEK); expect(so.resort).toMatchObject({ hoursDay: { from: '09:00', to: '17:00' }, eveningDays: ['2027-01-09'] }); expect(on(at('2027-01-09', 18), so.status)).toEqual(['vecer', 'sjezdovka:4 sjezdovka:7 vlek:c vlek:f2']);
   });
   it('bez vypsaných dnů se večer nejezdí', async () => { const r = await load(NOON, say('Areál v provozu 28/12-3/1 do 17:00')); expect(r.resort.hoursEvening).toBeNull(); expect(r.resort.eveningDays).toBeUndefined(); });
   it('zapomenuté stránce nevěří a řekne proč', async () => {

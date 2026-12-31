@@ -77,7 +77,7 @@ export interface Page {
   snowCm: number | null;
   /** areál má v záhlaví vypnutý provoz nebo to píše ve zprávě */
   off: boolean;
-  /** ručně psaná zpráva: kdy ji areál upravil, její věty a zvlášť ty o večerním lyžování */
+  /** ručně psaná zpráva: kdy ji areál upravil (bez data čas tabulek, když je z textu vidět, že je čerstvá), její věty a zvlášť ty o večerním lyžování */
   notice: { at: number | null; lines: string[]; night: string[] };
   pistes: PisteInfo[]; lifts: LiftInfo[];
 }
@@ -89,6 +89,11 @@ function iso(d: string, m: string, y: string | undefined, now: number): string |
   const t = (y ? [Number(y)] : [-1, 0, 1].map((k) => Number(prague(now).date.slice(0, 4)) + k)).map((x) => Date.UTC(x, Number(m) - 1, Number(d), 12)).sort((a, b) => Math.abs(a - now) - Math.abs(b - now))[0]!, r = new Date(t).toISOString().slice(0, 10);
   return Number(r.slice(8)) === Number(d) && Number(r.slice(5, 7)) === Number(m) ? r : null;
 }
+/** dny, které věta jmenuje („1. 1. 2027 bude skiareál…“), z rozmezí poslední */
+const dates = (s: string, now: number): string[] => [...s.matchAll(/(\d{1,2})\. ?(\d{1,2})\.(?: ?(\d{4}))?/g)].flatMap((m) => iso(m[1]!, m[2]!, m[3], now) ?? []);
+const shift = (date: string, n: number) => new Date(Date.parse(`${date}T12:00:00Z`) + n * DAY).toISOString().slice(0, 10);
+/** Řádek „Upraveno…“ areál někdy smaže. Zprávě pak věříme, jen když sama mluví o těchhle dnech: jmenuje den od včerejška do týdne dopředu, počítáno od aktualizace tabulek. */
+const current = (lines: string[], updatedAt: number): boolean => { const d = prague(updatedAt).date; return lines.some((s) => dates(s, updatedAt).some((x) => x >= shift(d, -1) && x <= shift(d, 7))); };
 const NIGHT = /(?:noční|večerní)\p{L}* lyžov/iu;
 export function parsePage(raw: string, now: number): Page {
   // v poznámce šablony zůstala vypnutá souhrnná tabulka s vlastním stavem, výškou sněhu a hodinami
@@ -108,8 +113,9 @@ export function parsePage(raw: string, now: number): Page {
 
   const i = html.indexOf('id="aktualne"'), end = html.indexOf('<div class="uk-section', i), all = i < 0 ? [] : sentences(html.slice(html.indexOf('>', i) + 1, end < 0 ? undefined : end)).flatMap((s) => s.split(/(?<=["“”]\.) (?=\p{Lu})/u)), n = all.findIndex((s) => /^(?:noční|večerní) lyžování$/i.test(s));
   const stamp = all.map((s) => s.match(/^Upraveno:? (\d{1,2})\. ?(\d{1,2})\.(?: ?(\d{4}))?(?: ?,| v)? (\d{1,2})[:.](\d\d)/)).find(Boolean), day = stamp && iso(stamp[1]!, stamp[2]!, stamp[3], now);
-  const at = day ? pragueStamp(day.replaceAll('-', ''), `${two(stamp![4]!)}${stamp![5]}00`) : null, fresh = isFresh(at, now);
   const lines = (n < 0 ? all : all.slice(0, n)).filter((s) => !NIGHT.test(s)), head = lines.find((s) => /^(?:ski)?areál\P{L}/iu.test(s) && s === s.toUpperCase()) ?? '';
+  // „Upraveno“ v jiném tvaru datum má, jen ho neumíme přečíst; to není totéž jako žádné
+  const at = day ? pragueStamp(day.replaceAll('-', ''), `${two(stamp![4]!)}${stamp![5]}00`) : !all.some((s) => /^upraveno/i.test(s)) && current(lines, updatedAt) ? updatedAt : null, fresh = isFresh(at, now);
   return {
     updatedAt, hours: (fresh ? span(head) : null) ?? span(L.intro), snowCm: Number(text(html).match(/Výška sněhu: ?(\d{1,3}) ?cm/)?.[1]) || null,
     off: /picto-switch-off\b/.test(html) || (fresh && /^(?:ski)?areál.{0,20}(?:mimo provoz|zavřen)/i.test(head)),
@@ -159,18 +165,40 @@ export const eveningDays = (e: Evening, now: number): string[] => { const today 
 /* ---------- zpráva ---------- */
 const clock = (h: string) => h.replace(/^0/, '').replace(':', '.'), KDY = ['v\u00a0pondělí', 'v\u00a0úterý', 've středu', 've čtvrtek', 'v\u00a0pátek', 'v\u00a0sobotu', 'v\u00a0neděli'];
 /** nadpisy, omluvy a věty o tom, co jede: to stránka ukazuje sama. Vynecháváme i větu o dětských vlecích, protože v ní mají jiná písmena než v tabulce a na mapě. */
-const ROUTINE = /^(?:upraveno|mapa otevřených|(?:ski)?areál\P{L}|v\u0020provozu |spodní stanice|dětsk|pojízdn|vlek [a-f]\P{L})|omlouv|je níže/iu;
+const ROUTINE = /^(?:upraveno|mapa otevřených|(?:ski)?areál\P{L}|v\u0020provozu |spodní stanice|dětsk|pojízdn|vleky? [a-f]\P{L})|omlouv|je níže/iu;
+/** 0 = co nejde, omezení a parkování; 1 = dnešek a zítřek; 2 = ostatní; 3 = testování lyží a akce */
+function rank(s: string, today: string, now: number): number {
+  if (/testov|závod|\bakce\b|program/iu.test(s)) return 3;
+  return /nejezd|nejede|uzavřen|zavřen|mimo provoz|omezen|park(?:ov|uj)|\bP\d\b/iu.test(s) ? 0 : dates(s, now).some((d) => d === today || d === shift(today, 1)) ? 1 : 2;
+}
+/** „Vlek E a F již není strojově upravován“: písmena platí jen uvnitř zprávy, tabulka i mapa mají jiná. Najdeme si v ní, co znamenají, a řekneme to jménem; když to nejde, větu vynecháme. */
+export function ungroomed(lines: string[]): string | null {
+  const say = lines.map((s) => s.match(/(?:^|\. )Vleky? ([A-F])(?: a ([A-F]))? (?:již |už )?(?:není|nejsou) strojově (?:upravován|upraven)[aoy]?(?: z důvodu (malé sněhové pokrývky))?\.?$/iu)).find(Boolean); if (!say) return null;
+  const names = [say[1], say[2]].filter(Boolean).map((c) => { const m = lines.join(' ').match(new RegExp(`(dětský vlek \\p{Lu}\\p{L}+|pojízdný pás) \\(${c!.toUpperCase()}\\)(?: u parkoviště P?(\\d))?`, 'iu')); return m && (/^pojízdný/i.test(m[1]!) ? m[2] && `dětský pás u\u00a0P${m[2]}` : `d${m[1]!.slice(1)}`); });
+  return names.every((x): x is string => !!x) ? `${names.join(' a\u00a0').replace(/^d/, 'D')} už areál strojově neupravuje${say[3] ? ', je tam málo sněhu' : ''}.` : null;
+}
+const LIMIT = 300;
 export function message(x: Page, e: Evening | null | undefined, now: number): string | null {
   const today = prague(now).date, out: string[] = [], cite: string[] = [];
   if (e) out.push(`Večer se jezdí na Johance ${e.from && e.from > today ? `od ${Number(e.from.slice(8))}.\u00a0${Number(e.from.slice(5, 7))}. ` : ''}${e.days.length === 7 ? 'denně' : `vždy ${e.days.map((d) => KDY[d]).join(', ').replace(/, ([^,]*)$/, ' a\u00a0$1')}`} od ${clock(e.hours.from)} do ${clock(e.hours.to)}.`);
   // čemu o večeru nerozumíme, to ocitujeme
   else if (e === null) cite.push(...x.notice.night.filter((s) => NIGHT.test(s) && !/^\P{Ll}+$/u.test(s)));
-  const fresh = isFresh(x.notice.at, now);
+  const fresh = isFresh(x.notice.at, now), end = (s: string) => (/[.!?]$/.test(s) ? s : `${s}.`);
   if (x.snowCm && !(fresh && parseDepths(x.notice.lines).size)) out.push(`Areál hlásí ${x.snowCm}\u00a0cm sněhu.`);
-  if (fresh) cite.push(...x.notice.lines.map((s) => calm(s.replace(/^upozornění! */i, '').replace(/^\*+ */, ''))).filter((s) => s && !ROUTINE.test(s)));
+  const items: { s: string; at: number }[] = []; let last: (typeof items)[number] | null = null;
+  if (fresh) for (const raw of x.notice.lines) {
+    const s = calm(raw.replace(/^upozornění! */i, '').replace(/^\*+ */, '')), d = dates(s, now), at = rank(s, today, now);
+    // „Sjezdovka je oficiálně uzavřena“ bez předchozí věty neříká která
+    if (/^(?:sjezdovka|lanovka) (?:je|není|bude) /i.test(s)) { if (last) { last.s = `${end(last.s)} ${s}`; last.at = Math.min(last.at, at); } continue; }
+    last = s && !ROUTINE.test(s) && !(d.length && d.every((y) => y < today)) ? { s, at } : null; if (last) items.push(last);
+  }
+  // Bereme je od nejdůležitější; ta, která se už nevejde, uvolní místo kratší. Tři znaky padnou na mezeru a uvozovky.
+  const own = out.join(' '), vlek = fresh ? ungroomed(x.notice.lines) : null, by = (a: number, b: number) => items.filter((y) => y.at >= a && y.at <= b).sort((y, z) => y.at - z.at).map((y) => y.s);
+  const queue = [...new Set([...cite, ...by(0, 0), ...(vlek ? [vlek] : []), ...by(1, 3)].map(end))]; let left = LIMIT - own.length - 3;
+  const pick = queue.filter((y) => y.length < left && (left -= y.length + 1) >= 0);
   // vlastní věty bez uvozovek, slova areálu v nich
-  const own = out.join(' '), quote = shorten([...new Set(cite)].map((s) => (/[.!?]$/.test(s) ? s : `${s}.`)).join(' '), 300 - own.length);
-  return [own, quote && `„${quote}“`].filter(Boolean).join(' ') || null;
+  const quote = pick.filter((y) => y !== vlek).join(' ') || (!pick.length && queue.length && shorten(queue[0]!, left));
+  return [own, quote && `„${quote}“`, vlek && pick.includes(vlek) && vlek].filter(Boolean).join(' ') || null;
 }
 
 /* ---------- načtení ---------- */

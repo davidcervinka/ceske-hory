@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearCache } from '../../lib/cache.ts';
-import { CATALOG, applies, dolniMorava, eveningOn, hoursOn, liftStates, message, parseCell, parseLiftProse, parsePage } from '../../lib/strediska/dolni-morava.ts';
+import { CATALOG, applies, dolniMorava, eveningOn, evenings, hoursOn, liftStates, message, parseCell, parseLiftProse, parsePage } from '../../lib/strediska/dolni-morava.ts';
+import { pragueTime } from '../../src/logic/format.ts';
+import { operationAt } from '../../src/logic/state.ts';
 import type { Network } from '../../src/shared/types.ts';
 const H = readFileSync(new URL('./fixtures/dolni-morava/provozni-doby.html', import.meta.url), 'utf8');
 const T = Date.parse('2026-12-30T11:00:00+01:00'), D = '2026-12-30', page = parsePage(H);
@@ -90,6 +92,16 @@ describe('provozní doba', () => {
     expect(hoursOn(page.table, 'day', '2027-04-10')).toBeNull(); expect(hoursOn(page.table, 'evening', '2027-12-30')).toBeNull();   // mimo tabulku a jiná sezona
     expect(eveningOn(parsePage(swap('užijete <strong>denně', 'bude 30. 12. mimo provoz <strong>denně')), D)).toBeNull();
   });
+  it('večery na dva týdny dopředu: po 2. lednu jen středa, pátek a sobota, od února i pondělí', () => {
+    const E = { from: '18:00', to: '21:00' }, days = (x: typeof page, d: string) => evenings(x, d)?.days.map((y) => y.slice(5)).join(' ');
+    expect(evenings(page, '2026-12-31')).toEqual({ hours: E, usual: null, days: ['2026-12-31', '2027-01-01', '2027-01-02', '2027-01-06', '2027-01-08', '2027-01-09', '2027-01-13'] }); expect(days(page, '2027-01-31')).toBe('02-01 02-03 02-05 02-06 02-08 02-10 02-12 02-13');
+    expect(evenings(page, '2027-04-10')).toBeNull();   // mimo tabulku
+    const off = (s: string) => days(parsePage(swap(/<p><strong>Večerní lyžování[\s\S]*?<\/p>/, `<p>${s}</p>`)), '2026-12-31'); expect(off('Dnes večerní lyžování nebude.')).toBe('01-01 01-02 01-06 01-08 01-09 01-13'); expect(off('1. 1. 2027 večerní lyžování nebude.')).toBe('12-31 01-02 01-06 01-08 01-09 01-13');
+  });
+  it('dnešní delší večer neplatí pro ostatní dny a další různé hodiny neslíbí', () => {
+    const x = { ...page, table: { ...page.table!, evening: page.table!.evening.map((c, i) => (i === 0 ? parseCell('26. - 30. 12. 18:00 - 21:00 ----- 31. 12. 18:00 - 23:00') : i === 1 ? parseCell('1. - 2. 1. 18:00 - 21:00 ----- ST, PÁ, SO 18:00 - 20:00') : c)) } };
+    expect(evenings(x, '2026-12-31')).toEqual({ hours: { from: '18:00', to: '23:00' }, usual: { from: '18:00', to: '21:00' }, days: ['2026-12-31', '2027-01-01', '2027-01-02'] });
+  });
   it('buňce, které nerozumí celé, nevěří', () => {
     expect(parseCell('denně 8:30 - 16:00')).toEqual([{ from: null, to: null, days: null, hours: { from: '08:30', to: '16:00' } }]);
     expect(parseCell('PÁ - NE 9:00 - 15:00')?.[0]?.days).toEqual([0, 5, 6]); expect(parseCell('31. 12. MIMO PROVOZ')?.[0]?.hours).toBeNull();
@@ -108,6 +120,11 @@ describe('načtení', () => {
     expect(codes(r.resort.pistes)).toBe('1 1a 2a 3 5a 5b 5c 6'); expect(codes(r.resort.lifts)).toBe('A B C D F G H'); expect(codes(r.resort.lifts, false)).toBe('E');
     expect(r.resort).toMatchObject({ hoursDay: { from: '08:30', to: '16:00' }, hoursEvening: { from: '18:00', to: '21:00' }, plan: [], seasonEnd: null });
     expect(r.sources).toEqual([expect.objectContaining({ id: 'areal', ok: true, dataAt: null })]);
+  });
+  it('v neděli 3. ledna už večer nesvítí a večerní hodiny jsou z nejbližšího večera', async () => {
+    serve(H); const now = pragueTime('2026-12-31', 11.5), { resort, sources } = await dolniMorava.load(now), s = { generatedAt: now, resort, serlich: null, stations: [], sources };
+    const phase = (d: string) => operationAt(pragueTime(d, 19.25), now, s).phase; expect(['2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05', '2027-01-06'].map(phase)).toEqual(['vecer', 'vecer', 'vecer', 'po', 'po', 'po', 'vecer']);
+    clearCache(); const r = await dolniMorava.load(pragueTime('2027-01-03', 11)); expect(r.resort).toMatchObject({ hoursEvening: { from: '18:00', to: '21:00' }, eveningDays: ['2027-01-06', '2027-01-08', '2027-01-09', '2027-01-13', '2027-01-15', '2027-01-16'] });
   });
   it('když web areálu neodpovídá nebo se změnil, je stav neznámý', async () => {
     for (const b of [503, '<html></html>']) {

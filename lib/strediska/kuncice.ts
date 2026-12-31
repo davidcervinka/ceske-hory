@@ -6,7 +6,7 @@ import type { DayPlan, Difficulty, Hours, LiftInfo, PisteInfo, SourceInfo } from
 import { cached, getText } from '../cache.ts';
 import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
-import { decode } from '../html.ts';
+import { decode, text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
 import { merge } from './spindl.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
@@ -120,6 +120,40 @@ export function parseSnow(html: string): Snow {
   return { depth: cm(s?.snow_depth), kind: kind && /^\p{L}[\p{L} ]*$/u.test(kind) ? kind : null, fresh: cm(s?.new_snow) };
 }
 
+/* ---------- zpráva dne z úvodu ---------- */
+export interface News { at: number; lines: string[] }
+/** Areál ji vydává ráno s datem a časem („LYŽUJEME OD 8.30! …“). Jiný tvar než dnes znamená žádnou zprávu, sníh ze stejné stránky tím neztratíme. */
+export function parseNews(html: string): News[] {
+  const { news } = props<{ news?: { title?: unknown; content?: unknown; published_at?: unknown }[] | null }>(html, 'Homepage');
+  return (Array.isArray(news) ? news : []).flatMap((n) => {
+    const at = typeof n.published_at === 'string' ? Date.parse(n.published_at) : NaN, body = typeof n.content === 'string' ? n.content.split(/<\/(?:p|li|h\d|div)>|<br[^>]*>/).map(text) : [];
+    // „8.30! Silvestrovská“ dělí vykřičník, „č. 3 Objízdná“ tečka nedělí
+    return Number.isNaN(at) ? [] : [{ at, lines: [words(n.title) ?? '', ...body].flatMap((x) => x.split(/(?<=[!?]|\p{L}{2}\.)\s+(?=\p{Lu})/u)).map((x) => x.trim()).filter((x) => /\p{L}/u.test(x)) }];
+  });
+}
+const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+/** slova, ze kterých se skládá výčet toho, co jede: „V provozu lanovka Triangl a sjezdovky č. 3 Objízdná a č. 4 Večerní“ */
+const VYCET = new Set([...[...CATALOG.pistes, ...CATALOG.lifts].flatMap((x) => fold(x.name).split(' ')), 'v', 'provozu', 'jsou', 'je', 'a', 'i', 'c', 'lanovka', 'lanovky', 'vlek', 'vleky', 'sjezdovka', 'sjezdovky']);
+/** web píše zprávu velkými písmeny; ve větě malými vrátíme velké písmeno místním jménům */
+function calm(s: string): string {
+  const letters = s.replace(/[^\p{L}]/gu, ''); if (letters.replace(/[^\p{Lu}]/gu, '').length < letters.length * 0.6) return s;
+  return s.toLowerCase().replace(/(?<!\p{L})(?:kulaťák|triangl|hájovn|kunčic|králick|sněžník|štědr|nov(?=ý rok|ého roku))/gu, (x) => x[0]!.toUpperCase() + x.slice(1)).replace(/^\P{L}*\p{L}/u, (x) => x.toUpperCase());
+}
+/**
+ * Co z dnešní zprávy stránka sama neukazuje. Vynecháme výčet otevřených sjezdovek, otevírací dobu shodnou s kalendářem, pozdravy a odkazy na web; titulek, který text jen opakuje, taky.
+ * Starší zprávu nebereme vůbec, areál ji na úvodu nechává viset.
+ */
+export function today(news: News[], day: Hours, now: number): string | null {
+  const { date } = prague(now), tokens = (s: string): string[] => fold(s).match(/[a-z]+|\d+/g) ?? [], usual = [day.from, day.to].map((x) => x.replace(/^0/, ''));
+  const lines = news.filter((n) => prague(n.at).date === date && n.at <= now).flatMap((n) => n.lines).filter((s) => {
+    const times = [...s.matchAll(/(\d{1,2})[:.](\d\d)/g)].map((m) => `${Number(m[1])}:${m[2]}`), rest = tokens(s).filter((w) => !/^\d+$/.test(w));
+    if (/^(?:aktuální informace|sledujte|těšíme se|více (?:na|info)|přejeme)|\S@\S|(?:\d{3} ?){3}/iu.test(s) || (!times.length && rest.every((w) => VYCET.has(w)))) return false;
+    return !(times.length && times.every((t) => usual.includes(t)) && /^(?:dnes )?(?:lyzujeme|jezdime|v provozu|otevreno|od|do|a|az|denne|hod|\s|\W|\d)+$/.test(fold(s)));
+  });
+  const kept = lines.filter((s, i) => { const w = tokens(s).filter((x) => x.length > 2 || /\d/.test(x)); return !lines.some((o, k) => k !== i && (k > i || tokens(o).length > tokens(s).length) && w.every((x) => tokens(o).includes(x))); });
+  return shorten(kept.map((s) => sentence(calm(s))).join(' '), 200);
+}
+
 /* ---------- dohromady ---------- */
 /** Proč je dnes celý areál mimo provoz; null = není. Kalendář a výluky mají datum, přepínače u sjezdovek ne: když jsou po uzavření ještě zapnuté, jsou to zbytky. */
 export function shut(s: State, t: Timetable | null, date: string): { note: string | null } | null {
@@ -137,12 +171,13 @@ export function toPlan(pistes: PisteInfo[], lifts: LiftInfo[], t: Timetable, dat
   return days.map(([d]): Plan => (closed(d) ? { date: d, day: [], evening: [] } : { date: d, day: all.map((x) => x.id), evening: t.evening.get(d) ? all.filter((x) => x.lit).map((x) => x.id) : [], ...(d > date && { guess: true as const }) }));
 }
 const sentence = (s: string) => s.replace(/["„“”]/g, '').replace(/[^.!?]$/, '$&.');
-/** Zprávu skládáme: sníh z čísel, změnu provozu doslova. Aktuality na úvodu vynecháváme, bývají o pár dní staré a opakují seznam otevřených sjezdovek. */
-export function message(s: State | null, snow: Snow | null, off: { note: string | null } | null): string | null {
+/** Zprávu skládáme: sníh z čísel, změnu provozu a dnešní zprávu z úvodu doslova. */
+export function message(s: State | null, snow: Snow | null, off: { note: string | null } | null, news: string | null = null): string | null {
   const said = shorten([off ? off.note : s?.note, s?.change].filter((x): x is string => !!x).map(sentence).join(' '), 200);
   return [
     snow?.depth && `Areál hlásí ${snow.depth} sněhu${snow.kind ? ` (${snow.kind})` : ''}${snow.fresh ? `, nový sníh ${snow.fresh}` : ''}.`,
     said && `Na webu stojí: „${said}“`,
+    news && `Areál dnes píše: „${news}“`,
     s?.evening && !off && `Večerní lyžování podle webu: ${sentence(s.evening)}`,
   ].filter(Boolean).join(' ') || null;
 }
@@ -152,7 +187,7 @@ async function load(now: number): Promise<ResortData> {
   const { date } = prague(now), [stav, doba, uvod] = await Promise.all([
     attempt(cached('kuncice:stav', 5 * MIN, async () => parseState(await getText(STAV)))),
     attempt(cached('kuncice:doba', 30 * MIN, async () => parseHours(await getText(DOBA)))),
-    attempt(cached('kuncice:uvod', 30 * MIN, async () => parseSnow(await getText(UVOD)))),
+    attempt(cached('kuncice:uvod', 30 * MIN, async () => { const html = await getText(UVOD); return { snow: parseSnow(html), news: parseNews(html) }; })),
   ]);
   const s = val(stav), t = val(doba), off = s && shut(s, t, date), why = s && !off ? doubt(s, date) : null, error = err(stav) ?? why ?? undefined;
   const state = <Q extends PisteInfo | LiftInfo>(a: Q[]): Q[] => a.map((x) => (off ? { ...x, open: false } : why ? { ...x, open: null } : x));
@@ -160,11 +195,12 @@ async function load(now: number): Promise<ResortData> {
   // když je dnes zavřeno, platí hodiny nejbližšího dne, na který je areál vypsal
   const next = (c: Calendar | undefined) => c?.get(date) ?? [...(c ?? [])].filter(([d, h]) => d > date && h).sort(([a], [b]) => (a < b ? -1 : 1))[0]?.[1] ?? null;
   const evening = next(t?.evening), nights = [...(t?.evening ?? [])].filter(([d, h]) => h && d >= date).map(([d]) => d).sort();
+  const home = val(uvod), hoursDay = next(t?.day) ?? s?.hours ?? HOURS;
   const sources: SourceInfo[] = [{ id: 'areal', name: 'SKI Kunčice', url: STAV, ok: !error, fetchedAt: at(stav), dataAt: null, ...(error ? { error } : {}) }];
   return {
     resort: {
-      hoursDay: next(t?.day) ?? s?.hours ?? HOURS, hoursEvening: evening, ...(evening ? { eveningDays: nights } : {}),
-      message: s && !why ? message(s, val(uvod), off) : null, summed: true, pistes, lifts, plan: s && t && !why ? toPlan(pistes, lifts, t, date) : [], seasonEnd: t?.seasonEnd ?? null,
+      hoursDay, hoursEvening: evening, ...(evening ? { eveningDays: nights } : {}),
+      message: s && !why ? message(s, home?.snow ?? null, off, home && today(home.news, hoursDay, now)) : null, summed: true, pistes, lifts, plan: s && t && !why ? toPlan(pistes, lifts, t, date) : [], seasonEnd: t?.seasonEnd ?? null,
     },
     sources,
   };

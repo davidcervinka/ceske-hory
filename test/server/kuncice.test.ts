@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Network, Status } from '../../src/shared/types.ts';
 import { clearCache } from '../../lib/cache.ts';
 import { decode } from '../../lib/html.ts';
-import { CATALOG, doubt, DOBA, kuncice, message, parseHours, parseSnow, parseState, props, STAV, UVOD } from '../../lib/strediska/kuncice.ts';
+import { CATALOG, doubt, DOBA, kuncice, message, parseHours, parseNews, parseSnow, parseState, props, STAV, today, UVOD } from '../../lib/strediska/kuncice.ts';
 import { pragueTime } from '../../src/logic/format.ts';
 import { eveningFor, operationAt, planFor } from '../../src/logic/state.ts';
 import { dayVerdict } from '../../src/logic/verdict.ts';
@@ -12,6 +12,8 @@ import { fixtureForecast } from '../../src/ui/fixture.ts';
 const fx = (n: string) => readFileSync(new URL(`./fixtures/kuncice/${n}.html`, import.meta.url), 'utf8');
 /** vzorky jsou z 30. 12. 2026 ve 23:55, tedy dlouho po zavření */
 const WEB = fx('stav'), HOURS = fx('doba'), HOME = fx('uvod');
+/** úvod z 31. 12. 2026 dopoledne se zprávou dne ze sedmi ráno */
+const HOME31 = fx('uvod-31-12'), SILVESTR = pragueTime('2026-12-31', 11.5);
 /** tatáž stránka s jinými daty; tvar i kódování zůstanou, jak je posílá web */
 const edit = (html: string, f: (p: any, page: any) => void) => html.replace(/data-page="([^"]*)"/, (_, raw: string) => { const j = JSON.parse(decode(raw)); f(j.props, j); return `data-page="${JSON.stringify(j).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`; });
 const states = (a: { code: string; open: boolean | null }[]) => Object.fromEntries(a.map((x) => [x.code, x.open]));
@@ -57,6 +59,20 @@ describe('provozní doba a sníh', () => {
   });
 });
 
+describe('zpráva dne z úvodu', () => {
+  const DEN = { from: '08:30', to: '16:00' }, say = (title: string, content = '', now = SILVESTR) => today(parseNews(edit(HOME31, (p) => { Object.assign(p.news[0], { title, content }); })), DEN, now);
+  it('zbude z ní jen to, co stránka sama neukazuje', () => {
+    const n = parseNews(HOME31); expect(n).toHaveLength(1); expect(n[0]!.at).toBe(at('2026-12-31', 7)); expect(n[0]!.lines.slice(0, 2)).toEqual(['LYŽUJEME OD 8.30!', 'SILVESTROVSKÁ PÁRTY NA KULAŤÁKU.']);
+    expect(today(n, DEN, SILVESTR)).toBe('Přes den tradiční silvestrovská párty a přípitek na Kulaťáku.');
+  });
+  it('platí jen v den vydání', () => { const n = parseNews(HOME31); expect(today(n, DEN, at('2027-01-01', 0.2))).toBeNull(); expect(today(n, DEN, at('2026-12-31', 6))).toBeNull(); expect(today(n, DEN, at('2026-12-31', 23.9))).not.toBeNull(); expect(parseNews(HOME)).toEqual([]); });
+  it('jiné hodiny, výluku a omezení ukáže', () => {
+    expect(say('LYŽUJEME OD 10.00!')).toBe('Lyžujeme od 10.00!'); expect(say('LYŽUJEME OD 8.30 DO 16.00!', '<p>V PROVOZU JEN VLEK HÁJOVNA.</p>')).toBe('V provozu jen vlek Hájovna.'); expect(say('Dnes nejezdíme kvůli větru', '<p>Dnes nejezdíme kvůli větru, lanovka Triangl stojí.</p>')).toBe('Dnes nejezdíme kvůli větru, lanovka Triangl stojí.');
+    expect(say('LYŽUJEME OD 8.30!', '<p>TĚŠÍME SE NA VÁS</p>')).toBeNull(); expect(say('Párty', `<p>${'Dlouhá věta o programu na svahu. '.repeat(20)}</p>`)!.length).toBeLessThanOrEqual(200);
+  });
+  it('nečekaný tvar aktualit nevadí', () => { for (const news of [null, undefined, 'x', [{}], [{ title: 5, published_at: 'dnes' }]]) expect(parseNews(edit(HOME31, (p) => { p.news = news; }))).toEqual([]); });
+});
+
 describe('celé načtení', () => {
   beforeEach(() => clearCache()); afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
   async function load(now: number, x: { w?: string | number; h?: string | number; s?: string | number } = {}) {
@@ -70,6 +86,10 @@ describe('celé načtení', () => {
     const r = await load(NOON); expect(states(r.resort.pistes)).toEqual(OPEN); expect(states(r.resort.lifts)).toEqual(LIFTS); expect(vi.mocked(fetch)).toHaveBeenCalledTimes(3);
     expect(r.resort).toMatchObject({ hoursDay: { from: '08:30', to: '16:00' }, hoursEvening: null, summed: true, plan: [], seasonEnd: '2027-03-31', message: 'Areál hlásí 80–100\u00a0cm sněhu (technický i přírodní).' }); expect(r.resort.eveningDays).toBeUndefined();
     expect(r.sources).toEqual([expect.objectContaining({ id: 'areal', ok: true, dataAt: null })]);
+  });
+  it('dnešní zpráva z úvodu je ve zprávě v uvozovkách, další den už ne', async () => {
+    const r = await load(SILVESTR, { s: HOME31 }); expect(r.resort.message).toBe('Areál hlásí 80–100\u00a0cm sněhu (technický i přírodní). Areál dnes píše: „Přes den tradiční silvestrovská párty a přípitek na Kulaťáku.“'); expect(vi.mocked(fetch)).toHaveBeenCalledTimes(3); clearCache();
+    expect((await load(at('2027-01-01', 9), { s: HOME31 })).resort.message).toBe('Areál hlásí 80–100\u00a0cm sněhu (technický i přírodní).');
   });
   it('po zavření je dojeto, ne „nejezdí se“; další dny odhaduje do konce sezony', async () => {
     const { status } = await load(at(DNES, 20)), late = at(DNES, 20); expect(operationAt(late, late, status).phase).toBe('po'); expect(dayVerdict(DNES, late, status, fixtureForecast(NOON)).title).toBe('Dnes už je dojeto');

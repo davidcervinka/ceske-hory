@@ -1,6 +1,7 @@
 /**
  * Ski Centrum Bublava-Stříbrná (bublava.cz). Všechno je na úvodní stránce: rámeček „Aktuální provoz“ s časem poslední úpravy a pod ním seznam lanovky, vleků a sjezdovek.
  * Služby (půjčovna, bar) mají v seznamu stejnou značku, proto bereme jen položky „lift:“ a „slope:“. Stav drží i po zavírací době a přes noc, jestli se jezdí právě teď, rozhoduje provozní doba.
+ * Provoz na další týden vypisuje areál dřív v aktualitě „Jak pojedeme 4.1.-10.1.2027“, odkaz na ni je na úvodní stránce taky.
  * Teploty z rámečku nebereme: „Teplota“ je podle popisku z Open-Meteo a u „Výstupní stanice“ není napsáno, kdo ji měří ani kdy.
  */
 import type { Difficulty, Hours, LiftInfo, PisteInfo, SourceInfo } from '../../src/shared/types.ts';
@@ -76,7 +77,7 @@ export function parseLifts(html: string): LiftInfo[] {
 
 /* ---------- rámeček „Aktuální provoz“ ---------- */
 /** sign = nápis psaný rukou („Areál v provozu 28/12-3/1 do 17:00, večerní 2/1 do 20:00“); shut = nápis nebo řádek „Dnes“ říká, že areál stojí; night = dnešní večer, null = „zavřeno“ nebo nevíme */
-export interface Page { updatedAt: number; sign: string; shut: boolean; day: Hours | null; night: Hours | null; snowCm: number | null; freshCm: number | null; snowType: string | null; pistes: PisteInfo[]; lifts: LiftInfo[] }
+export interface Page { updatedAt: number; sign: string; shut: boolean; day: Hours | null; night: Hours | null; snowCm: number | null; freshCm: number | null; snowType: string | null; news: News[]; pistes: PisteInfo[]; lifts: LiftInfo[] }
 export function parsePage(html: string): Page {
   const from = html.indexOf('<section id="provoz"'), box = from < 0 ? '' : html.slice(from, html.indexOf('</section>', from)), spans = [...box.matchAll(/<span[^>]*>([^<]*)/g)].map((m) => text(m[1]!)).filter(Boolean);
   const find = (re: RegExp) => spans.find((s) => re.test(fold(s))) ?? '', u = find(/^aktualizovano/).match(/(\d{1,2})\. ?(\d{1,2})\. ?(\d{4}) (\d{1,2}):(\d\d)/);
@@ -88,24 +89,68 @@ export function parsePage(html: string): Page {
   const sign = spans[0] && !/^(?:dnes|vecerni lyzovani|aktualizovano)\b/.test(fold(spans[0])) ? spans[0] : '';
   return {
     updatedAt, sign, shut: CLOSED.test(fold(sign)) || CLOSED.test(fold(today)), day: span(today), night: span(find(/^vecerni lyzovani/)),
-    snowCm: num(values.get('snih na sjezdovkach'), /^cm$/), freshCm: num(values.get('novy snih'), /^cm$/), snowType: values.get('typ snehu') || null, pistes: parsePistes(html), lifts: parseLifts(html),
+    snowCm: num(values.get('snih na sjezdovkach'), /^cm$/), freshCm: num(values.get('novy snih'), /^cm$/), snowType: values.get('typ snehu') || null, news: parseNews(html), pistes: parsePistes(html), lifts: parseLifts(html),
   };
 }
+/** rok nápis nemá, bereme nejbližší takový den */
+function near(d: string, mo: string, now: number): string {
+  const y = Number(prague(now).date.slice(0, 4)); return new Date([y - 1, y, y + 1].map((q) => Date.UTC(q, Number(mo) - 1, Number(d), 12)).sort((a, b) => Math.abs(a - now) - Math.abs(b - now))[0]!).toISOString().slice(0, 10);
+}
 const CLOSED = /mimo provoz|zavren|\bnejezdi|\bnejede/;
-/** until = poslední den, na který je provoz vypsaný; to = konec denního provozu; nights = dny večerního lyžování od dneška a dokdy se jezdí; clear = rozumíme celému nápisu, takže ho není třeba opisovat */
-export interface Sign { until: string | null; to: string | null; nights: { days: string[]; to: string } | null; clear: boolean }
+/** until = poslední den, na který je provoz vypsaný; to = konec denního provozu; nights = dny večerního lyžování od dneška a dokdy se jezdí; clear = rozumíme celému nápisu, takže ho není třeba opisovat; odd = vypsané dny, které se jinak ukázat nedají */
+export interface Sign { until: string | null; to: string | null; nights: { days: string[]; to: string } | null; clear: boolean; odd?: string[] }
 export function readSign(sign: string, now: number): Sign {
   // „28/12-3/1“ píše areál s lomítkem, jinde s tečkami
   const s = fold(sign).replace(/(\d{1,2})\/(\d{1,2})(?!\d)/g, '$1.$2.'), m = s.match(new RegExp(`^areal (?:je )?v provozu ?(.*?)(?:(?:,| a)? ?vecerni(?: lyzovani)? (.*?) ?do ${T}(?: ?h(?:od)?\\b\\.?)?)?$`));
   if (!m) return { until: null, to: null, nights: null, clear: !s };
   const D = String.raw`(\d{1,2})\. ?(\d{1,2})\.`, r = m[1]!.replace(/[,.] ?$/, (x) => (x[0] === ',' ? '' : x)).trim().match(new RegExp(`^(?:(?:od )?${D} ?(?:-|az|do) ?)?(?:do )?(?:${D})?(?: ?(?:od ${T} )?(?:do )?${T})?$`)), days = m[2] === undefined ? null : parseDays(m[2], now);
-  // rok nápis nemá, bereme nejbližší takový den
-  const y = Number(prague(now).date.slice(0, 4)), near = (d: string, mo: string) => new Date([y - 1, y, y + 1].map((q) => Date.UTC(q, Number(mo) - 1, Number(d), 12)).sort((a, b) => Math.abs(a - now) - Math.abs(b - now))[0]!).toISOString().slice(0, 10);
-  return { until: r?.[3] ? near(r[3], r[4]!) : null, to: r?.[7] ? clock(r[7], r[8]!) : null, nights: days?.length ? { days, to: clock(m[3]!, m[4]!) } : null, clear: !!r && (m[2] === undefined || days !== null) };
+  return { until: r?.[3] ? near(r[3], r[4]!, now) : null, to: r?.[7] ? clock(r[7], r[8]!) : null, nights: days?.length ? { days, to: clock(m[3]!, m[4]!) } : null, clear: !!r && (m[2] === undefined || days !== null) };
+}
+
+/* ---------- aktualita „Jak pojedeme…“ ---------- */
+export interface News { url: string; title: string }
+/** z odkazů na úvodní stránce jen týdenní rozpisy, jiné zprávy nečteme */
+export function parseNews(html: string): News[] {
+  return [...html.matchAll(/<a\b[^>]*href="(https:\/\/www\.bublava\.cz\/cs\/novinky\/[\w-]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => ({ url: m[1]!, title: text(m[2]!.match(/<h3[^>]*>([\s\S]*?)<\/h3>/)?.[1] ?? '') })).filter((n) => /^jak pojedeme\b/i.test(n.title));
+}
+const OD_DO = String.raw`(?:(\d{1,2})\. ?(?:(\d{1,2})\.)? ?(?:-|az|do) ?)?(\d{1,2})\. ?(\d{1,2})\.(?: ?(\d{4}))?`, TYDEN = ['nedele', 'pondeli', 'utery', 'streda', 'ctvrtek', 'patek', 'sobota'];
+const real = (iso: string, d: string) => Number(iso.slice(8)) === Number(d);
+/** pět skupin z OD_DO → první a poslední den; null = takové datum není nebo k němu nesedí napsaný rok */
+function range([d1, m1, d2, m2, y]: (string | undefined)[], now: number): { from: string; to: string } | null {
+  const to = near(d2!, m2!, now), from = d1 ? near(d1, m1 ?? m2!, now) : to; return real(to, d2!) && (!d1 || real(from, d1)) && (!y || to.startsWith(y)) && from <= to && Date.parse(to) - Date.parse(from) <= 31 * DAY ? { from, to } : null;
+}
+/** „Jak pojedeme 4.1.-10.1.2027“ → období, kterého se zpráva týká */
+export const weekOf = (title: string, now: number): { from: string; to: string } | null => { const m = fold(title).match(new RegExp(`^jak pojedeme (?:od )?${OD_DO}$`)); return m && m[1] ? range(m.slice(1), now) : null; };
+const plus = (d: string, n: number): string => new Date(Date.parse(d) + n * DAY).toISOString().slice(0, 10), days = (from: string, to: string): string[] => Array.from({ length: Math.round((Date.parse(to) - Date.parse(from)) / DAY) + 1 }, (_, i) => plus(from, i));
+/** Otevírací doba po dnech. Řádek, kterému nerozumíme celému, ve kterém nesedí den v týdnu nebo který je mimo období z nadpisu, žádné hodiny nedá. */
+export function parseWeek(html: string, now: number): Map<string, Hours> {
+  const i = html.indexOf('<article'), art = i < 0 ? '' : html.slice(i, html.indexOf('</article>', i)), week = weekOf(text(art.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? ''), now), out = new Map<string, Hours>();
+  if (!week) throw new Error('bublava.cz: aktualita o provozu vypadá jinak');
+  // pod otevírací dobou je další tučný nadpis „V provozu“
+  const box = art.split(/<strong[^>]*>\s*Otevírací doba:?\s*<\/strong>/)[1]?.split('<strong')[0] ?? '';
+  for (const li of box.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)) {
+    const m = fold(text(li[1]!)).match(new RegExp(`^(?:(${TYDEN.join('|')}) )?${OD_DO} ?[|:]? ?${T} ?- ?${T}(?: ?h(?:od)?\\b\\.?)?$`)), r = m && range(m.slice(2, 7), now); if (!m || !r || r.from < week.from || r.to > week.to) continue;
+    if (m[1] && (r.from !== r.to || TYDEN[new Date(`${r.from}T12:00:00Z`).getUTCDay()] !== m[1])) continue;
+    const h = { from: clock(m[7]!, m[8]!), to: clock(m[9]!, m[10]!) }; if (h.from < h.to && h.to <= '24:00') for (const d of days(r.from, r.to)) out.set(d, h);
+  }
+  return out;
 }
 
 /* ---------- co z toho plyne ---------- */
 const den = (d: string) => `${Number(d.slice(8))}.\u00a0${Number(d.slice(5, 7))}.`, cas = (t: string) => t.replace(/^0/, '').replace(':', '.');
+/**
+ * Nápis platí na dny, které sám vypsal; za nimi pokračuje aktualita, dokud v ní den nechybí. Den s pozdějším koncem než ostatní („Sobota 9. 1. | 9:00–20:00“) je večerní lyžování.
+ * Nesrozumitelný nápis může provoz zrovna rušit, k němu proto nic nepřidáváme.
+ */
+export function extend(s: Sign, plan: Map<string, Hours>, now: number): Sign {
+  const { date } = prague(now), next = [...plan].filter(([d]) => d >= date && (!s.until || d > s.until)).sort(([a], [b]) => (a < b ? -1 : 1)); if (!s.clear || !next.length) return s;
+  const key = (h: Hours) => `${h.from}-${h.to}`, count = (h: Hours) => [...plan.values()].filter((y) => key(y) === key(h)).length, usual = [...plan.values()].sort((a, b) => count(b) - count(a) || (a.to < b.to ? -1 : 1))[0]!;
+  const late = next.filter(([, h]) => h.from === usual.from && h.to > usual.to), nights = [...(s.nights?.days.filter((d) => d >= date).map((d) => [d, s.nights!.to] as const) ?? []), ...late.map(([d, h]) => [d, h.to] as const)], to = nights[0]?.[1];
+  const eve = plus(date, -1), start = s.until && s.until > eve ? s.until : eve; let until = start; while (plan.has(plus(until, 1))) until = plus(until, 1);
+  // stránka má pro všechny dny jedny denní a jedny večerní hodiny, výjimky řekne zpráva
+  const odd = [...(s.to && s.to !== usual.to ? [`Od ${den(next[0]![0])} se jezdí ${cas(usual.from)}–${cas(usual.to)}.`] : []), ...next.filter(([, h]) => key(h) !== key(usual) && !late.some(([, y]) => y === h)).map(([d, h]) => `${den(d)} se jezdí ${cas(h.from)}–${cas(h.to)}.`), ...nights.filter(([, t]) => t !== to).map(([d, t]) => `${den(d)} se jezdí i večer do ${cas(t)}.`)];
+  return { until: until > start ? until : s.until, to: s.to ?? usual.to, nights: to ? { days: nights.filter(([, t]) => t === to).map(([d]) => d), to } : null, clear: s.clear, ...(odd.length ? { odd } : {}) };
+}
 /** Proč stavu nevěřit; null = nic podezřelého. */
 export function doubt(x: Page, s: Sign, now: number): string | null {
   const { date } = prague(now), saved = prague(x.updatedAt).date;
@@ -125,13 +170,15 @@ export function message(x: Page, s: Sign, now: number): string | null {
   const next = s.nights?.days.filter((d) => d >= date) ?? [], until = s.until && s.until >= date ? den(s.until) : null;
   const night = s.nights && next.length ? `na ${next.map(den).join(', ').replace(/, ([^,]*)$/, ' a $1')} do ${cas(s.nights.to)}.` : null;
   if (until) out.push(`Provoz je vypsaný do ${until}${night ? `, večerní lyžování ${night}` : ''}`); else if (night) out.push(`Večerní lyžování je vypsané ${night}`);
-  return out.join(' ') || null;
+  out.push(...(s.odd ?? [])); return out.join(' ') || null;
 }
 
 /* ---------- načtení ---------- */
 async function load(now: number): Promise<ResortData> {
   const page = await attempt(cached('bublava:web', 5 * MIN, async () => parsePage(await getText(WEB)))), x = val(page), { date } = prague(now);
-  const s = x && readSign(x.sign, now), why = x && s && doubt(x, s, now), ok = x && !why ? x : null, error = err(page) ?? why ?? undefined;
+  const sign = x && readSign(x.sign, now), weeks = (sign?.clear ? x!.news : []).filter((n) => { const w = weekOf(n.title, now); return w && w.to >= date && (!sign!.until || w.to > sign!.until); }).slice(0, 2);
+  // výpadek aktuality nevadí, platí pak jen nápis
+  const plans = await Promise.all(weeks.map((n) => attempt(cached(`bublava:${n.url}`, 60 * MIN, async () => parseWeek(await getText(n.url), now))))), s = sign && extend(sign, new Map(plans.flatMap((y) => [...(val(y) ?? [])])), now), why = x && s && doubt(x, s, now), ok = x && !why ? x : null, error = err(page) ?? why ?? undefined;
   const live = <Q extends { open: boolean | null }>(a: Q[]): Q[] => (ok ? a : a.map((y) => ({ ...y, open: null })));
   // když řádek „Dnes“ v den večerního lyžování vypíše hodiny v kuse (9–20), denní konec řekne nápis; večer totiž nejezdí všechno
   const row = ok?.day ?? HOURS, day = ok && s?.nights && s.to && s.to < s.nights.to && row.to >= s.nights.to ? { from: row.from, to: s.to } : row;

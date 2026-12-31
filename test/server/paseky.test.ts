@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearCache } from '../../lib/cache.ts';
-import { CATALOG, eveningDays, message, parseDepths, parseEvening, parseEveningPage, parsePage, parseState, paseky, STAV, VECER } from '../../lib/strediska/paseky.ts';
+import { CATALOG, eveningDays, message, parseDepths, parseEvening, parseEveningPage, parsePage, parseState, paseky, STAV, ungroomed, VECER } from '../../lib/strediska/paseky.ts';
 import { operationAt } from '../../src/logic/state.ts';
 import type { Network, Status } from '../../src/shared/types.ts';
 const fx = (n: string) => readFileSync(new URL(`./fixtures/paseky/${n}.html`, import.meta.url), 'utf8');
@@ -12,6 +12,8 @@ const codes = (a: { code: string; open: boolean | null }[], open: boolean | null
 const swap = (from: string | RegExp, to: string, html = S) => { const out = html.replace(from, to); if (out === html) throw new Error(`„${from}“ ve vzorku není`); return out; };
 /** totéž jen v řádku tabulky, ve kterém je dané jméno */
 const row = (name: string, from: string | RegExp, to: string, html = S) => { let hit = false; const out = html.replace(/<tr>[\s\S]*?<\/tr>/g, (r) => { if (!r.includes(name)) return r; const n = r.replace(from, to); hit ||= n !== r; return n; }); if (!hit) throw new Error(`řádek ${name} se nezměnil`); return out; };
+/** 31. 12. 2026 dopoledne: ve zprávě chybí řádek „Upraveno…“, tabulky mají čas 07:24 */
+const S31 = swap(/<div id="aktualne"[\s\S]*?<h3>Mapa otevřených sjezdovek<\/h3>/, `${fx('aktualne-31-12')}<h3>Mapa otevřených sjezdovek</h3>`, swap('30. 12. 2026, 07:57', '31. 12. 2026, 07:24')), T31 = at('2026-12-31T11:30');
 const NOC = 'Noční lyžování bude spuštěno od soboty 2. ledna 2027, probíhá vždy ve středu - pátek - sobotu od 16:30 do 20:30.';
 
 describe('stránka areálu', () => {
@@ -47,7 +49,7 @@ describe('stránka areálu', () => {
     expect(parsePage(swap('picto-switch-on', 'picto-switch-off'), T).off).toBe(true); const m = swap(/AREÁL DENNĚ V PROVOZU/, 'AREÁL MIMO PROVOZ'); expect(parsePage(m, T).off).toBe(true); expect(parsePage(swap('Upraveno 30.12. v 10:00', 'Upraveno 20.12. v 10:00', m), T).off).toBe(false);
   });
   it('hodiny bere z čerstvé zprávy, jinak z tabulky', () => {
-    const m = swap(/8:00 - 16:00\*\*/, '9:00 - 15:00'); expect(parsePage(m, T).hours).toEqual({ from: '09:00', to: '15:00' }); expect(parsePage(swap('Upraveno 30.12. v 10:00', '', m), T).hours).toEqual(DEN);
+    const m = swap(/8:00 - 16:00\*\*/, '9:00 - 15:00'); expect(parsePage(m, T).hours).toEqual({ from: '09:00', to: '15:00' }); expect(parsePage(swap('Upraveno 30.12. v 10:00', '', swap('** 1. 1. 2027 bude', 'O svátku bude', m)), T).hours).toEqual(DEN);
   });
 });
 
@@ -74,6 +76,37 @@ describe('zpráva', () => {
   it('po startu večerů už datum nepíše', () => { expect(message(x, e, at('2027-01-02T09:00'))).toMatch(/^Večer se jezdí na Johance vždy ve středu/); });
   it('stará zpráva se necituje; pak platí souhrnná výška ze záhlaví', () => { const m = message(x, e, at('2027-01-04T09:00'))!; expect(m).not.toContain('„'); expect(m).toMatch(/Areál hlásí 65\u00a0cm sněhu\.$/); });
   it('nejasný večer ocituje', () => { expect(message({ ...x, notice: { ...x.notice, night: ['Noční lyžování je dnes zrušeno.'] } }, null, T)).toMatch(/^„Noční lyžování je dnes zrušeno\./); });
+});
+
+describe('zpráva bez řádku „Upraveno…“', () => {
+  const x = parsePage(S31, T31), e = parseEvening(x.notice.night, T31), bez = (from: string | RegExp, to: string) => parsePage(swap(from, to, S31), T31).notice.at;
+  it('když jmenuje den od včerejška do týdne dopředu, platí od času tabulek', () => {
+    expect(S31).not.toContain('Upraveno'); expect(x).toMatchObject({ updatedAt: at('2026-12-31T07:24'), hours: DEN, notice: { at: at('2026-12-31T07:24') } });
+    expect(parseDepths(x.notice.lines)).toEqual(new Map([['sjezdovka:3', { cm: 60, tech: true }], ['sjezdovka:7', { cm: 65, tech: true }]]));
+  });
+  it('bez takového dne, s cizím datem nebo s nečitelným „Upraveno“ zůstane bez data', () => {
+    for (const d of ['V lednu', '29. 12. 2026', '8. 1. 2027', '1. 1. 2026']) expect(bez('1. 1. 2027 bude', `${d} bude`), d).toBeNull(); for (const d of ['30. 12. 2026', '31. 12.', '7. 1. 2027']) expect(bez('1. 1. 2027 bude', `${d} bude`), d).toBe(at('2026-12-31T07:24'));
+    expect(bez('<ul>', '<p>Upraveno minulý týden</p><ul>')).toBeNull();   // první večer sezony („od soboty 2. ledna“) se nepočítá, ten na stránce visí týdny
+    expect(message(parsePage(swap('1. 1. 2027 bude', 'V lednu bude', S31), T31), e, T31)).toMatch(/od 16\.30 do 20\.30\. Areál hlásí 65\u00a0cm sněhu\.$/);
+  });
+  it('nejdřív parkování a omezení, pak zítřek; testování lyží až nakonec', () => {
+    const m = message(x, e, T31)!; expect(m).toBe('Večer se jezdí na Johance od 2.\u00a01. vždy ve středu, v\u00a0pátek a\u00a0v\u00a0sobotu od 16.30 do 20.30. „Při parkování se řiďte světelným značením na začátku P1 a také pokyny obsluhy parkoviště. Pokud nemáte 4x4 raději nejezděte na P5. 1. 1. 2027 bude skiareál v běžném denním provoz od 8:00 do 16:00.“'); expect(m.length).toBeLessThanOrEqual(300);
+    // s opraveným rokem („2. - 3. 1. 2026“ je překlep) a bez věty o večeru se vejde víc, testování je pořád poslední
+    const y = parsePage(swap('2. - 3. 1. 2026', '2. - 3. 1. 2027', swap(/<h3>UPOZORNĚNÍ[\s\S]*?<\/h3>/, '', S31)), T31), k = message({ ...y, notice: { ...y.notice, lines: y.notice.lines.filter((s) => !/Prdeck|oficiálně/.test(s)) } }, undefined, T31)!;
+    expect(k).toMatch(/^„Pokud nemáte 4x4 .* P5\. 1\. 1\. 2027 bude .* Mezi horní stanicí .* lyžích\.“ Dětský vlek Pepíček a\u00a0dětský pás u\u00a0P4 už areál strojově neupravuje, je tam málo sněhu\.$/);
+    expect(message({ ...y, notice: { ...y.notice, lines: ['2. - 3. 1. 2027 proběhne testování lyží HEAD!', 'Pokud nemáte 4x4 raději nejezděte na P5.'] } }, undefined, T31)).toMatch(/„Pokud nemáte 4x4 raději nejezděte na P5\. 2\. - 3\. 1\. 2027 proběhne testování lyží HEAD!“$/); expect(k.length).toBeLessThanOrEqual(300);
+  });
+  it('písmena vleků překládá podle zprávy, ne podle tabulky', () => {
+    expect(ungroomed(x.notice.lines)).toBe('Dětský vlek Pepíček a\u00a0dětský pás u\u00a0P4 už areál strojově neupravuje, je tam málo sněhu.'); expect(ungroomed(['Vlek E není strojově upravován.'])).toBeNull(); expect(ungroomed(['Vlek E a F v provozu.'])).toBeNull();
+  });
+  it('po Novém roce prošlou větu necituje a uzavřenou sjezdovku neodtrhne od jména', () => {
+    const t = at('2027-01-02T09:00'); expect(message(x, e, t)).not.toContain('1. 1. 2027 bude');
+    const only = (re: RegExp) => message({ ...x, snowCm: null, notice: { ...x.notice, lines: x.notice.lines.filter((s) => re.test(s)) } }, undefined, t); expect(only(/Prdeck|oficiálně/)).toMatch(/^„Sjezdovka Prdecká magistrála \(1\) .* Sjezdovka je oficiálně pro lyžaře uzavřena, .*“$/); expect(only(/oficiálně/)).toBeNull();
+  });
+  it('do stavu se dostanou výšky sněhu a zpráva', async () => {
+    clearCache(); vi.stubGlobal('fetch', async () => new Response(S31)); const r = await paseky.load(T31); vi.unstubAllGlobals(); clearCache();
+    expect(r.resort.pistes.filter((p) => p.snowCm).map((p) => [p.code, p.snowCm])).toEqual([['3', 60], ['7', 65]]); expect(r.resort.message).toContain('nejezděte na P5.'); expect(r.resort.eveningDays).toEqual(['2027-01-02', '2027-01-06', '2027-01-08', '2027-01-09']);
+  });
 });
 
 describe('načtení', () => {
