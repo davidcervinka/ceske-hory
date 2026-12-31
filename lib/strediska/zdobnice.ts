@@ -163,10 +163,16 @@ export function doubt(x: List, home: Home | null, date: string): string | null {
 /* ---------- zpráva ---------- */
 const dm = (date: string) => `${Number(date.slice(8))}.\u00a0${Number(date.slice(5, 7))}.`, KDY = ['v pondělí', 'v úterý', 've středu', 've čtvrtek', 'v pátek', 'v sobotu', 'v neděli'];
 const listed = (a: string[]) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} a ${a.at(-1)}` : a[0] ?? '');
+/** Větu o večerech, které stránka ukazuje sama a stejně, necitujeme. Kde se s ní rozchází (jiný den, jiné hodiny), zůstane. */
+function shown(s: string, n: News, home: Home, eve: Evenings | null, date: string): boolean {
+  if (!eve?.hours || !/večern/i.test(s)) return false;
+  const days = parseDates(s, n.date).filter((d) => d >= date), spans = [...s.matchAll(/(\d{1,2})[:.](\d\d) ?(?:do|až|-|–) ?(\d{1,2})[:.](\d\d)/g)].map((m) => `${m[1]!.padStart(2, '0')}:${m[2]}-${m[3]!.padStart(2, '0')}:${m[4]}`);
+  return days.length > 0 && days.every((d) => said({ ...n, title: '', text: s }, d) === eve.days.includes(d)) && spans.every((x) => [home.hours ?? HOURS, eve.hours!].some((h) => x === `${h.from}-${h.to}`));
+}
 /** Věty bez data („Škola je v provozu“) platí nejvýš dva dny, věty s datem, dokud den nepřejde. Datum vydání k citaci patří, areál v ní píše „dnes“ a „zítra“. */
-export function quote(home: Home | null, now: number): string | null {
+export function quote(home: Home | null, now: number, eve: Evenings | null = null): string | null {
   const n = home?.news[0], { date } = prague(now); if (!n || n.date > date) return null;
-  const live = sentences(n, false).filter((s) => (/\d{1,2}\. ?\d{1,2}\./.test(s) ? current(s, now) : n.date >= plus(date, -2))), body = live.length ? shorten(live.map((s) => s.replace(/[^.!?]$/, '$&.')).join(' '), 300) : null;
+  const live = sentences(n, false).filter((s) => !shown(s, n, home, eve, date)).filter((s) => (/\d{1,2}\. ?\d{1,2}\./.test(s) ? current(s, now) : n.date >= plus(date, -2))), body = live.length ? shorten(live.map((s) => s.replace(/[^.!?]$/, '$&.')).join(' '), 300) : null;
   return body && `Zpráva z ${dm(n.date)}: „${body.replace(/["„“”]/g, '')}“`;
 }
 export function message(x: List | null, home: Home | null, eve: Evenings | null, now: number): string | null {
@@ -174,7 +180,7 @@ export function message(x: List | null, home: Home | null, eve: Evenings | null,
   // obyčejná mezera před cm: podle ní „O datech“ pozná, že výška sněhu je ve zprávě
   if (home?.snow) out.push(`Areál hlásí ${home.snow} cm sněhu.`);
   if (home?.hoursNote) out.push(`Provozní doba podle webu: ${home.hoursNote.replace(/[^.!?]$/, '$&.')}`);
-  const q = quote(home, now); if (q) out.push(q);
+  const q = quote(home, now, eve); if (q) out.push(q);
   if (eve) { torn(eve.torn.home, 'na úvodní stránce', 'v seznamu sjezdovek'); torn(eve.torn.list, 'v seznamu sjezdovek', 'na úvodní stránce'); }
   if (x?.extra.length) out.push(`V seznamu sjezdovek je i ${listed(x.extra)}, na mapě ale chybí.`);
   return out.join(' ') || null;

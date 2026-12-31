@@ -77,7 +77,11 @@ describe('večerní lyžování', () => {
   });
   it('31. 12.: podle zprávy se jezdí dnes, na Nový rok ne, dál jen dny, na kterých se obě stránky shodnou', () => {
     const e = evenings(LIST.night, HOME, DNES); expect(e).toEqual({ hours: { from: '17:30', to: '20:30' }, days: [DNES, '2027-01-02', '2027-01-07', '2027-01-09'], torn: { home: ['2027-01-05', '2027-01-06'], list: [] } });
-    expect(message(LIST, HOME, e, NOON)).toBe(`Areál hlásí 40–110 cm sněhu. Zpráva z 30.\u00a012.: „${HOME.news[0]!.text}“ Na úvodní stránce má areál večerní lyžování i v úterý 5.\u00a01. a ve středu 6.\u00a01., v seznamu sjezdovek ne.`);
+    expect(message(LIST, HOME, e, NOON)).toBe('Areál hlásí 40–110 cm sněhu. Na úvodní stránce má areál večerní lyžování i v úterý 5.\u00a01. a ve středu 6.\u00a01., v seznamu sjezdovek ne.');
+    // večer v jiných hodinách nebo den, který osa neukazuje, ve zprávě zůstane; ostatní věty taky
+    const say = (text: string) => quote({ ...HOME, news: [{ date: '2026-12-30', title: 'Zpráva', text }] }, NOON, e);
+    expect(say('V sobotu 2. 1. jede večerní lyžování od 17:30 do 20:30.')).toBeNull(); expect(say('V sobotu 2. 1. jede večerní lyžování od 17:30 do 22:00.')).toMatch(/do 22:00/); expect(say('V sobotu 2. 1. večerní lyžování nebude.')).toMatch(/nebude/);
+    expect(say('V neděli 3. 1. jede večerní lyžování. V sobotu 2. 1. jede večerní lyžování. Školička je otevřená.')).toBe('Zpráva z 30.\u00a012.: „V neděli 3. 1. jede večerní lyžování. Školička je otevřená.“');
   });
   it('středa 30. 12. jede, i když ji seznam sjezdovek nemá', () => expect(evenings(LIST.night, HOME, '2026-12-30').days).toContain('2026-12-30'));
   it('bez zprávy rozhoduje shoda obou stránek, i v hodinách', () => {
