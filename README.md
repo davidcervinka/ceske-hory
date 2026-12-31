@@ -27,6 +27,7 @@ Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovk
 | **Plešivec** v Krušných horách | [horyzive.cz/plesivec](https://horyzive.cz/plesivec) |
 | **Bublava** a Stříbrná v Krušných horách | [horyzive.cz/bublava](https://horyzive.cz/bublava) |
 | **Lipno** na Šumavě | [horyzive.cz/lipno](https://horyzive.cz/lipno) |
+| **Monínec** u Sedlce-Prčice | [horyzive.cz/moninec](https://horyzive.cz/moninec) |
 | **Špičák** u Železné Rudy na Šumavě | [horyzive.cz/spicak](https://horyzive.cz/spicak) |
 | **Zadov** a Churáňov na Šumavě | [horyzive.cz/zadov](https://horyzive.cz/zadov) |
 | **Dolní Morava** pod Králickým Sněžníkem | [horyzive.cz/dolni-morava](https://horyzive.cz/dolni-morava) |
@@ -174,6 +175,7 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Skiareál Vrchlabí – Kněžický vrch](https://www.skivrchlabi-knezice.cz/skiareal/) | otevřené sjezdovky a lanovky, výška sněhu, provozní doba |
 | [Ski centrum Zdobnice](https://www.skizdobnice.cz) | otevřené sjezdovky a vleky, výška sněhu, provozní doba, večerní lyžování |
 | [Areál Kraličák](https://www.mujkralicak.cz) | provozní doba, seznam sjezdovek (jen když je čerstvý) |
+| [Nahoru Resort Monínec](https://moninec.nhr.cz/cs/provoz-lanovky-zima) | otevřené vleky, výška sněhu, provozní doba, večerní lyžování |
 | [Jizerská, o. p. s.](https://www.jizerskaops.cz/zimni-info/aktualni-uprava-stop/) | zprávy o úpravě Jizerské magistrály |
 | [ČHMÚ](https://opendata.chmi.cz) | naměřená teplota, sníh a vítr, výstrahy před větrem |
 | [Horská služba](https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose) | stupeň lavinového nebezpečí v Krkonoších (CC BY-SA 4.0) |
