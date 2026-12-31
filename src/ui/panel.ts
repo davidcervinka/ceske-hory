@@ -30,9 +30,9 @@ export function countsText(): string {
 }
 function lead() {
   const c = counts()!, t = time(S.t), d = S.live ? 'Teď' : `${capital(onDay(dayKey(S.t), now()))} ${atHour(t)}`, h8 = S.status!.resort.hoursDay;
-  // staré hlášení nesmí vypadat jako čerstvé jen proto, že jsme si ho před chvílí stáhli
-  const from = S.status!.sources.find(x => x.id === 'areal'), old = from?.dataAt && dayKey(from.dataAt) < dayKey(now()) ? from.dataAt : null;
-  const src = c.op.known === 'hlaseni' ? `podle hlášení areálu${old ? ` z ${dayMonth(dayKey(old))}` : `, ${ago(from?.fetchedAt ?? S.status!.generatedAt, now())}`}` : c.op.known === 'plan' ? 'podle plánu areálu' : c.op.known === 'odhad' ? 'areál provoz dopředu neuvádí, počítáme s tím, co jezdí dnes' : '';
+  // čas hlášení, jen když ho areál uvádí; jinak přiznáme, že víme leda, kdy jsme si jeho web stáhli
+  const from = S.status!.sources.find(x => x.id === 'areal'), said = from?.dataAt && from.dataAt !== from.fetchedAt ? from.dataAt : null;
+  const src = c.op.known === 'hlaseni' ? (said ? `podle hlášení areálu z ${dayKey(said) < dayKey(now()) ? dayMonth(dayKey(said)) : time(said)}` : `podle webu areálu, staženo ${ago(from?.fetchedAt ?? S.status!.generatedAt, now())}`) : c.op.known === 'plan' ? 'podle plánu areálu' : c.op.known === 'odhad' ? 'areál provoz dopředu neuvádí, počítáme s tím, co jezdí dnes' : '';
   const n = `${c.p}\u00a0${plural(c.p, 'sjezdovka', 'sjezdovky', 'sjezdovek')}${c.unsure ? ', u vleků stav neznáme' : ` a ${c.l}\u00a0${plural(c.l, 'vlek', 'vleky', 'vleků')}`}`;
   const x = { den: `${d} ${plural(c.p, 'jezdí', 'jezdí', 'jezdí')} ${n}`, vecer: `${d} večerní provoz: ${n}`, pred: `${S.live ? 'Otevírá se' : 'Otevírají'} ${atHour(h8.from.replace(/^0/, ''))}, v plánu ${n}`, pauza: `Večer od ${S.status!.resort.hoursEvening?.from}: ${n}`, po: `${d} už je zavřeno`, zavreno: `${d} se nejezdí` }[c.op.phase];
   return [h('h2', null, nb(x)), src && h('p', { class: 'note' }, capital(src))];
@@ -113,6 +113,7 @@ function groomWord(report: Report) {
     h('p', { class: 'note' }, out(r.url, 'Celá zpráva'), ', píše ', out(report.url, report.name), r.older.length > 0 && ' Dřívější: ', r.older.flatMap((x, i) => [i ? ', ' : '', h('a', { href: x.url, target: '_blank', rel: 'noopener', title: x.title }, nb(dayMonth(dayKey(x.at))))])),
   ];
 }
+const tips = () => (R.nordic?.tips?.length ? [h('h3', null, 'Kam vyrazit'), ...R.nordic.tips.map(t => h('a', { class: 'item', href: t.url, target: '_blank', rel: 'noopener' }, h('span', { class: 'mark groom', 'aria-hidden': 'true' }, icon('ski')), h('span', null, h('b', null, t.name), h('small', null, t.note)), h('span', { class: 'st' }, 'otevřít')))] : []);
 function mapTrails(report: Report) {
   const n = S.nordic, wild = n?.sections.reduce((s, x) => s + (x.kind === 'volna' ? x.lengthKm : 0), 0) ?? 0;
   if (!n) return [h('h2', null, S.errors.bezky ? 'Trasy se teď nedaří načíst' : 'Načítám trasy…'), h('p', { class: 'note' }, readsReport ? 'O úpravě stop píše ' : report.say ? 'Podrobnosti jsou na ' : 'Živý stav stop ukazují ', out(report.url, report.name), readsReport ? '' : '.')];
@@ -120,7 +121,7 @@ function mapTrails(report: Report) {
     ...(readsReport ? groomWord(report) : []), readsReport && S.word?.report ? h('h3', null, 'Celá síť tras') : h('h2', null, nb(trailsTitle(n))), h('div', { class: 'facts' }, fact(km(n.summary.totalKm), 'strojově upravovaných'), wild > 0 && fact(km(wild), 'cest bez úpravy'), ...summitFacts()),
     report.say ? h('p', { class: 'say' }, report.say, ' Jak to tam vypadá, zjistíte na ', out(report.url, report.name), '.') : !readsReport && h('p', { class: 'say' }, 'Jestli dnes rolba opravdu jela, mapa neví. Živě to ukazují ', out(report.url, report.name), '.'),
     h('h3', null, 'Na mapě'), legend(new Set(n.sections.map(x => trailAge(x, now())))),
-    h('h3', null, 'Kam vyrazit'), ...(R.nordic?.tips ?? []).map(t => h('a', { class: 'item', href: t.url, target: '_blank', rel: 'noopener' }, h('span', { class: 'mark groom', 'aria-hidden': 'true' }, icon('ski')), h('span', null, h('b', null, t.name), h('small', null, t.note)), h('span', { class: 'st' }, 'otevřít'))),
+    ...tips(),
     h('p', { class: 'note' }, 'Trasy jsou z ', out('https://www.openstreetmap.org/copyright', 'OpenStreetMap'), ', v terénu platí tyče a značky.'),
   ];
 }
@@ -170,7 +171,7 @@ function trails() {
     h('h3', null, 'Kdy projela rolba'), legend(new Set(n.sections.map(x => trailAge(x, now())))),
     h('h3', null, 'Rolby a skútry'), ...(n.groomers.length ? n.groomers.slice().sort((a, b) => +b.active - +a.active || b.seenAt - a.seenAt).slice(0, 8).map(g => h('button', { class: `item${g.active ? '' : ' off'}`, 'data-id': `rolba:${g.id}`, disabled: !g.at, 'aria-current': S.selected === `rolba:${g.id}` ? 'true' : null, onclick: () => { select(`rolba:${g.id}`); focus(`rolba:${g.id}`); if (narrow.matches) setPanel(null); } },
       h('span', { class: `mark groom${g.active ? '' : ' idle'}`, 'aria-hidden': 'true' }, icon('rolba')), h('span', null, h('b', null, g.name), h('small', null, capital(groomerState(g, now())))), h('span', { class: 'st un' }, g.at ? '' : 'mimo mapu'))) : [h('p', { class: 'note' }, 'Polohy rolb teď nejsou k dispozici.')]),
-    posts.length > 1 && h('h3', null, 'Další zprávy'), ...posts.filter(x => x !== top).slice(0, 11).map(news),
+    ...tips(), posts.length > 1 && h('h3', null, 'Další zprávy'), ...posts.filter(x => x !== top).slice(0, 11).map(news),
   ];
 }
 function cameras() {
