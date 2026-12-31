@@ -52,11 +52,13 @@ export function parseCell(attrs: string, inner: string, what: string): Cell {
 }
 
 /* ---------- tabulky ---------- */
+/** Web stránku někdy posílá zmenšenou a láme řádky i uvnitř značek (<table⏎class=…>). Na mezerách proto nesmí záležet. */
+const flat = (html: string) => html.replace(/\s+/g, ' ');
 type Row = { attrs: string; inner: string }[];
 const cellsOf = (row: string, tag: string): Row => [...row.matchAll(new RegExp(`<${tag}([^>]*)>([\\s\\S]*?)</${tag}>`, 'g'))].map((m) => ({ attrs: m[1]!, inner: m[2]! }));
 /** tabulku poznáme podle hlavičky: běžecké trasy mají stejnou třídu jako sjezdovky, ale jiné sloupce */
 function table(html: string, head: string[], min: number): Row[] {
-  for (const [, t] of html.matchAll(/<table class="[^"]*c-state-detail__table\b[^"]*">([\s\S]*?)<\/table>/g)) {
+  for (const [, t] of flat(html).matchAll(/<table class="[^"]*c-state-detail__table\b[^"]*">([\s\S]*?)<\/table>/g)) {
     const end = t!.indexOf('</thead>'), th = cellsOf(t!.slice(0, end), 'th').map((x) => text(x.inner)); if (th.join('|') !== head.join('|')) continue;
     const rows = [...t!.slice(end).matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map((m) => cellsOf(m[1]!, 'td')).filter((r) => r.length > 1);   // mezery mezi řádky mají jednu buňku
     if (rows.length < min) throw new Error(`skibila.cz: v tabulce „${head[2]}“ je jen ${rows.length} řádků`);
@@ -150,7 +152,8 @@ export function evenings(week: Week, date: string, season: Season, editedAt: num
 /* ---------- celá stránka ---------- */
 export interface Page { lifts: Item<LiftInfo>[]; pistes: Item<PisteInfo>[]; week: Week | null; snow: string | null; fresh: number | null; intro: string; notes: string[] }
 const OMEZENI = /omezen|mimo provoz|zavřen|přeruš|nejezd|nejed|nebud|zruš|důvod|kvůli|pouze|jenom?\b/i;
-export function parsePage(html: string): Page {
+export function parsePage(source: string): Page {
+  const html = flat(source);
   const box = (title: string) => { const h = html.match(new RegExp(String.raw`<h2[^>]*>\s*${title}\s*</h2>\s*<p>([\s\S]*?)</p>`)); return h ? text(h[1]!) : ''; };
   const cm = (name: string) => text(html.match(new RegExp(String.raw`<td[^>]*>\s*${name}\s*</td>\s*<td>([\s\S]*?)</td>`))?.[1] ?? '').match(/^(\d+)(?:\s*[-–]\s*(\d+))?\s*cm$/);
   const s = cm('Sníh na sjezdovkách'), top = s && Number(s[2] ?? s[1]);

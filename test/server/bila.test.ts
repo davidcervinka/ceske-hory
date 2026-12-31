@@ -44,6 +44,11 @@ describe('vleky a sjezdovky', () => {
     expect([span('9:00 - 14:00 hod.'), span('9 – 14 hod'), span('18.00-21.00'), span('od 9:00 do 14:00')]).toEqual([{ from: '09:00', to: '14:00' }, { from: '09:00', to: '14:00' }, { from: '18:00', to: '21:00' }, { from: '09:00', to: '14:00' }]);
     for (const s of ['600m', '600 - 700 m', '20-40 cm', 'od 9:00', '14:00 - 9:00', '']) expect(span(s), s).toBeNull();
   });
+  it('zmenšenou stránku se zlomy řádků uvnitř značek přečte stejně', () => {
+    // tak ji web začal posílat 31. 12. dopoledne: <table⏎class="…">, <td⏎class="…">
+    const small = STAV.replace(/>\s+</g, '><').replace(/<(\w+) (?=[\w-]+=)/g, '<$1\n'); expect(small).toContain('<table\nclass=');
+    expect(parsePage(small)).toEqual(parsePage(STAV)); expect(parseWeek(small)).toEqual(parseWeek(STAV));
+  });
   it('novou sjezdovku přidá, při změně stránky spadne', () => {
     const nova = parsePistes(STAV.replace('<b>9</b>', '<b>10</b>').replace('<span>Miki</span>', '<span>Nová</span>')).at(-1);
     expect(nova).toMatchObject({ id: 'sjezdovka:10', code: '10', name: 'Nová', difficulty: 'modra', lit: false, cell: { open: true } }); expect(nova).not.toHaveProperty('area');
