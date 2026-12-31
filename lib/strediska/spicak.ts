@@ -4,7 +4,7 @@
  * Data areálu původně pocházejí z holidayinfo.cz (Sitour CZ); tam se na stav neptáme, bereme jen teploměry z mapy, kterou má areál na stránce Interaktivní mapa.
  */
 import type { Difficulty, Hours, LiftInfo, PisteInfo, SourceInfo, StationReading } from '../../src/shared/types.ts';
-import { cached, get, getText } from '../cache.ts';
+import { cached, get, getText, tidy } from '../cache.ts';
 import { prague } from '../cas.ts';
 import { text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
@@ -55,7 +55,7 @@ export const parseSlopes = (body: string, savedAt: number | null = null): State 
 export const parseLifts = (body: string, savedAt: number | null = null): State => parse(body, 'lift', VLEK, 4, savedAt);
 async function state(file: string, read: (body: string, savedAt: number | null) => State): Promise<State> {
   const r = await get(`${DATA}/${file}`); if (!r.ok) throw new Error(`lyzovani.spicak.cz vrátil ${r.status}`);
-  const t = Date.parse(r.headers.get('last-modified') ?? ''); return read(await r.text(), Number.isNaN(t) ? null : t);
+  const t = Date.parse(r.headers.get('last-modified') ?? ''); return read(tidy(await r.text()), Number.isNaN(t) ? null : t);
 }
 /** „50/0“ = na sjezdovkách / nový; zbytek souboru (kamery s přihlašovacím klíčem) nečteme */
 export function parseSnow(body: string): number | null {

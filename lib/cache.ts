@@ -44,8 +44,13 @@ export async function get(url: string, timeout = 8000): Promise<Response> {
 export async function getText(url: string, timeout?: number): Promise<string> {
   const r = await get(url, timeout);
   if (!r.ok) throw new Error(`${new URL(url).host} vrátil ${r.status}`);
-  return r.text();
+  return tidy(await r.text());
 }
+/**
+ * Některé weby posílají stránku zmenšenou a lámou řádky i uvnitř značek (<table⏎class=…>), jiné to začnou dělat ze dne na den.
+ * Uvnitř značek proto necháváme jen obyčejné mezery, text mezi značkami zůstává, jak přišel, a JSON se nemění vůbec.
+ */
+export const tidy = (s: string): string => (/^\s*</.test(s) ? s.replace(/<[a-z][^<>]*>/gi, (t) => t.replace(/\s+/g, ' ')) : s);
 
 export function json(data: unknown, sMaxAge: number, status = 200, stale = sMaxAge * 4): Response {
   return new Response(JSON.stringify(data), {

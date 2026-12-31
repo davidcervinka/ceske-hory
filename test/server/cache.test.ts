@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { cached, clearCache } from '../../lib/cache.ts';
+import { cached, clearCache, tidy } from '../../lib/cache.ts';
 beforeEach(clearCache);
 let t = 0; const now = () => t;
 
@@ -25,4 +25,10 @@ it('když zdroj spadne, drží poslední dobrá data a přizná chybu', async ()
 });
 it('bez jediných dobrých dat vyhodí chybu', async () => {
   await expect(cached('d', 100, async () => { throw new Error('nic'); }, now)).rejects.toThrow('nic');
+});
+
+it('uvnitř značek nechá jen mezery, text a JSON nemění', () => {
+  expect(tidy('<!DOCTYPE html>\n<table\nclass="a\n b"><tr>\n<td\n id="x">první\n řádek</td></tr></table>')).toBe('<!DOCTYPE html>\n<table class="a b"><tr>\n<td id="x">první\n řádek</td></tr></table>');
+  expect(tidy('<?xml version="1.0"?>\n<html\nlang="cs">')).toBe('<?xml version="1.0"?>\n<html lang="cs">');
+  for (const s of ['{"a": "<b\\nclass=x>",\n "c": 1}', 'a < b\n> c', '']) expect(tidy(s)).toBe(s);
 });

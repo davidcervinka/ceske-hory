@@ -1,6 +1,6 @@
 /** Nahoru Resort Rokytnice (rokytnice.nhr.cz): Horní Domky, Lysá hora a Dvoračky. Tabulky sjezdovek a vleků na stránce Svahy a lanovky dodává areálu Sitour CZ (Holidayinfo); čteme je jen z webu areálu. */
 import type { Difficulty, Hours, LiftInfo, PisteInfo, SourceInfo } from '../../src/shared/types.ts';
-import { cached, get } from '../cache.ts';
+import { cached, get, tidy } from '../cache.ts';
 import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { decode, text } from '../html.ts';
@@ -98,7 +98,7 @@ export async function page<T>(url: string, parse: (html: string) => T): Promise<
   const r = await get(`${url}?zdroj=ceske-hory`);
   if (!r.ok) throw new Error(`rokytnice.nhr.cz vrátil ${r.status}`);
   const saved = Date.parse(r.headers.get('last-modified') ?? '');
-  return { data: parse(await r.text()), savedAt: Number.isFinite(saved) ? saved : null };
+  return { data: parse(tidy(await r.text())), savedAt: Number.isFinite(saved) ? saved : null };
 }
 
 async function load(now: number): Promise<ResortData> {
