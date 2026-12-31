@@ -156,6 +156,19 @@ export function parseNews(html: string, now: number): { hours: Hours | null; pla
   }
   return { hours, plan, message: seen ? shorten(free.join(' ')) : null };
 }
+/** Rámeček „Aktuality“ nad plánem. Bývá na jeden den a ten má na prvním řádku; bez data platí, dokud na webu visí. */
+export interface Alert { date: string | null; lines: string[] }
+export function parseAlert(html: string): Alert {
+  const box = html.match(/<div class="alert alert_\w+">[\s\S]*?<span class="alert_header">[\s\S]*?<\/span>([\s\S]*?)<\/div>/)?.[1] ?? '', all = [...box.matchAll(/<(p|li)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((m) => text(m[2]!)).filter(Boolean);
+  const d = all[0]?.match(/^(\d{1,2})\. ?(\d{1,2})\. ?(\d{4})$/); return { date: d ? `${d[3]}-${d[2]!.padStart(2, '0')}-${d[1]!.padStart(2, '0')}` : null, lines: d ? all.slice(1) : all };
+}
+/** Co rámeček říká o dnešním večeru: „prodloužené do 22:00“ mění konec, zrušený večer je null, undefined = nic, čemu bychom rozuměli. */
+export function alertEvening(lines: string[], usual: Hours | null): Hours | null | undefined {
+  const s = lines.map(plain).find((x) => /vecerni lyzovani/.test(x)); if (!s) return undefined;
+  if (/zrus|nebude|nekona|neprobeh|mimo provoz|nejed/.test(s)) return null;
+  const h = span(s), end = s.match(new RegExp(String.raw`(?:prodlouzen\S*|zkracen\S*|az) (?:\S+ )?do ${T}`)); if (h) return h;
+  return end && usual ? { from: usual.from, to: hhmm(end[1], end[2]) } : undefined;
+}
 /** Večerní lyžování mimo plán: hodiny, období, kdy je denně, a dny v týdnu mimo něj */
 export function parseEvening(html: string): { hours: Hours; from: string; to: string; days: number[] } {
   const t = plain(text(html)), h = t.match(new RegExp(String.raw`vecerni lyzovani probiha v case ${T} ?[–-] ?${T}`)), D = String.raw`(\d{1,2})\. ?(\d{1,2})\. ?(\d{4})`;
@@ -171,7 +184,7 @@ async function load(now: number): Promise<ResortData> {
   const [pistes, lifts, news, evening] = await Promise.all([
     attempt(cached('jested:sjezdovky', 5 * MIN, async () => parsePistes(await getText(`${API}/snehove-zjazdovky?lang=cs`)))),
     attempt(cached('jested:lanovky', 5 * MIN, async () => parseLifts(await getText(`${API}/lanovky?lang=cs`)))),
-    attempt(cached('jested:aktuality', 30 * MIN, async () => parseNews(await getText(`${JESTED}/resort/aktuality`), now))),
+    attempt(cached('jested:aktuality', 30 * MIN, async () => { const html = await getText(`${JESTED}/resort/aktuality`), alert = parseAlert(html); try { return { ...parseNews(html, now), alert }; } catch (e) { if (!alert.lines.length) throw e; return { hours: null, plan: [], message: null, alert }; } })),
     attempt(cached('jested:vecer', 60 * MIN, async () => parseEvening(await getText(`${JESTED}/zazij-jested-jinak/vecerni-lyzovani`)))),
   ]);
   const today = prague(now).date, times = [val(pistes)?.updatedAt, val(lifts)?.updatedAt].filter((x): x is number => x != null);
@@ -181,13 +194,19 @@ async function load(now: number): Promise<ResortData> {
   const fetched = [at(pistes), at(lifts)].filter((x): x is number => x !== null);
   const sources: SourceInfo[] = [{ id: 'areal', name: 'Skiareál Ještěd', url: `${JESTED}/resort/aktuality`, ok: !error, fetchedAt: fetched.length ? Math.min(...fetched) : null, dataAt, ...(error ? { error } : {}) }];
   const n = val(news), e = val(evening), usual = n?.hours ?? { from: '08:30', to: '16:00' }, plan = (n?.plan ?? []).filter((x) => x.date >= today), t = plan.find((x) => x.date === today);
+  // rámeček s jiným datem už (nebo ještě) neplatí
+  const alert = n && (n.alert.date === null || n.alert.date === today) ? n.alert.lines : [], first = plan.find((x) => x.night)?.night;
+  // hodiny večera: dnešní z plánu, jinak z nejbližšího dne plánu, bez plánu ze stránky o večerním lyžování
+  // bez plánu dáme webu i dny, na které stránka večery vypisuje, ať je pak nehádá podle dneška
+  const nights = e && !plan.length ? Array.from({ length: 14 }, (_, i) => new Date(Date.parse(`${today}T12:00:00Z`) + i * 864e5).toISOString().slice(0, 10)).filter((d) => eveningOn(e, d)) : null;
+  const night = t?.night ?? first ?? ((e && (plan.some((x) => x.evening.length) || nights?.length ? e.hours : null)) || null), said = n?.alert.date === today ? alertEvening(alert, night) : undefined;
+  const tonight = said ?? night, other = plan.find((x) => x.date > today && x.night)?.night ?? e?.hours ?? night, differs = tonight && other && (tonight.from !== other.from || tonight.to !== other.to);
   return {
     resort: {
       hoursDay: t ? { from: t.from ?? usual.from, to: t.to } : usual,
-      // hodiny večera: dnešní z plánu, jinak z nejbližšího dne plánu, bez plánu ze stránky o večerním lyžování
-      hoursEvening: t?.night ?? plan.find((x) => x.night)?.night ?? (e && (plan.some((x) => x.evening.length) ? e.hours : eveningOn(e, today))), message: n?.message ?? null,
+      hoursEvening: tonight, ...(differs && { eveningUsual: other }), ...(nights && { eveningDays: nights }), ...(said === null && { eveningOff: [today] }), message: shorten([...alert, n?.message ?? ''].filter(Boolean).map((x) => (/[.!?…]$/.test(x) ? x : `${x}.`)).join(' ')) || null,
       pistes: known(merge(CATALOG.pistes, val(pistes)?.items ?? null)), lifts: known(merge(CATALOG.lifts, val(lifts)?.items ?? null)),
-      plan: plan.map(({ date, day, evening: ev }) => ({ date, day, evening: ev })), seasonEnd: null,
+      plan: plan.map(({ date, day, evening: ev }) => ({ date, day, evening: said === null && date === today ? [] : ev })), seasonEnd: null,
     },
     sources,
   };

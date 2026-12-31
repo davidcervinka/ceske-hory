@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { cached, clearCache, tidy } from '../../lib/cache.ts';
+import { cached, clearCache, get, tidy } from '../../lib/cache.ts';
 beforeEach(clearCache);
 let t = 0; const now = () => t;
 
@@ -31,4 +31,8 @@ it('uvnitř značek nechá jen mezery, text a JSON nemění', () => {
   expect(tidy('<!DOCTYPE html>\n<table\nclass="a\n b"><tr>\n<td\n id="x">první\n řádek</td></tr></table>')).toBe('<!DOCTYPE html>\n<table class="a b"><tr>\n<td id="x">první\n řádek</td></tr></table>');
   expect(tidy('<?xml version="1.0"?>\n<html\nlang="cs">')).toBe('<?xml version="1.0"?>\n<html lang="cs">');
   for (const s of ['{"a": "<b\\nclass=x>",\n "c": 1}', 'a < b\n> c', '']) expect(tidy(s)).toBe(s);
+});
+it('o stránku žádá jako běžný klient, aby nedostal zapomenutou kopii', async () => {
+  const f = vi.fn(async (_: string, __: RequestInit) => new Response('ok')); vi.stubGlobal('fetch', f); await get('https://priklad.cz/'); vi.unstubAllGlobals();
+  expect(f.mock.calls[0]![1].headers).toMatchObject({ 'accept-encoding': 'gzip, deflate' });
 });

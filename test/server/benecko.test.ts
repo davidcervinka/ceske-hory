@@ -69,6 +69,13 @@ describe('večerní lyžování', () => {
     expect(eve('Večerní lyžování na HSK denně 19-21.')?.only).toBe('HSK'); expect(eve('Večerní lyžování denně 19-21 na lanovce Kejnos.')?.only).toBe('Kejnos'); expect(eve('Večerní lyžování na HSK i lanovce Kejnos denně 19-21.')?.only).toBeNull();
   });
   it('bez věty v poznámce víme jen o dnešku', () => { expect(on('Lyžařský areál v provozu 9-17.')).toBe('100000'); expect(on('')).toBe('100000'); });
+  it('v den bez večera areál večer v souboru vypne; další večery pak platí podle věty', () => {
+    // tak to v souboru bylo 31. 12.: „mimo provoz“, žádné hodiny, a v poznámce „denně 19-21 mimo Silvestra“
+    const off = { slope_nightski_yn: 'mimo provoz', nightskiingtime_start: '', nightskiingtime_end: '' }, silvestr = Date.parse('2026-12-31T11:00:00+01:00'), e = eve('Večerní lyžování denně 19-21 mimo\nSilvestra.', off, silvestr);
+    expect(e).toMatchObject({ hours: VEC }); expect(['2026-12-31', '2027-01-01', '2027-01-02'].map((d) => e!.on(d))).toEqual([false, true, true]);
+    // věta bez hodin nebo dnešek, který nevylučuje, nestačí
+    expect(eve('Večerní lyžování denně mimo Silvestra.', off, silvestr)).toBeNull(); expect(eve('Večerní lyžování denně 19-21 mimo Silvestra.', off)).toBeNull();
+  });
   it('čemu nerozumí, to neslibuje', () => {
     for (const s of ['Večerní lyžování se dnes nekoná.', 'Večerní lyžování denně 19-21 mimo školních prázdnin.', 'Večerní lyžování dle počasí 19-21.', 'Večerní lyžování denně 19-21. Zítra večer nejezdíme.', 'Večerní lyžování mimo provoz.']) expect(eve(s), s).toBeNull();
     expect(eve('Večerní lyžování denně 19-21.', { slope_nightski_yn: 'mimo provoz' })).toBeNull(); expect(eve('Večerní lyžování denně 19-21.', { slope_nightski_yn: '' })).toBeNull();

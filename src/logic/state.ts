@@ -62,7 +62,7 @@ export function operationAt(t: number, now: number, status: Status | null): Oper
   const date = dayKey(t), h = hourOf(t), today = date === dayKey(now);
   const plan = planFor(status, date), evening = eveningFor(status, date);
   const day = { from: parseHour(status.resort.hoursDay.from), to: parseHour(status.resort.hoursDay.to) };
-  const ev = status.resort.hoursEvening && { from: parseHour(status.resort.hoursEvening.from), to: parseHour(status.resort.hoursEvening.to) };
+  const night = (!today && status.resort.eveningUsual) || status.resort.hoursEvening, ev = night && { from: parseHour(night.from), to: parseHour(night.to) };
   const hasDay = plan ? plan.day.some(isLift) : today && (status.resort.lifts.some(l => l.open) || liftsUnknown(status.resort));
   const hasEv = !!ev && evening.some(isLift);
 

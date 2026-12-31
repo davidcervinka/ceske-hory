@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearCache } from '../../lib/cache.ts';
 import { calm, CATALOG, eveningOn, herlikovice, message, parseEvening, parseEveningPage, parseMap, parsePage, readEvening, sentences, STAV, state } from '../../lib/strediska/herlikovice.ts';
 import { pragueTime } from '../../src/logic/format.ts';
-import { operationAt } from '../../src/logic/state.ts';
+import { eveningFor, operationAt } from '../../src/logic/state.ts';
 import type { Network } from '../../src/shared/types.ts';
 const fx = (n: string) => readFileSync(new URL(`./fixtures/herlikovice/${n}.html`, import.meta.url), 'utf8');
 const A = fx('stav'), V = fx('vecer'), M = fx('mapa');
@@ -128,9 +128,11 @@ describe('načtení', () => {
   it('složí stav, hodiny a obě čidla třemi dotazy', async () => {
     serve(); const r = await herlikovice.load(T);
     expect(r.sources).toEqual([{ id: 'areal', name: 'Skiareál Herlíkovice', url: STAV, ok: true, fetchedAt: expect.any(Number), dataAt: ZMENA }]);
-    expect(r.resort).toMatchObject({ hoursDay: DEN, hoursEvening: null, plan: [], seasonEnd: null, summed: true }); expect(all(r).filter((x) => x.open)).toHaveLength(14);
+    expect(r.resort).toMatchObject({ hoursDay: DEN, hoursEvening: VEC, eveningDays: ['2027-01-01', '2027-01-02'], plan: [], seasonEnd: null, summed: true }); expect(all(r).filter((x) => x.open)).toHaveLength(14);
     expect(r.stations).toMatchObject([{ id: 'stred', name: 'Žalý, horní stanice', elevation: 1009, owner: 'areal', temp: .8, snowCm: null }, { id: 'dole', name: 'Bubákov, dolní stanice', elevation: 556, owner: 'areal', temp: 1.4, snowCm: null }]);
     await herlikovice.load(T); expect(urls).toHaveLength(3);
+    // dnes večer nejede, vypsané večery jsou ale vidět dopředu
+    const s = status(r, T); expect([30, 31].map((d) => eveningFor(s, `2026-12-${d}`))).toEqual([[], []]); expect([1, 2, 3].map((d) => eveningFor(s, `2027-01-0${d}`).length > 0)).toEqual([true, true, false]);
   });
   it('po zavření je dojeto, ne „dnes se nejezdí“', async () => {
     serve(); const r = await herlikovice.load(T), op = operationAt(T, T, status(r, T)); expect(op.phase).not.toBe('den'); expect(op.open['vlek:a']).toBe(false); expect(r.resort.lifts.some((l) => l.open)).toBe(true);

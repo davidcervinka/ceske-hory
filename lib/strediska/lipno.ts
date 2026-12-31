@@ -169,12 +169,13 @@ async function load(now: number): Promise<ResortData> {
   // vlastní hodiny jen lanovce, která jezdí jinak než Lipno Express; večer jezdí jen on
   const own = (x: LiftInfo): LiftInfo => { const h = hoursOn(v?.hours[x.id], date).day; return h && clock(h) !== clock(day) ? { ...x, hours: { day: h, evening: null } } : x; };
   // web počítá s tím, že zítra bude jako dnes; Silvestr a další dny bez večera mu proto řekneme
-  const off = main.evening ? ahead(date, 14).filter((d) => !hoursOn(v?.hours['vlek:a'], d).evening) : [];
+  // a když se dnes večer nejezdí, vezmeme hodiny z nejbližšího večera, ať je vidět aspoň ten zítřejší
+  const next = [date, ...ahead(date, 14)], eve = (d: string) => hoursOn(v?.hours['vlek:a'], d).evening, night = next.map(eve).find(Boolean) ?? null, off = night ? next.filter((d) => !eve(d)) : [];
   const error = [err(trate), err(lanovky)].filter(Boolean).join('; '), fetched = [at(trate), at(lanovky)].filter((x): x is number => x !== null);
   const sources: SourceInfo[] = [{ id: 'areal', name: 'Skiareál Lipno', url: TRATE, ok: !error, fetchedAt: fetched.length ? Math.min(...fetched) : null, dataAt: null, ...(error ? { error } : {}) }];
   return {
     resort: {
-      hoursDay: day, hoursEvening: main.evening, ...(off.length && { eveningOff: off }), message: message(t, v, date), summed: true,
+      hoursDay: day, hoursEvening: night, ...(off.length && { eveningOff: off }), message: message(t, v, date), summed: true,
       pistes: t ? settle<PisteInfo>(t.pistes, date) : CATALOG.pistes, lifts: (v ? settle<LiftInfo>(v.lifts, date) : CATALOG.lifts).map(own),
       // plán po dnech ani konec sezony areál nezveřejňuje
       plan: [], seasonEnd: null,

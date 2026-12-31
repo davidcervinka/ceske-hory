@@ -64,6 +64,8 @@ export interface Status {
     eveningDays?: string[];
     /** nejbližší dny (RRRR-MM-DD), na které areál večerní lyžování vyloučil, i když jinak večer jezdí (Silvestr); bez plánu bychom je hádali podle dneška */
     eveningOff?: string[];
+    /** večer v ostatní dny, když má ten dnešní výjimečné hodiny (na Silvestra do 22:00); hoursEvening pak platí jen dnes */
+    eveningUsual?: Hours;
     /** dnešní zpráva z webu areálu, zkrácená na první věty */
     message: string | null;
     /** zprávu jsme složili z údajů na webu my, takže nepatří do uvozovek */

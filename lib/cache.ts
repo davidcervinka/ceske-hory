@@ -37,8 +37,10 @@ export function finishLater(work: Promise<unknown>): void {
 }
 
 const UA = 'Mozilla/5.0 (compatible; ceske-hory/1.0)';
+/** Node sám posílá „br, gzip, deflate“. To žádný prohlížeč nedělá a klinovec.cz pro to drží vlastní kopii stránky, starou i přes den; pro tohle znění vrací čerstvou. */
+const ENCODING = 'gzip, deflate';
 export async function get(url: string, timeout = 8000): Promise<Response> {
-  try { return await fetch(url, { headers: { 'user-agent': UA, 'accept-language': 'cs' }, signal: AbortSignal.timeout(timeout) }); }
+  try { return await fetch(url, { headers: { 'user-agent': UA, 'accept-language': 'cs', 'accept-encoding': ENCODING }, signal: AbortSignal.timeout(timeout) }); }
   catch (e) { throw new Error(`${new URL(url).host} neodpovídá (${(e as Error).name})`); }
 }
 export async function getText(url: string, timeout?: number): Promise<string> {

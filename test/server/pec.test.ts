@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearCache } from '../../lib/cache.ts';
 import { headline } from '../../lib/og.ts';
-import { CATALOG, type Item, dayOpen, eveningPlan, eveningToday, message, parsePage, parseWeather, pec, toLifts, toPistes, toPlan, toStations } from '../../lib/strediska/pec.ts';
+import { CATALOG, type Item, dayOpen, eveningPlan, eveningToday, message, parsePage, parseWeather, pec, toLifts, toPistes, toPlan, toStations, confirmedText } from '../../lib/strediska/pec.ts';
 import { operationAt } from '../../src/logic/state.ts';
 import type { Network, Status } from '../../src/shared/types.ts';
 const fx = (n: string) => readFileSync(new URL(`./fixtures/pec/${n}.json`, import.meta.url), 'utf8');
@@ -145,6 +145,15 @@ describe('načtení', () => {
   const all = (r: Awaited<ReturnType<typeof pec.load>>) => [...r.resort.pistes, ...r.resort.lifts];
   beforeEach(() => clearCache());
   afterEach(() => vi.unstubAllGlobals());
+  it('přizná, kdy areál provoz naposledy sám hlásil', async () => {
+    const at = (code: string, t: string): Item => { const x = day({ lastConfirmedAt: t }); return { ...x, areaId: code }; }, now = Date.parse('2026-12-31T11:00:00+01:00');
+    const items = [at('area:cerna-hora', '2026-12-24T21:08:16+01:00'), at('area:cerna-hora', '2026-12-30T10:13:06+01:00'), at('area:svoboda', '2026-12-17T19:26:47+01:00')];
+    expect(confirmedText(items, now)).toBe('Provoz areál naposledy hlásil: Černá hora 30.\u00a012., Svoboda nad Úpou 17.\u00a012.');
+    expect(confirmedText([at('area:pec', '2026-12-31T07:00:00+01:00')], now)).toBeNull(); expect(confirmedText([day({})], now)).toBeNull();
+    const add = (body: string) => { const j = JSON.parse(body); for (const x of j.data) for (const s of x.operations?.sessions ?? []) s.lastConfirmedAt = '2026-12-27T09:53:38+01:00'; return JSON.stringify(j); };
+    serve({ S: add(S), L: add(L) }); const r = await pec.load(T); expect(r.sources[0]).toMatchObject({ ok: true, dataAt: Date.parse('2026-12-27T09:53:38+01:00') }); expect(r.resort.message).toMatch(/Provoz areál naposledy hlásil: Černá hora 27\.\u00a012\./);
+    expect(r.resort.lifts.some((x) => x.open)).toBe(true);
+  });
   it('složí stav, uvede zdroj a čas výpočtu', async () => {
     serve(); const r = await pec.load(T);
     expect(r.sources).toMatchObject([{ id: 'areal', name: 'SkiResort ČERNÁ HORA – PEC (MEGA PLUS s.r.o.), data.skiresort.cz', ok: true, dataAt: AT }]);

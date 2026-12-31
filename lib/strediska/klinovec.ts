@@ -3,7 +3,7 @@
  * sníh a zprávy v Aktualitách, večerní lyžování má stránku vlastní a teploty taky. Datum u tabulek areál nepíše, stáří stavu proto neznáme.
  */
 import type { Difficulty, Hours, LiftInfo, PisteInfo, SourceInfo, StationReading } from '../../src/shared/types.ts';
-import { cached, getText } from '../cache.ts';
+import { cached, get, getText, tidy } from '../cache.ts';
 import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { text } from '../html.ts';
@@ -173,22 +173,31 @@ export function toStations(all: Sensor[], now: number): StationReading[] {
 }
 
 /* ---------- načtení ---------- */
+/** Web drží hotové stránky v mezipaměti a její kopie může být i den stará; kdy vznikla, říká hlavička. Provoz se během dne mění, starší kopii než dvanáct hodin proto nevěříme. */
+const STALE = 12 * HOUR;
+async function getState(): Promise<{ page: ReturnType<typeof parsePage>; savedAt: number | null }> {
+  const r = await get(STAV); if (!r.ok) throw new Error(`klinovec.cz vrátil ${r.status}`);
+  const saved = Date.parse(r.headers.get('last-modified') ?? ''); return { page: parsePage(tidy(await r.text())), savedAt: Number.isFinite(saved) ? saved : null };
+}
 async function load(now: number): Promise<ResortData> {
   const [page, news, evening, sensors] = await Promise.all([
-    attempt(cached('klinovec:stav', 5 * MIN, async () => parsePage(await getText(STAV)))),
+    attempt(cached('klinovec:stav', 5 * MIN, getState)),
     attempt(cached('klinovec:aktualne', 30 * MIN, async () => parseNews(await getText(AKTUALNE)))),
     attempt(cached('klinovec:vecer', 30 * MIN, async () => ({ on: parseEvening(await getText(VECER)), date: prague(Date.now()).date }))),
     attempt(cached('klinovec:teplota', 10 * MIN, async () => parseSensors(await getText(TEPLOTA)))),
   ]);
-  const s = val(page), n = val(news), date = prague(now).date, e = val(evening), error = err(page);
+  const got = val(page), old = got?.savedAt != null && now - got.savedAt > STALE, s = old ? undefined : got?.page, n = val(news), date = prague(now).date, e = val(evening);
+  const error = [err(page), old && `klinovec.cz posílá starou kopii stránky, z ${prague(got!.savedAt!).date} ${prague(got!.savedAt!).hhmm}`].filter(Boolean).join('; ');
   // „dnes“ na stránce o večeru platí jen pro den, kdy jsme ji stáhli
-  const night = eveningOn(n, e && e.date === date ? e.on : null, date), only = n?.evening.lifts ?? [];
+  const night = eveningOn(n, e && e.date === date ? e.on : null, date), only = n?.evening.lifts ?? [], until = n?.evening.until;
+  // Aktuality říkají, do kdy se večer jezdí; bez toho by web sliboval i další večery
+  const days = night && until ? Array.from({ length: 14 }, (_, i) => new Date(Date.parse(`${date}T12:00:00Z`) + i * 24 * HOUR).toISOString().slice(0, 10)).filter((d) => d <= until) : null;
   // v tabulce má „večerní“ i vlek Hranice I.; když Aktuality vyjmenují, co večer jezdí, platí ony
   const lifts = merge(CATALOG.lifts, s?.lifts ?? null).map(({ lit, ...x }): LiftInfo => (lit && (!only.length || only.includes(x.code)) ? { ...x, lit } : x));
   const sources: SourceInfo[] = [{ id: 'areal', name: 'Skiareál Klínovec', url: STAV, ok: !error, fetchedAt: at(page), dataAt: null, ...(error ? { error } : {}) }];
   return {
     resort: {
-      hoursDay: s?.hours ?? HOURS, hoursEvening: night, message: message(n, s?.bar ?? null, now), summed: true,
+      hoursDay: s?.hours ?? HOURS, hoursEvening: night, ...(days && { eveningDays: days }), message: message(n, s?.bar ?? null, now), summed: true,
       // plán po dnech ani konec sezony areál nezveřejňuje
       pistes: merge(CATALOG.pistes, s?.pistes ?? null), lifts, plan: [], seasonEnd: null,
     },

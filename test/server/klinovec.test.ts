@@ -99,17 +99,23 @@ describe('čidla', () => {
 });
 
 describe('načtení', () => {
+  let saved = '';
   const serve = (over: Record<string, string | number> = {}) => vi.stubGlobal('fetch', async (u: string) => {
     const k = u.includes('sjezdovy-a-lanovky') ? 'S' : u.includes('aktualne') ? 'A' : u.includes('vecerni') ? 'V' : 'C', b = over[k] ?? { S, A, V, C }[k]!;
-    return typeof b === 'number' ? new Response('', { status: b }) : new Response(b);
+    return typeof b === 'number' ? new Response('', { status: b }) : new Response(b, { headers: k === 'S' && saved ? { 'last-modified': saved } : {} });
   });
-  beforeEach(() => { clearCache(); vi.useFakeTimers({ now: NOW, toFake: ['Date'] }); });
+  beforeEach(() => { saved = ''; clearCache(); vi.useFakeTimers({ now: NOW, toFake: ['Date'] }); });
   afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
   it('složí stav, hodiny, zprávu a čidla', async () => {
     serve(); const r = await klinovec.load(NOW);
     expect(r.sources).toMatchObject([{ id: 'areal', ok: true, dataAt: null, fetchedAt: NOW }]); expect(codes(r.resort.lifts)).toEqual(LIFTS); expect(codes(r.resort.pistes)).toEqual(PISTES);
     expect(r.resort).toMatchObject({ hoursDay: { from: '09:00', to: '16:00' }, hoursEvening: null, summed: true, plan: [], seasonEnd: null });
     expect(r.resort.message).toMatch(/90 cm technického sněhu/); expect(r.stations).toHaveLength(2); expect([...r.resort.pistes, ...r.resort.lifts].every((x) => x.area)).toBe(true);
+  });
+  it('staré kopii stránky nevěří', async () => {
+    saved = new Date(NOW - 2 * 3_600_000).toUTCString(); serve(); expect(codes((await klinovec.load(NOW)).resort.lifts)).toEqual(LIFTS);
+    clearCache(); saved = new Date(NOW - 28 * 3_600_000).toUTCString(); serve(); const r = await klinovec.load(NOW);
+    expect([...r.resort.pistes, ...r.resort.lifts].every((x) => x.open === null)).toBe(true); expect(r.sources[0]).toMatchObject({ ok: false, error: expect.stringContaining('klinovec.cz posílá starou kopii stránky, z 2026-12-') });
   });
   it('večer: osvětlená je jen lanovka z Aktualit', async () => {
     serve({ V: OTEVRENO }); const r = await klinovec.load(NOW);

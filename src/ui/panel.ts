@@ -30,7 +30,9 @@ export function countsText(): string {
 }
 function lead() {
   const c = counts()!, t = time(S.t), d = S.live ? 'Teď' : `${capital(onDay(dayKey(S.t), now()))} ${atHour(t)}`, h8 = S.status!.resort.hoursDay;
-  const src = c.op.known === 'hlaseni' ? `podle hlášení areálu, ${ago(S.status!.sources.find(x => x.id === 'areal')?.fetchedAt ?? S.status!.generatedAt, now())}` : c.op.known === 'plan' ? 'podle plánu areálu' : c.op.known === 'odhad' ? 'areál provoz dopředu neuvádí, počítáme s tím, co jezdí dnes' : '';
+  // staré hlášení nesmí vypadat jako čerstvé jen proto, že jsme si ho před chvílí stáhli
+  const from = S.status!.sources.find(x => x.id === 'areal'), old = from?.dataAt && dayKey(from.dataAt) < dayKey(now()) ? from.dataAt : null;
+  const src = c.op.known === 'hlaseni' ? `podle hlášení areálu${old ? ` z ${dayMonth(dayKey(old))}` : `, ${ago(from?.fetchedAt ?? S.status!.generatedAt, now())}`}` : c.op.known === 'plan' ? 'podle plánu areálu' : c.op.known === 'odhad' ? 'areál provoz dopředu neuvádí, počítáme s tím, co jezdí dnes' : '';
   const n = `${c.p}\u00a0${plural(c.p, 'sjezdovka', 'sjezdovky', 'sjezdovek')}${c.unsure ? ', u vleků stav neznáme' : ` a ${c.l}\u00a0${plural(c.l, 'vlek', 'vleky', 'vleků')}`}`;
   const x = { den: `${d} ${plural(c.p, 'jezdí', 'jezdí', 'jezdí')} ${n}`, vecer: `${d} večerní provoz: ${n}`, pred: `${S.live ? 'Otevírá se' : 'Otevírají'} ${atHour(h8.from.replace(/^0/, ''))}, v plánu ${n}`, pauza: `Večer od ${S.status!.resort.hoursEvening?.from}: ${n}`, po: `${d} už je zavřeno`, zavreno: `${d} se nejezdí` }[c.op.phase];
   return [h('h2', null, nb(x)), src && h('p', { class: 'note' }, capital(src))];

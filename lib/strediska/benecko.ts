@@ -120,17 +120,19 @@ export interface Nights { hours: Hours; on: (date: string) => boolean; only: str
 /**
  * Hodiny dává soubor strojově, dny jen věta v poznámce („Večerní lyžování denně 19-21 mimo Silvestra.“). Větu, které nerozumíme celé, nevykládáme:
  * večer pak radši neslibujeme a její znění ukáže zpráva. Když o večeru nepíše nic, víme jen o dnešku.
+ * V den bez večera areál v souboru večer vypne i s hodinami. Ostatní dny pak platí podle věty, ale jen když hodiny říká sama a dnešek opravdu vylučuje; jinak si obojí odporuje.
  */
 export function nights(x: Page, now: number): Nights | null {
-  if (!x.night) return null;
-  const said = x.notes.filter((s) => /večer/iu.test(s)), today = prague(now).date; if (!said.length) return { hours: x.night, on: (d) => d === today, only: null };
+  const said = x.notes.filter((s) => /večer/iu.test(s)), today = prague(now).date; if (!said.length) return x.night && { hours: x.night, on: (d) => d === today, only: null };
   if (said.length > 1) return null;
   const [main = '', ...rest] = said[0]!.split(/\s(?:mimo|kromě|vyjma|s výjimkou)\s/iu), off = rest.length ? except(rest.join(' ')) : () => false; if (!off || /mimo provoz/iu.test(said[0]!)) return null;
-  const full = main.replace(/(?<![\d.:])(\d{1,2}) ?[-–] ?(\d{1,2})(?!\d|[.:] ?\d)/g, (_, a: string, b: string) => `${a}:00 - ${b}:00`), when = /\d[:.]\d\d ?[-–] ?\d/.test(full) ? full : `${full.replace(/[.!]$/, '')} ${x.night!.from} - ${x.night!.to}`;
+  const full = main.replace(/(?<![\d.:])(\d{1,2}) ?[-–] ?(\d{1,2})(?!\d|[.:] ?\d)/g, (_, a: string, b: string) => `${a}:00 - ${b}:00`), own = /\d[:.]\d\d ?[-–] ?\d/.test(full); if (!own && !x.night) return null;
+  const when = own ? full : `${full.replace(/[.!]$/, '')} ${x.night!.from} - ${x.night!.to}`;
   // v jedné větě může být i denní doba; ta pak stojí před slovem „večerní“
   const e: Evening | null = parseEvening(when.slice(when.search(/večer/iu)), now) ?? parseEvening(when, now); if (!e) return null;
+  const on = (d: string) => !!eveningOn(e, d) && !off(d); if (!x.night && on(today)) return null;
   const hsk = /\bHSK\b/i.test(main), kejnos = /kejnos/iu.test(main);
-  return { hours: e.hours, on: (d) => !!eveningOn(e, d) && !off(d), only: hsk === kejnos ? null : hsk ? 'HSK' : 'Kejnos' };
+  return { hours: e.hours, on, only: hsk === kejnos ? null : hsk ? 'HSK' : 'Kejnos' };
 }
 const ahead = (date: string, n: number) => Array.from({ length: n }, (_, i) => new Date(Date.parse(`${date}T12:00:00Z`) + i * DAY).toISOString().slice(0, 10));
 

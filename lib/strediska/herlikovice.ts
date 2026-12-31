@@ -204,11 +204,13 @@ async function load(now: number): Promise<ResortData> {
   const x = val(page), stale = !!x && now - x.updatedAt > STALE, known = <X extends { open: boolean | null }>(a: X[]): X[] => (stale ? a.map((y) => ({ ...y, open: null })) : a);
   // starý panel o dnešku nic neříká; stránku o večerech bereme, jen když v panelu nic není, a nesrozumitelný text z ní do zprávy nedáváme
   const said = x && !stale ? readEvening(x.panel, now) : undefined, eve = said ?? (stale ? undefined : { evening: readEvening(val(night) ?? [], now)?.evening ?? null, note: null });
+  // večery vypisuje areál po dnech, i dopředu; předáme všechny, ať je vidět i zítřek
+  const nights = Array.from({ length: 14 }, (_, i) => new Date(Date.parse(`${date}T12:00:00Z`) + i * 24 * HOUR).toISOString().slice(0, 10)).filter((d) => eveningOn(eve?.evening ?? null, d));
   const error = [err(page), stale && `herlikovice.cz neaktualizoval stav sjezdovek od ${prague(x.updatedAt).date}`].filter(Boolean).join('; ');
   const sources: SourceInfo[] = [{ id: 'areal', name: 'Skiareál Herlíkovice', url: STAV, ok: !error, fetchedAt: at(page), dataAt: x?.updatedAt ?? null, ...(error ? { error } : {}) }];
   return {
     resort: {
-      hoursDay: x?.hours ?? DEN, hoursEvening: eveningOn(eve?.evening ?? null, date), message: stale ? null : message(x, eve, now), summed: true,
+      hoursDay: x?.hours ?? DEN, hoursEvening: nights.length ? eve!.evening!.hours : null, ...(nights.length && { eveningDays: nights }), message: stale ? null : message(x, eve, now), summed: true,
       // plán po dnech ani konec sezony areál nezveřejňuje
       pistes: known(merge(CATALOG.pistes, x?.pistes ?? null)), lifts: known(merge(CATALOG.lifts, x?.lifts ?? null)), plan: [], seasonEnd: null,
     },

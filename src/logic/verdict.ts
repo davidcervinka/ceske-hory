@@ -79,7 +79,7 @@ export function rateDay(date: string, now: number, status: Status | null, foreca
   const eveningOnly = !openL.length && !!plan?.evening.some(isL), unsure = reported && liftsUnknown(status!.resort);
 
   if ((plan || reported) && !openL.length && !eveningOnly && !unsure) return { date, level: 'zavreno', title: `${When} se nejezdí`, reasons: [kidsOnly ? `V provozu je jen dětské hřiště ${kids.find(kidOn)!.name}.` : reported ? 'Areál hlásí všechny vleky mimo provoz.' : 'V plánu areálu není žádný vlek v provozu.'], window: null };
-  const src = eveningOnly ? status!.resort.hoursEvening! : status?.resort.hoursDay ?? { from: '08:30', to: '16:00' };
+  const src = eveningOnly ? (date !== dayKey(now) && status!.resort.eveningUsual) || status!.resort.hoursEvening! : status?.resort.hoursDay ?? { from: '08:30', to: '16:00' };
   const from = +src.from.slice(0, 2) + +src.from.slice(3) / 60, to = +src.to.slice(0, 2) + +src.to.slice(3) / 60;
   const start = pragueTime(date, from), end = pragueTime(date, to), warnings = (status?.wind ?? []).filter(w => covers(w, start, end, now));
   const f = forecast && facts(date, from, to, forecast, (a, b) => warnings.some(w => covers(w, a, b, now)));

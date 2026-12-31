@@ -116,7 +116,7 @@ describe('načtení', () => {
   it('Silvestr: přes den se jezdí, večer ne, a ví se to už den předem', async () => {
     serve(); const eve = await lipno.load(T), s = status(eve, T); expect(eveningFor(s, '2026-12-30')).toEqual(['sjezdovka:9', 'vlek:a']); expect(eveningFor(s, '2026-12-31')).toEqual([]); expect(eveningFor(s, '2027-01-01')).toEqual(['sjezdovka:9', 'vlek:a']);
     const n = pragueTime('2026-12-31', 11), r = await lipno.load(n), at = (hh: number) => { const t = pragueTime('2026-12-31', hh); return operationAt(t, t, status(r, t)); };
-    expect(r.resort).toMatchObject({ hoursDay: DAY, hoursEvening: null }); expect(at(11).phase).toBe('den'); expect(at(19)).toMatchObject({ phase: 'po', running: false }); expect(r.resort.message).toContain('Dnes večer se nelyžuje.');
+    expect(r.resort).toMatchObject({ hoursDay: DAY, hoursEvening: { from: '18:00', to: '21:00' }, eveningOff: ['2026-12-31'] }); expect(eveningFor(status(r, n), '2027-01-01')).toEqual(['sjezdovka:9', 'vlek:a']); expect(at(11).phase).toBe('den'); expect(at(19)).toMatchObject({ phase: 'po', running: false }); expect(r.resort.message).toContain('Dnes večer se nelyžuje.');
   });
   it('víkendová značka: ve středu zavřeno, v sobotu otevřeno', async () => {
     serve({ S: allPistes(S, 'Otevřeno', 'provoz-pa-ne') }); const open = async (d: string) => (await lipno.load(Date.parse(`${d}T10:00:00+01:00`))).resort.pistes.every((x) => x.open);

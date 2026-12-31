@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearCache } from '../../lib/cache.ts';
 import { CATALOG, eveningOn, jested, parseEvening, parseLifts, parseNews, parsePistes } from '../../lib/strediska/jested.ts';
-import type { Network } from '../../src/shared/types.ts';
+import { pragueTime } from '../../src/logic/format.ts';
+import { operationAt } from '../../src/logic/state.ts';
+import type { Network, Status } from '../../src/shared/types.ts';
 const fx = (n: string) => readFileSync(new URL(`./fixtures/jested/${n}.html`, import.meta.url), 'utf8');
 const P = fx('sjezdovky'), L = fx('lanovky'), A = fx('aktuality'), V = fx('vecer');
 const codes = (a: { code: string; open: boolean | null }[]) => a.filter((x) => x.open).map((x) => x.code);
@@ -105,6 +107,16 @@ describe('načtení', () => {
     serve({ A: A.replace('denní provoz 8:30–16:00', 'denní provoz 9:00–14:00').replace('18:00–21:00', '18:00–22:00') });
     expect((await jested.load(NOON)).resort).toMatchObject({ hoursDay: { from: '09:00', to: '14:00' }, hoursEvening: { from: '18:00', to: '22:00' } });
     expect((await jested.load(MON)).resort).toMatchObject({ hoursDay: { from: '08:30', to: '16:00' }, hoursEvening: { from: '18:00', to: '21:00' } });
+  });
+  it('rámeček na dnešek prodlouží večer jen dnes a jde do zprávy', async () => {
+    const box = (d: string, ...p: string[]) => `<div class="alert alert_ok"><div class="alert_bg1"><div class="alert_bg2"><span class="alert_icon alert_icon_info"></span><span class="alert_header">Aktiality</span><p>${d} </p>\n${p.map((x) => `<p>${x}</p>`).join('')}</div></div></div>`;
+    const DEN = '<h2>Plán provozu</h2><div class="ce-bodytext"><p><strong>AKTUÁLNÍ PROVOZ – JEDEME DENNĚ</strong></p></div> v provozu od 8:30 do 16:00', S31 = pragueTime('2026-12-31', 11);
+    const load = async (html: string) => { clearCache(); serve({ A: html + DEN, P: P.replaceAll('27.12.2026', '31.12.2026'), L: L.replaceAll('27.12.2026', '31.12.2026') }); return (await jested.load(S31)).resort; };
+    const r = await load(box('31.12.2026', 'Večerní lyžování je prodloužené do 22:00.', 'U dolní lanovky bude stánek')), s = { generatedAt: S31, resort: r, serlich: null, stations: [], sources: [] } as unknown as Status;
+    expect(r).toMatchObject({ hoursEvening: { from: '18:00', to: '22:00' }, eveningUsual: { from: '18:00', to: '21:00' }, message: 'Večerní lyžování je prodloužené do 22:00. U dolní lanovky bude stánek.' });
+    expect(['2026-12-31', '2027-01-01'].map((d) => operationAt(pragueTime(d, 12), S31, s).hoursEvening?.to)).toEqual([22, 21]);
+    const y = await load(box('30.12.2026', 'Večerní lyžování je prodloužené do 22:00.')); expect(y).toMatchObject({ hoursEvening: { from: '18:00', to: '21:00' }, message: null }); expect(y.eveningUsual).toBeUndefined();
+    expect(await load(box('31.12.2026', 'Večerní lyžování je dnes zrušené.'))).toMatchObject({ eveningOff: ['2026-12-31'], message: 'Večerní lyžování je dnes zrušené.' });
   });
   it('bez plánu platí stránka o večerním lyžování, bez ní večer neznáme', async () => {
     serve({ A: 503 }); let r = await jested.load(MON);

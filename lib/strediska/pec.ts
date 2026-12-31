@@ -54,7 +54,7 @@ export const CATALOG: { pistes: PisteInfo[]; lifts: LiftInfo[] } = {
 };
 
 /* ---------- odpovědi API ---------- */
-interface Session { session: string; status: string; reason: string | null; sourceStatus?: string | null; basis?: string | null; validUntil?: string | null; stale?: boolean; todayHours?: { opens: string; closes: string } | null }
+interface Session { session: string; status: string; reason: string | null; sourceStatus?: string | null; basis?: string | null; validUntil?: string | null; stale?: boolean; lastConfirmedAt?: string | null; todayHours?: { opens: string; closes: string } | null }
 interface Rule { validFrom?: string; validTo?: string; byDay?: string[]; opens?: string; closes?: string; closed?: boolean; exceptions?: { date: string; opens?: string; closes?: string; closed?: boolean }[] }
 export interface Item {
   designation: string; name: string; areaId: string; inResortStats: boolean; lengthMeters: number | null; difficulty?: string | null; nightSkiingCapable?: boolean | null; capacityPerHour?: number | null; personsPerCarrier?: number | null; liftType?: string;
@@ -152,6 +152,20 @@ export function message(w: Reading[], lifts: Item[], now: number): string | null
   const wind = lifts.filter((x) => { const s = session(x, 'day'); return s?.reason === 'weather-wind' && today(s, now) === false; }).map((x) => `${x.designation} ${title(x.name)}`);
   return [wind.length && `Kvůli větru stojí ${wind.join(', ')}.`, snow.length && `Sníh na sjezdovkách: ${snow.join(', ')}.`].filter(Boolean).join(' ') || null;
 }
+/**
+ * Kdy areál stav naposledy sám ohlásil, po částech. API to přepočítává každých pár minut a jeho dataAsOf je pořád „teď“,
+ * samotné hlášení ale bývá i dva týdny staré; platí dál, jen to musí být vidět.
+ */
+export function confirmed(items: Item[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const x of items) { const t = Date.parse(session(x, 'day')?.lastConfirmedAt ?? ''); if (Number.isFinite(t)) out.set(x.areaId, Math.max(t, out.get(x.areaId) ?? 0)); }
+  return out;
+}
+export function confirmedText(items: Item[], now: number): string | null {
+  const c = confirmed(items), dm = (t: number) => { const d = prague(t).date; return `${Number(d.slice(8))}.\u00a0${Number(d.slice(5, 7))}.`; };
+  if (![...c.values()].some((t) => prague(t).date !== prague(now).date)) return null;
+  return `Provoz areál naposledy hlásil: ${Object.entries(AREA).flatMap(([id, name]) => (c.has(id) ? [`${name} ${dm(c.get(id)!)}`] : [])).join(', ').replace(/\.$/, '')}.`;
+}
 /** Teploměry u kamer. Přednost mají stanice ČHMÚ (lib/stav.ts), tyhle dvě zaskočí, když některá mlčí. */
 const SENSORS: { id: StationReading['id']; name: string; about: string }[] = [{ id: 'stred', name: 'Černá hora, horní stanice', about: 'webcam:cerna-hora:2116' }, { id: 'dole', name: 'Pec pod Sněžkou, čidlo areálu', about: 'webcam:pec:2168' }];
 export function toStations(w: Reading[], now: number): StationReading[] {
@@ -174,11 +188,12 @@ async function load(now: number): Promise<ResortData> {
   // malé vleky otevírají až v devět
   const lifts = c && toLifts(c, now).map((x, i) => { const h = hours(c[i]!); return h && (h.from !== hoursDay.from || h.to !== hoursDay.to) ? { ...x, hours: { day: h, evening: x.lit ? hoursEvening : null } } : x; });
   const error = [err(slopes), err(chairs), stale && `data.skiresort.cz nemá nový stav od ${prague(dataAt!).date} ${prague(dataAt!).hhmm}`].filter(Boolean).join('; ');
+  const reported = [...confirmed([...(s ?? []), ...(c ?? [])]).values()];
   const fetched = [at(slopes), at(chairs)].filter((x): x is number => x !== null);
-  const sources: SourceInfo[] = [{ id: 'areal', name: 'SkiResort ČERNÁ HORA – PEC (MEGA PLUS s.r.o.), data.skiresort.cz', url: 'https://data.skiresort.cz/', ok: !error, fetchedAt: fetched.length ? Math.min(...fetched) : null, dataAt, ...(error ? { error } : {}) }];
+  const sources: SourceInfo[] = [{ id: 'areal', name: 'SkiResort ČERNÁ HORA – PEC (MEGA PLUS s.r.o.), data.skiresort.cz', url: 'https://data.skiresort.cz/', ok: !error, fetchedAt: fetched.length ? Math.min(...fetched) : null, dataAt: reported.length ? Math.max(...reported) : dataAt, ...(error ? { error } : {}) }];
   return {
     resort: {
-      hoursDay, hoursEvening, message: message(w, c ?? [], now), summed: true,
+      hoursDay, hoursEvening, message: [message(w, c ?? [], now), confirmedText([...(s ?? []), ...(c ?? [])], now)].filter(Boolean).join(' ') || null, summed: true,
       pistes: merge(CATALOG.pistes, s ? toPistes(s, now) : null), lifts: merge(CATALOG.lifts, lifts ?? null),
       plan, seasonEnd: null,   // konec sezony areál zatím neoznámil
     },
