@@ -75,6 +75,7 @@ describe('celé načtení', () => {
   });
   it('po zavření a na další dny provoz netvrdí', async () => {
     const now = at(SO, 18), { status } = await load(now), f = fixtureForecast(now), v = dayVerdict(SO, now, status, f); expect(operationAt(now, now, status).phase).toBe('po'); expect(v.title).toBe('Dnes už je zavřeno'); expect(v.reasons[0]).toMatch(/^Zítra /); expect(said(now, status)).not.toMatch(/nejezdí|dojeto/);
+    const o = headline(status, now, f); expect(o.title).toMatch(/^Nejlíp /); expect(o.sub).toMatch(/^Zítra 8:30–16:00: /); expect(headline(status, now).title).toBe('Zítra zatím bez dat');
     const zitra = rateDay(NE, now, status, f); expect(zitra.title).not.toMatch(/jezdí|jezdit/); expect(zitra.reasons[0]).toBe('Plán provozu na tenhle den areál zatím nezveřejnil.'); expect(bestDays([SO, NE, '2027-01-04'], NOON, status, f)).not.toBeNull();
   });
   it('večer v provozu: svítí se na sjezdovce s lampami, vleky neznáme', async () => {

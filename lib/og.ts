@@ -66,9 +66,9 @@ const loadFonts = () => (fonts ??= Promise.all(FONTS.map(async (f) => ({ name: f
 
 export function plural(n: number, one: string, few: string, many: string): string { return n === 1 ? one : n >= 2 && n <= 4 ? few : many; }
 
-/** Po zavření koho zajímá dnešek: který den vyjet a jak bude ten nejbližší. Bez předpovědi null. */
-export function ahead(s: Status, now: number, f: Forecast | null): { title: string; sub: string } | null {
-  const next = nextSkiDay(s, now), today = dayKey(now), best = bestDays(Array.from({ length: 7 }, (_, i) => addDays(today, i)), now, s, f);
+/** Po zavření koho zajímá dnešek: který den vyjet a jak bude ten nejbližší. Bez předpovědi null. other = nejbližší den, když ho z plánu neznáme. */
+export function ahead(s: Status, now: number, f: Forecast | null, other: string | null = null): { title: string; sub: string } | null {
+  const next = nextSkiDay(s, now) ?? other, today = dayKey(now), best = bestDays(Array.from({ length: 7 }, (_, i) => addDays(today, i)), now, s, f);
   if (!next || !best) return null;
   const v = rateDay(next, now, s, f), top = [...best.days].sort((a, b) => b.rank! - a.rank!)[0]!, h = s.resort.hoursDay, short = (x: string) => x.replace(/^0/, '');
   if (!v.brief) return null;
@@ -85,6 +85,7 @@ export function headline(s: Status, now: number, f: Forecast | null = null): { t
     const span = (h: { from: string; to: string }) => `${h.from.replace(/^0/, '')}–${h.to}`, eve = r.hoursEvening && r.eveningDays?.includes(date) ? r.hoursEvening : null;
     if (minutes < toMinutes(r.hoursDay.to)) return { title: 'Dnes se jezdí', sub: `Areál hlásí provoz ${span(r.hoursDay)}` };
     if (eve && minutes < toMinutes(eve.to)) return { title: 'Dnes se jezdí i večer', sub: `Areál hlásí večerní lyžování ${span(eve)}` };
+    const a = ahead(s, now, f, addDays(date, 1)); if (a) return a;
   }
   // co jede, areál nenapsal: zbývá počasí, na dnešek, po zavírací době na zítřek
   if (r.unknown && blind(s, date)) { const d = minutes < toMinutes(r.hoursDay.to) || !blind(s, addDays(date, 1)) ? date : addDays(date, 1); return { title: rateDay(d, now, s, f).title, sub: r.unknown.why.replace(/\.$/, '') }; }
