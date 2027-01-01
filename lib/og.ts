@@ -5,7 +5,7 @@ import satori from 'satori';
 import { getPosition } from 'suncalc';
 import { addDays, capital, dayKey, onDay } from '../src/logic/format.ts';
 import { bestDays } from '../src/logic/nejlepsi.ts';
-import { blind, nextSkiDay, type Plan } from '../src/logic/state.ts';
+import { blind, nextSkiDay, runs, type Plan } from '../src/logic/state.ts';
 import { rateDay } from '../src/logic/verdict.ts';
 import type { Forecast, StationReading, Status } from '../src/shared/types.ts';
 import type { Slug, Stredisko } from '../src/strediska/typy.ts';
@@ -57,6 +57,7 @@ const SCENES: Record<Slug, { day: URL; night: URL }> = {
   'knezicky-vrch': { day: new URL('../public/og/knezicky-vrch-den.jpg', import.meta.url), night: new URL('../public/og/knezicky-vrch-noc.jpg', import.meta.url) },
   zdobnice: { day: new URL('../public/og/zdobnice-den.jpg', import.meta.url), night: new URL('../public/og/zdobnice-noc.jpg', import.meta.url) },
   kralicak: { day: new URL('../public/og/kralicak-den.jpg', import.meta.url), night: new URL('../public/og/kralicak-noc.jpg', import.meta.url) },
+  olesnice: { day: new URL('../public/og/olesnice-den.jpg', import.meta.url), night: new URL('../public/og/olesnice-noc.jpg', import.meta.url) },
   moninec: { day: new URL('../public/og/moninec-den.jpg', import.meta.url), night: new URL('../public/og/moninec-noc.jpg', import.meta.url) },
 };
 const DISPLAY = 'Anybody, Anybody Ext', TEXT = 'Instrument, Instrument Ext';
@@ -79,6 +80,12 @@ export function ahead(s: Status, now: number, f: Forecast | null): { title: stri
 export function headline(s: Status, now: number, f: Forecast | null = null): { title: string; sub: string | null } {
   const { date, minutes } = prague(now), r = s.resort, pistes = r.pistes.filter((p) => p.difficulty !== 'detska');
   const i = r.plan.findIndex((d) => d.date === date), today = r.plan[i], tomorrow = i >= 0 ? r.plan[i + 1] : undefined;
+  // areál hlásí provoz jako celek: počty nemáme, že se jezdí, ale víme
+  if (runs(s, date)) {
+    const span = (h: { from: string; to: string }) => `${h.from.replace(/^0/, '')}–${h.to}`, eve = r.hoursEvening && r.eveningDays?.includes(date) ? r.hoursEvening : null;
+    if (minutes < toMinutes(r.hoursDay.to)) return { title: 'Dnes se jezdí', sub: `Areál hlásí provoz ${span(r.hoursDay)}` };
+    if (eve && minutes < toMinutes(eve.to)) return { title: 'Dnes se jezdí i večer', sub: `Areál hlásí večerní lyžování ${span(eve)}` };
+  }
   // co jede, areál nenapsal: zbývá počasí, na dnešek, po zavírací době na zítřek
   if (r.unknown && blind(s, date)) { const d = minutes < toMinutes(r.hoursDay.to) || !blind(s, addDays(date, 1)) ? date : addDays(date, 1); return { title: rateDay(d, now, s, f).title, sub: r.unknown.why.replace(/\.$/, '') }; }
   if (pistes.every((p) => p.open === null)) return { title: 'Jak se dnes lyžuje', sub: 'Stav sjezdovek se teď nepodařilo načíst' };

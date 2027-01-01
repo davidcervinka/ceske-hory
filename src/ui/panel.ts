@@ -2,7 +2,7 @@
 import type { LiftInfo, NordicNews, PisteInfo } from '../shared/types.ts';
 import { HOUR, addDays, atHour, ago, capital, cm, dayKey, dayMonth, hourOf, nb, num, onDay, parseHour, outOf, plural, temp, time, weekdayShort } from '../logic/format.ts';
 import { TRAIL, clip, groomerState, isFresh, moment, nordicLead, reportLead, trailAge, type TrailAge } from '../logic/nordic.ts';
-import { blind, eveningFor, split } from '../logic/state.ts';
+import { blind, eveningFor, runs, split } from '../logic/state.ts';
 import { problemsText, trailsTitle } from '../logic/trasy.ts';
 import { camImage, openCamera, refreshCameras } from './camera.ts';
 import { $, fill, h, icon, mark, narrow } from './dom.ts';
@@ -25,9 +25,11 @@ export function counts() {
 }
 /** areál dnešní stav nezveřejnil: místo počtů řekneme, že ho neznáme (po zavírací době už je zavřeno tak jako tak) */
 const unknown = () => { const p = view().op.phase; return blind(S.status, dayKey(S.t)) && (p === 'pred' || p === 'den'); };
+/** dnes se jezdí, jen nevíme, na čem */
+const whole = () => unknown() && runs(S.status, dayKey(S.t));
 export function countsText(): string {
   const c = counts(); if (!c) return S.status || S.errors.stav ? 'bez dat' : 'načítá se';
-  if (unknown()) return 'stav neznáme';
+  if (unknown()) return whole() ? (c.op.phase === 'pred' ? 'dnes se jezdí' : 'jezdí se') : 'stav neznáme';
   if (c.op.phase === 'po' || c.op.phase === 'zavreno') return 'mimo provoz';
   return `${c.op.phase === 'pauza' ? 'večer ' : c.op.phase === 'pred' ? 'v plánu ' : ''}${outOf(c.p, c.pAll)} sjezdovek${c.unsure ? '' : `, ${outOf(c.l, c.lAll)} vleků`}`;
 }
@@ -35,8 +37,10 @@ function lead() {
   const c = counts()!, t = time(S.t), d = S.live ? 'Teď' : `${capital(onDay(dayKey(S.t), now()))} ${atHour(t)}`, h8 = S.status!.resort.hoursDay;
   // čas hlášení, jen když ho areál uvádí; jinak přiznáme, že víme leda, kdy jsme si jeho web stáhli
   const from = S.status!.sources.find(x => x.id === 'areal'), said = from?.dataAt && from.dataAt !== from.fetchedAt ? from.dataAt : null;
-  const src = c.op.known === 'hlaseni' ? (said ? `podle hlášení areálu z ${dayKey(said) < dayKey(now()) ? dayMonth(dayKey(said)) : time(said)}` : `podle webu areálu, staženo ${ago(from?.fetchedAt ?? S.status!.generatedAt, now())}`) : c.op.known === 'plan' ? 'podle plánu areálu' : c.op.known === 'odhad' ? 'areál provoz dopředu neuvádí, počítáme s tím, co jezdí dnes' : '';
+  const told = said ? `podle hlášení areálu z ${dayKey(said) < dayKey(now()) ? dayMonth(dayKey(said)) : time(said)}` : `podle webu areálu, staženo ${ago(from?.fetchedAt ?? S.status!.generatedAt, now())}`;
+  const src = c.op.known === 'hlaseni' ? told : c.op.known === 'plan' ? 'podle plánu areálu' : c.op.known === 'odhad' ? 'areál provoz dopředu neuvádí, počítáme s tím, co jezdí dnes' : '';
   const n = `${c.p}\u00a0${plural(c.p, 'sjezdovka', 'sjezdovky', 'sjezdovek')}${c.unsure ? ', u vleků stav neznáme' : ` a ${c.l}\u00a0${plural(c.l, 'vlek', 'vleky', 'vleků')}`}`;
+  if (whole()) return [h('h2', null, nb(c.op.phase === 'pred' ? `Dnes se jezdí od ${h8.from.replace(/^0/, '')}` : `${d} se jezdí`)), h('p', { class: 'note' }, nb(`Provoz ${h8.from.replace(/^0/, '')}–${h8.to} ${told}`))];
   if (unknown()) return [h('h2', null, 'Stav sjezdovek a\u00a0vleků neznáme'), h('p', { class: 'note' }, `Provozní doba podle areálu ${h8.from.replace(/^0/, '')}–${h8.to}`)];
   const x = { den: `${d} ${plural(c.p, 'jezdí', 'jezdí', 'jezdí')} ${n}`, vecer: `${d} večerní provoz: ${n}`, pred: `${S.live ? 'Otevírá se' : 'Otevírají'} ${atHour(h8.from.replace(/^0/, ''))}, v plánu ${n}`, pauza: `Večer od ${S.status!.resort.hoursEvening?.from}: ${n}`, po: `${d} už je zavřeno`, zavreno: `${d} se nejezdí` }[c.op.phase];
   return [h('h2', null, nb(x)), src && h('p', { class: 'note' }, capital(src))];
@@ -81,7 +85,7 @@ function ride() {
   const seen = <T extends { id: string }>(l: T[]) => (hide ? l.filter(i => op.open[i.id] !== false || i.id === S.selected) : l), part = (t: string, items: HTMLElement[]) => (items.length ? [h('h3', null, t), ...items] : []);
   const x = split(s.resort), areas = [...new Set([...x.pistes, ...x.lifts].map(i => i.area ?? ''))];   // velké středisko dělíme po částech
   return [
-    ...lead(), s.resort.unknown ? h('p', { class: 'warn' }, nb(`${s.resort.unknown.why} ${s.resort.unknown.more} `), out(s.resort.unknown.link.url, s.resort.unknown.link.name), '.') : src && !src.ok && h('p', { class: 'warn' }, 'Web areálu neodpovídá. Tohle je poslední známý stav', src.fetchedAt ? ` (${ago(src.fetchedAt, now())}).` : '.'),
+    ...lead(), s.resort.unknown ? h('p', { class: whole() ? 'note' : 'warn' }, nb(`${s.resort.unknown.why} ${s.resort.unknown.more} `), out(s.resort.unknown.link.url, s.resort.unknown.link.name), '.') : src && !src.ok && h('p', { class: 'warn' }, 'Web areálu neodpovídá. Tohle je poslední známý stav', src.fetchedAt ? ` (${ago(src.fetchedAt, now())}).` : '.'),
     s.resort.message && dayKey(S.t) === dayKey(now()) && h('p', { class: 'say' }, s.resort.summed ? `${s.resort.message} ` : `„${s.resort.message.replace(/["„“”]/g, '')}“ `, out(R.web.news, R.web.host)),
     can && h('label', { class: 'only' }, 'Jen otevřené', h('input', { type: 'checkbox', role: 'switch', 'data-id': ONLY, checked: only, onchange: () => setOnly(!only) })),
     ...(areas.length > 1 ? areas.flatMap(a => part(a || 'Ostatní', [...running(seen(x.lifts.filter(l => (l.area ?? '') === a))).map(lift), ...running(seen(x.pistes.filter(p => (p.area ?? '') === a))).map(piste)]))
@@ -194,7 +198,7 @@ function tabNote(p: PanelId | null): string {
   if (p === 'bezky' && S.word?.report) { const d = dayKey(S.word.report.at), t = dayKey(now()); return nb(`úprava ${d === t ? 'dnes' : d === addDays(t, -1) ? 'včera' : dayMonth(d)}`); }
   if (p === 'bezky') { const s = !R.nordic?.report && S.nordic?.summary; return s ? nb(s.km24h >= 1 ? `dnes ${Math.round(s.km24h)} km` : `3 dny ${Math.round(s.km72h)} km`) : 'trasy a tipy'; }
   const c = counts(); if (!c) return S.status || S.errors.stav ? 'bez dat' : 'načítá se';
-  if (unknown()) return 'stav neznáme';
+  if (unknown()) return whole() ? 'jezdí se' : 'stav neznáme';
   const word = { den: 'jezdí', vecer: 'svítí', pred: 'plán', pauza: 'večer', po: '', zavreno: '' }[c.op.phase];
   return word ? nb(`${word} ${outOf(c.p, c.pAll)}`) : 'zavřeno';
 }

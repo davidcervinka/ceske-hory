@@ -77,7 +77,7 @@ export interface Status {
      * Co dnes jede, z webu areálu nevíme: buď to tam není (Kraličák), nebo web neodpovídá (doplní lib/stav.ts). Bez téhle značky by si appka samé „nevíme“ vyložila tak, že se nejezdí.
      * why = proč, celá věta pro lidi; more = co s tím, končí odkazem link.
      */
-    unknown?: { why: string; more: string; link: { name: string; url: string } };
+    unknown?: { why: string; more: string; link: { name: string; url: string }; /** areál hlásí provoz jako celek, jen nepíše, které sjezdovky a vleky jedou (Olešnice); platí pro dnešek */ running?: true };
     /** poslední den sezony (RRRR-MM-DD), když ho areál uvádí */
     seasonEnd?: string | null;
   };
