@@ -45,7 +45,7 @@ on(['layer'], () => { scene?.setLayer(S.layer); go(home()); });
 /* ---------- moduly ---------- */
 initPlaces(); initHero(); initTimeline(); initPanel(); if (!urlCamera) current = home(); drawTop();
 startClock(); startCameras(); countVisit();
-if (S.layer !== 'sjezdovky' && !narrow.matches) setPanel(S.layer);
+if (S.layer !== 'sjezdovky' && S.layer !== LAYERS[0] && !narrow.matches) setPanel(S.layer);
 void refresh(true); void loadTrails();
 
 /* ---------- scéna ---------- */

@@ -12,7 +12,7 @@ def raster_lines(lines,w=1):
     for g in lines:
         if len(g)>1: d.line([tuple(q) for q in px(g)],fill=255,width=w)
     return np.array(im)>127
-def dist(lines): return ndi.distance_transform_edt(~raster_lines(lines))*STEP
+def dist(lines): return ndi.distance_transform_edt(~raster_lines(lines))*STEP if lines else np.full((N,N),1e9)   # mapa jen pro běžky nemá vleky ani sjezdovky
 
 # ---------- sjezdovky ----------
 bld=poly_mask(lambda t:'building' in t)
@@ -112,7 +112,7 @@ def rect(p):
     _,ce,s,u=best
     if s[0]<s[1]: s=s[::-1]; u=np.array([-u[1],u[0]])
     ang=math.atan2(-u[1],u[0]); return ce,s,(ang+math.pi/2)%math.pi-math.pi/2
-stations=np.array([l['line'][i] for l in net['lifts'] if l['kind']!='pas' for i in(0,-1)]); B=[]
+stations=np.array([l['line'][i] for l in net['lifts'] if l['kind']!='pas' for i in(0,-1)]).reshape(-1,2); B=[]
 for e in osm():
     t=e['tags']
     if e['type']!='way' or 'building' not in t or len(e['xz'])<4: continue
@@ -125,7 +125,7 @@ for e in osm():
     b=t['building']; k=0
     if b=='bunker': k,eave=2,2.2
     elif b in('industrial','warehouse','retail','commercial') or s.prod()>700: k=2
-    elif b not in('house','residential','detached','hotel','garage') and np.hypot(*(stations-ce).T).min()<38: k=1
+    elif b not in('house','residential','detached','hotel','garage') and np.hypot(*(stations-ce).T).min(initial=1e9)<38: k=1
     eave=float(np.clip(eave,2.4,13)); 
     if b=='garage': eave=2.5
     B.append([round(float(ce[0]),1),round(float(ce[1]),1),round(float(s[0]),1),round(float(s[1]),1),round(a,3),round(eave,1),k])
@@ -137,5 +137,6 @@ if hasattr(M,'BUDOVY'):                                          # město na okr
 write_json('budovy.json',B); print('  budov',len(B),'typy',{k:sum(b[6]==k for b in B) for k in(0,1,2)},'okap medián',np.median([b[5] for b in B]))
 kb=lambda *f: round(sum(os.path.getsize(f'{OUT}/{x}') for x in f)/1024)
 write_json('teren.json',dict(size=int(geo.SIZE),n=n,hMin=lo,hMax=hi,center=dict(lat=M.LAT,lon=M.LON),trees=K)|(dict(kb=[kb('vysky.bin','budovy.json','sit.json','maska1.webp','maska2.webp'),*(kb(f'stromy-{i}.bin') for i in(1,2,3))]) if N!=2048 else {})); print('  hMin/hMax',lo,hi)
-for x_,z_ in(net['lifts'][0]['line'][0],net['lifts'][0]['line'][-1]): print('  '+net['lifts'][0]['name']+' stanice',(x_,z_),'%.1f m'%sample(dtm,[[x_,z_]])[0])
+for l in net['lifts'][:1]:
+  for x_,z_ in(l['line'][0],l['line'][-1]): print('  '+l['name']+' stanice',(x_,z_),'%.1f m'%sample(dtm,[[x_,z_]])[0])
 np.savez(f'{RAW}/kontrola.npz',piste=piste,density=density,lamp=lamp,ao=ao,road=road,water=water)

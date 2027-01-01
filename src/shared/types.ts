@@ -182,7 +182,7 @@ export interface SceneApi {
   setView(v: ViewId, animate?: boolean): void;
   /** plynulý posun z klávesnice: x doprava, y dopředu, zoom blíž; každé −1..1, nuly zastaví */
   drive(x: number, y: number, zoom: number): void;
-  /** přiblíží na sjezdovku, vlek nebo kameru ('kamera:0') */
+  /** přiblíží na sjezdovku, vlek, kameru ('kamera:0') nebo místo ('misto:x,z') */
   focus(id: string): void;
   highlight(id: string | null): void;
   /** kolik px okrajů zakrývá UI; scéna podle toho posune střed záběru */

@@ -34,6 +34,12 @@ describe.each(Object.keys(STREDISKA) as Slug[])('%s', (slug) => {
     if (!r.nordic?.report) return; expect(r.nordic.report.url).toMatch(/^https:/); for (const t of r.nordic.tips ?? []) expect(t.url).toMatch(/^https:/);
     const f = read<TrackFile>(slug, 'bezky.json'); expect(f.tracks.length).toBeGreaterThan(0); f.tracks.forEach((t) => inside(t.line));
   });
+  it('místa, kde hlásíme rolbu, leží na desce a tipy vedou na web nebo na jinou naši mapu', () => {
+    for (const s of r.nordic?.spots ?? []) { expect(Math.abs(s.x)).toBeLessThan(half); expect(Math.abs(s.z)).toBeLessThan(half); }
+    for (const t of r.nordic?.tips ?? []) if (t.url.startsWith('/')) expect(Object.values(STREDISKA).some((x) => x.path === t.url.split('?')[0] && x.nordic), t.url).toBe(true); else expect(t.url).toMatch(/^https:/);
+    if (r.trailsOnly) { const n = read<Network>(slug, 'sit.json'); expect(r.nordic && !r.nordic.report).toBe(true); expect([n.pistes, n.lifts]).toEqual([[], []]); }
+  });
+  it('obrázky pro sdílení existují', () => { for (const x of ['den', 'noc']) expect(existsSync(`public/og/${slug}-${x}.jpg`), x).toBe(true); });
   it('skialpové trasy: popis a čára patří k sobě', () => {
     if (!r.tours) return; const { tours } = read<{ tours: TourLine[] }>(slug, 'skialp.json'); expect(tours.map((t) => t.id).sort()).toEqual(r.tours.items.map((t) => t.id).sort());
     for (const t of tours) { t.lines.forEach(inside); inside([t.label, t.label]); expect(t.id).toBe(`skialp:${t.code}`); expect(t.lengthKm).toBeGreaterThan(1); expect(t.topM).toBeLessThan(1603); }

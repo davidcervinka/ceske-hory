@@ -171,8 +171,9 @@ export class Skiers {
     this.lines = net.pistes.flatMap(p => p.lines.filter(l => l.length > 1).map(l => { const pts = resample(l, 9), s = lengths(pts); return { id: p.id, pts, s, L: s.at(-1)! }; }));
     const k = new Kit(); k.box(1.1, 1.5, .85, 0, 2.2, 0, '#ffffff', .25).box(.9, 1.4, .7, 0, .85, -.1, '#1d2940').box(.66, .66, .66, 0, 3.3, .2, '#1d2940').box(.28, .14, 3.8, -.36, .07, .2, '#17233a').box(.28, .14, 3.8, .36, .07, .2, '#17233a').box(.1, 1.7, .1, -.95, 1.5, .5, '#17233a', .5).box(.1, 1.7, .1, .95, 1.5, .5, '#17233a', .5);
     this.mesh = new THREE.InstancedMesh(k.build(), propMaterial(U), n); this.mesh.frustumCulled = false; this.mesh.geometry.setAttribute('aGrey', new THREE.InstancedBufferAttribute(new Float32Array(n), 1));
+    if (!this.lines.length) this.mesh.count = 0;   // mapa jen pro běžky sjezdovky nemá
     const total = this.lines.reduce((a, l) => a + Math.max(l.L, 120), 0);
-    for (let i = 0; i < n; i++) { let r = Math.random() * total, j = 0; while (j < this.lines.length - 1 && (r -= Math.max(this.lines[j]!.L, 120)) > 0) j++; const kid = this.lines[j]!.L < 90; this.list.push({ line: j, s: Math.random() * this.lines[j]!.L, v: kid ? 2 + Math.random() : 9 + Math.random() * 9, a: kid ? 2 : 6 + Math.random() * 9, f: .055 + Math.random() * .05, p: Math.random() * 6.28, alive: 0 }); this.mesh.setColorAt(i, hex(JACKET[i % JACKET.length]!)); }
+    for (let i = 0; i < (this.lines.length ? n : 0); i++) { let r = Math.random() * total, j = 0; while (j < this.lines.length - 1 && (r -= Math.max(this.lines[j]!.L, 120)) > 0) j++; const kid = this.lines[j]!.L < 90; this.list.push({ line: j, s: Math.random() * this.lines[j]!.L, v: kid ? 2 + Math.random() : 9 + Math.random() * 9, a: kid ? 2 : 6 + Math.random() * 9, f: .055 + Math.random() * .05, p: Math.random() * 6.28, alive: 0 }); this.mesh.setColorAt(i, hex(JACKET[i % JACKET.length]!)); }
   }
   update(dt: number, g: Ground, running: boolean): void {
     this.k = damp(this.k, running ? 1 : 0, .6, dt); this.mesh.visible = this.k > .01; if (!this.mesh.visible) return;

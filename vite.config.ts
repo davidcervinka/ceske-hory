@@ -27,7 +27,7 @@ function api(): Plugin {
 /** Texty do hlavičky podle střediska: v devu podle adresy, v sestavení vznikne index.html pro každé zvlášť. */
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const page = (html: string, r: Stredisko) => {
-  const v: Record<string, string> = { name: r.name, region: r.region, at: r.at, from: r.from, description: r.description, path: r.path, host: r.web.host, query: r.slug === 'destne' ? '' : `?misto=${r.slug}` };
+  const v: Record<string, string> = { name: r.name, region: r.region, at: r.at, from: r.from, description: r.description, path: r.path, title: r.trailsOnly ? `${r.name} ${r.region}: kdy jela rolba` : `${r.name}: jak se dnes lyžuje`, what: r.trailsOnly ? 'Běžecké stopy, průjezdy rolby, sníh a počasí' : 'Sjezdovky, lanovky, sníh, počasí a kamery',  host: r.web.host, query: r.slug === 'destne' ? '' : `?misto=${r.slug}` };
   return html.replace(/\{\{(\w+)\}\}/g, (_, k: string) => { if (!(k in v)) throw new Error(`index.html: neznámé {{${k}}}`); return esc(v[k]); });
 };
 function pages(): Plugin {

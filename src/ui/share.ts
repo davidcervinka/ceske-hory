@@ -29,7 +29,7 @@ export async function poster(scene: SceneApi | null, link: string): Promise<Blob
   const veil = g.createLinearGradient(0, 0, 0, 560), rgb = dark ? '14,24,50' : '196,219,240'; veil.addColorStop(0, `rgba(${rgb},.88)`); veil.addColorStop(0.62, `rgba(${rgb},.6)`); veil.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = veil; g.fillRect(0, 0, W, 560);
   const L = 64; g.textBaseline = 'alphabetic'; (g as unknown as { fontStretch: string }).fontStretch = 'expanded';
   g.fillStyle = on; g.font = D(800, 44); g.fillText(R.name, L, 96); const nw = g.measureText(`${R.name} `).width;
-  g.font = T(500, 30); g.fillText(`${{ sjezdovky: '', bezky: 'běžky ', skialp: 'skialp ' }[S.layer]}${R.region}`, L + nw + 6, 96);
+  g.font = T(500, 30); g.fillText(`${R.trailsOnly ? '' : { sjezdovky: '', bezky: 'běžky ', skialp: 'skialp ' }[S.layer]}${R.region}`, L + nw + 6, 96);
   const x = headline(), d = day(), v = view();
   g.font = D(820, 78); let lines = balance(g, x.title, W - 2 * L); if (lines.length > 3) { g.font = D(820, 62); lines = balance(g, x.title, W - 2 * L); }
   const lh = lines.length > 2 ? 72 : 82; lines.forEach((l, i) => g.fillText(l, L, 196 + i * lh));

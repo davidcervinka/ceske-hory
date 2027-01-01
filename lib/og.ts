@@ -4,10 +4,11 @@ import { encode } from 'jpeg-js';
 import satori from 'satori';
 import { getPosition } from 'suncalc';
 import { addDays, capital, dayKey, onDay } from '../src/logic/format.ts';
+import { nordicLead, spotsLine } from '../src/logic/nordic.ts';
 import { bestDays } from '../src/logic/nejlepsi.ts';
 import { blind, nextSkiDay, runs, type Plan } from '../src/logic/state.ts';
 import { rateDay } from '../src/logic/verdict.ts';
-import type { Forecast, StationReading, Status } from '../src/shared/types.ts';
+import type { Forecast, Nordic, StationReading, Status } from '../src/shared/types.ts';
 import type { Slug, Stredisko } from '../src/strediska/typy.ts';
 import { prague, toMinutes } from './cas.ts';
 
@@ -58,6 +59,7 @@ const SCENES: Record<Slug, { day: URL; night: URL }> = {
   zdobnice: { day: new URL('../public/og/zdobnice-den.jpg', import.meta.url), night: new URL('../public/og/zdobnice-noc.jpg', import.meta.url) },
   kralicak: { day: new URL('../public/og/kralicak-den.jpg', import.meta.url), night: new URL('../public/og/kralicak-noc.jpg', import.meta.url) },
   olesnice: { day: new URL('../public/og/olesnice-den.jpg', import.meta.url), night: new URL('../public/og/olesnice-noc.jpg', import.meta.url) },
+  hreben: { day: new URL('../public/og/hreben-den.jpg', import.meta.url), night: new URL('../public/og/hreben-noc.jpg', import.meta.url) },
   moninec: { day: new URL('../public/og/moninec-den.jpg', import.meta.url), night: new URL('../public/og/moninec-noc.jpg', import.meta.url) },
 };
 const DISPLAY = 'Anybody, Anybody Ext', TEXT = 'Instrument, Instrument Ext';
@@ -101,6 +103,11 @@ export function headline(s: Status, now: number, f: Forecast | null = null): { t
     return { title: 'Dnes se jezdí i večer', sub: `${e} ${plural(e, 'osvětlená sjezdovka', 'osvětlené sjezdovky', 'osvětlených sjezdovek')}, ${short(evening.from)}–${short(evening.to)}` };
   }
   return ahead(s, now, f) ?? { title: 'Dnes už je zavřeno', sub: next };
+}
+
+/** Stránka jen pro běžky: kdy jela rolba. Bez dat to přizná. */
+export function trailHeadline(n: Nordic | null, r: Stredisko, now: number): { title: string; sub: string | null } {
+  return n ? { title: nordicLead(n, null, now).title, sub: spotsLine(n.sections, r.nordic?.spots ?? [], now)?.replace(' jela rolba naposledy', '') ?? null } : { title: 'Kdy tudy jela rolba', sub: 'Stav stop se teď nepodařilo načíst' };
 }
 
 export const temp = (t: number | null): string => (t === null ? 'bez dat' : `${(Math.round(t * 10) / 10).toLocaleString('cs-CZ', { minimumFractionDigits: 1 }).replace('-', '−')} °C`);
@@ -150,9 +157,9 @@ export function shown(s: Status, r: Stredisko, onPistes: boolean): { warmth: boo
   return { warmth: false, stations: deep.length > 1 ? deep : [...deep, ...near.filter((x) => x.snowCm === null && x.owner !== 'areal' && x.temp !== null)] };
 }
 
-export async function renderOg(s: Status, r: Stredisko, now = Date.now(), f: Forecast | null = null): Promise<Buffer> {
+export async function renderOg(s: Status, r: Stredisko, now = Date.now(), f: Forecast | null = null, n: Nordic | null = null): Promise<Buffer> {
   const { bg, dark, sun } = sky(now, r.center), scene = await jpeg(dark ? SCENES[r.slug].night : SCENES[r.slug].day), onPistes = pisteSnow(s), ink = dark ? '#FFFFFF' : INK;
-  const { title, sub } = headline(s, now, f), { warmth, stations } = shown(s, r, !!onPistes), measured = measuredAt(stations);
+  const { title, sub } = r.trailsOnly ? trailHeadline(n, r, now) : headline(s, now, f), by = `${r.trailsOnly ? 'Stopy' : 'Provoz'} podle ${r.web.host}`, { warmth, stations } = shown(s, r, !!onPistes), measured = measuredAt(stations);
   // bez jediné stanice zbývá předpověď teploty pro tuhle hodinu
   const guess = onPistes || stations.length || !f ? [] : (['nahore', 'dole'] as const).flatMap((l) => { const x = f.levels[l].hours.find((q) => q.t <= now && now < q.t + 3600_000); return x ? [column(l === 'nahore' ? 'Nahoře' : 'Dole', temp(x.temp), `${r.levels[l].elevation} m, předpověď`, true)] : []; });
   const when = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', weekday: 'long', day: 'numeric', month: 'long' }).format(now);
@@ -171,7 +178,7 @@ export async function renderOg(s: Status, r: Stredisko, now = Date.now(), f: For
         onPistes ? column('Na sjezdovkách', onPistes, 'podle areálu', onPistes.length > 6) : null,
         ...stations.slice(0, onPistes ? 2 : 3).map((x) => station(x, warmth || x.snowCm === null)), ...guess),
       el({ justifyContent: 'space-between', fontSize: 22, fontWeight: 500, color: SOFT, marginTop: 16 },
-        el({}, measured ? `Měření ${stations.some((x) => x.owner === 'areal') ? 'ČHMÚ a areálu' : 'ČHMÚ'} ${measured}. Provoz podle ${r.web.host}` : `Provoz podle ${r.web.host}`),
+        el({}, measured ? `Měření ${stations.some((x) => x.owner === 'areal') ? 'ČHMÚ a areálu' : 'ČHMÚ'} ${measured}. ${by}` : by),
         el({}, `${when}, ${prague(now).hhmm.replace(/^0/, '')}`))));
   const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width: W, height: H, fonts: await loadFonts() });
   // JPEG, protože WhatsApp náhled nad 600 KB nezobrazí a PNG s fotkou hory má přes 700

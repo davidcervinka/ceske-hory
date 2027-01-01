@@ -164,8 +164,8 @@ export function createScene(canvas: HTMLCanvasElement, opts: SceneOptions): Scen
     focus: id => {
       if (!world) return; const tour = tourPick.filter(t => t.id === id).flatMap(t => t.pts);
       if (tour.length) { const mid = (k: 0 | 1) => (Math.min(...tour.map(p => p[k])) + Math.max(...tour.map(p => p[k]))) / 2; world.rig.go(world.rig.line({ x: mid(0), z: mid(1), lift: 0, dist: 6000, az: opts.views.trasy?.az ?? 0, pitch: 42 }, tour), !still.matches, 1.6); dirty = 5; return; }
-      const { net } = world.d, rig = world.rig, cat = id.startsWith('rolba:') ? world.nordic.position(id.slice(6)) : null, at = cat ?? (id.startsWith('kamera:') ? net.cameras.find(c => c.id === id.slice(7))?.at : null); let s: Shot;
-      if (at) s = { x: at[0], z: at[1], lift: 24, dist: cat ? 900 : 620, az: cat ? -60 : -13, pitch: 26 };
+      const { net } = world.d, rig = world.rig, cat = id.startsWith('rolba:') ? world.nordic.position(id.slice(6)) : null, spot = id.startsWith('misto:') ? id.slice(6).split(',').map(Number) as XZ : null, at = cat ?? spot ?? (id.startsWith('kamera:') ? net.cameras.find(c => c.id === id.slice(7))?.at : null); let s: Shot;
+      if (at) s = { x: at[0], z: at[1], lift: 24, dist: cat ? 900 : spot ? 1500 : 620, az: cat ? -60 : spot ? 55 : -13, pitch: 26 };
       else {
         const pts = net.pistes.find(p => p.id === id)?.lines.flat() ?? net.lifts.find(l => l.id === id)?.line.slice().reverse(); if (!pts?.length) return; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, z] of pts) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); }
         const top = pts[0]!, bot = pts.at(-1)!, az = Math.atan2(bot[0] - top[0], -(bot[1] - top[1])) * 180 / Math.PI; s = { x: (a + b) / 2, z: (c + d) / 2, lift: 30, dist: clamp(Math.hypot(b - a, d - c) * 1.75, 460, 2600) * (W / H < 1 ? 1.35 : 1), az: az - 16, pitch: 25 };

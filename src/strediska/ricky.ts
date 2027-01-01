@@ -18,6 +18,6 @@ export const ricky: Stredisko = {
     { id: 'vrchol', name: 'Vrchol', shot: { x: -760, z: -720, lift: 30, dist: 1500, az: 165, pitch: 15.5 } },
     { id: 'udoli', name: 'Údolí', shot: { x: -230, z: 150, lift: 60, dist: 2900, az: 168, pitch: 15 } },
   ],
-  nordic: { name: 'Hřeben', view: { x: 350, z: -1080, lift: 0, dist: 5400, az: -150, pitch: 35 } },
+  nordic: { name: 'Hřeben', tips: [{ name: 'Hřeben: Jelenka a Homole', note: 'kdy tam naposledy jela rolba', url: '/hreben' }], view: { x: 350, z: -1080, lift: 0, dist: 5400, az: -150, pitch: 35 } },
   sourceNote: 'otevřené sjezdovky a vleky, výška a druh sněhu na tratích, denní zpráva, teplota u obou stanic lanovky',
 };

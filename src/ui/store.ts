@@ -18,7 +18,7 @@ export type Topic = 'data' | 'time' | 'select' | 'panel' | 'play' | 'layer' | 'n
 export type { Layer };
 export type PanelId = 'jizda' | 'bezky' | 'skialp' | 'kamery';
 /** co tohle středisko umí ukázat */
-export const LAYERS: Layer[] = ['sjezdovky', ...(R.nordic ? ['bezky' as const] : []), ...(R.tours ? ['skialp' as const] : [])];
+export const LAYERS: Layer[] = [...(R.trailsOnly ? [] : ['sjezdovky' as const]), ...(R.nordic ? ['bezky' as const] : []), ...(R.tours ? ['skialp' as const] : [])];
 /** úprava stop se dá sledovat živě; jinde jsou jen trasy na mapě */
 const liveTrails = !!R.nordic && !R.nordic.report;
 /** polohu roleb neznáme, ale provozovatel píše zprávy o úpravě a umíme je číst */
@@ -28,7 +28,7 @@ const FOLD = 'predpoved-skryta', folded = () => { try { return narrow.matches ||
 export const S = {
   status: null as Status | null, forecast: null as Forecast | null, cameras: [] as CameraInfo[], net: null as Network | null, nordic: null as Nordic | null, word: null as Nordic | null, tours: null as TourLine[] | null,
   errors: { stav: null as string | null, predpoved: null as string | null, bezky: null as string | null, uprava: null as string | null },
-  t: Date.now(), live: true, playing: false, selected: null as string | null, panel: null as PanelId | null, layer: 'sjezdovky' as Layer, fold: folded(),
+  t: Date.now(), live: true, playing: false, selected: null as string | null, panel: null as PanelId | null, layer: LAYERS[0], fold: folded(),
 };
 const subs: { on: Topic[]; f: () => void }[] = [];
 export const on = (topics: Topic[], f: () => void) => { subs.push({ on: topics, f }); };
@@ -175,7 +175,7 @@ export function readUrl() {
 }
 export function linkFor(camera: string | null, base = (import.meta.env.VITE_SITE_URL as string | undefined) || location.origin): string {
   const q: string[] = [];
-  if (S.layer !== 'sjezdovky') q.push(`vrstva=${S.layer}`);
+  if (S.layer !== LAYERS[0]) q.push(`vrstva=${S.layer}`);
   if (!S.live) {
     const d = day(); if (d !== dayKey(now())) q.push(`den=${d}`);
     q.push(`h=${+((S.t - pragueTime(d, 0)) / HOUR).toFixed(2)}`);

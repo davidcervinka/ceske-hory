@@ -7,6 +7,7 @@ Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovk
 | Středisko | Adresa |
 |---|---|
 | **Deštné** v Orlických horách | [horyzive.cz](https://horyzive.cz) |
+| **Hřeben** Orlických hor, jen běžky: Šerlich, Velká Deštná, Jelenka, Homole | [horyzive.cz/hreben](https://horyzive.cz/hreben) |
 | **Říčky** v Orlických horách | [horyzive.cz/ricky](https://horyzive.cz/ricky) |
 | **Zdobnice** v Orlických horách | [horyzive.cz/zdobnice](https://horyzive.cz/zdobnice) |
 | **Olešnice** v Orlických horách | [horyzive.cz/olesnice](https://horyzive.cz/olesnice) |

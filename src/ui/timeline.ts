@@ -22,7 +22,7 @@ function dayChip(d: string) {
   const max = Math.max(...seen('dole', low)), min = Math.min(...seen('nahore', hs)), ski = S.layer === 'sjezdovky', top = ski && !!best()?.days.some(x => x.date === d);
   const say = `${today ? 'Dnes' : capital(weekday(d))} ${dayMonth(d)}${ski ? `: ${LEVEL_LABEL[v.level]}${top ? ', nejlepší z týdne' : ''}` : ''}${hs.length ? `, ${k ? `${KIND[k]} ${wet}` : 'sucho'}, nejvýš ${degrees(max)} dole, nejníž ${degrees(min)} nahoře` : ''}`;
   return h('button', { class: `day${ski ? '' : ' plain'}`, 'data-d': d, 'aria-pressed': String(d === day()), 'aria-label': say, title: ski ? v.title : null, onclick: () => goDay(d) },
-    ski && rate(v.level), h('b', null, today ? 'Dnes ' : `${capital(weekdayShort(d))} `, h('em', null, dayMonth(d)), top && star()), h('small', null, hs.length ? [k && h('i', { class: `k-${k}` }), wet, h('span', { class: 'tt' }, `, ${degrees(max)} / ${degrees(min)}`)] : LEVEL_LABEL[v.level]));
+    ski && rate(v.level), h('b', null, today ? 'Dnes ' : `${capital(weekdayShort(d))} `, h('em', null, dayMonth(d)), top && star()), h('small', null, hs.length ? [k && h('i', { class: `k-${k}` }), wet, h('span', { class: 'tt' }, `, ${degrees(max)} / ${degrees(min)}`)] : ski ? LEVEL_LABEL[v.level] : LEVEL_LABEL.neznamo));
 }
 
 export function initTimeline() {

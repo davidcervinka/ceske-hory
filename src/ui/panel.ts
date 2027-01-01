@@ -1,7 +1,7 @@
 /** Pravý panel (na mobilu výsuvný list): provoz, běžky, kamery. */
 import type { LiftInfo, NordicNews, PisteInfo } from '../shared/types.ts';
 import { HOUR, addDays, atHour, ago, capital, cm, dayKey, dayMonth, hourOf, nb, num, onDay, parseHour, outOf, plural, temp, time, weekdayShort } from '../logic/format.ts';
-import { TRAIL, clip, groomerState, isFresh, moment, nordicLead, reportLead, trailAge, type TrailAge } from '../logic/nordic.ts';
+import { TRAIL, clip, groomerState, isFresh, moment, nordicLead, passedAt, reportLead, trailAge, windLine, type TrailAge } from '../logic/nordic.ts';
 import { blind, eveningFor, runs, split } from '../logic/state.ts';
 import { problemsText, trailsTitle } from '../logic/trasy.ts';
 import { camImage, openCamera, refreshCameras } from './camera.ts';
@@ -11,7 +11,7 @@ import { atStation } from './hero.ts';
 
 export const DIFF = { modra: 'lehká', cervena: 'střední', cerna: 'těžká', detska: 'dětská' } as const;
 export const TITLES: Record<PanelId, string> = { jizda: 'Sjezdovky a lanovky', bezky: 'Běžky', skialp: 'Skialp', kamery: 'Kamery' };
-const TABS: Partial<Record<PanelId, string>> = { jizda: 'Sjezdovky', ...(R.nordic && { bezky: 'Běžky' }), ...(R.tours && { skialp: 'Skialp' }), kamery: 'Kamery' };
+const TABS: Partial<Record<PanelId, string>> = { ...(!R.trailsOnly && { jizda: 'Sjezdovky' }), ...(R.nordic && { bezky: 'Běžky' }), ...(R.tours && { skialp: 'Skialp' }), kamery: 'Kamery' };
 const out = (href: string, t: string) => h('a', { href, target: '_blank', rel: 'noopener' }, t);
 let hover: (id: string | null) => void = () => {}, focus: (id: string) => void = () => {};
 export const connectPanel = (x: { hover: typeof hover; focus: typeof focus }) => { hover = x.hover; focus = x.focus; };
@@ -121,7 +121,7 @@ function groomWord(report: Report) {
     h('p', { class: 'note' }, out(r.url, 'Celá zpráva'), ', píše ', out(report.url, report.name), r.older.length > 0 && ' Dřívější: ', r.older.flatMap((x, i) => [i ? ', ' : '', h('a', { href: x.url, target: '_blank', rel: 'noopener', title: x.title }, nb(dayMonth(dayKey(x.at))))])),
   ];
 }
-const tips = () => (R.nordic?.tips?.length ? [h('h3', null, 'Kam vyrazit'), ...R.nordic.tips.map(t => h('a', { class: 'item', href: t.url, target: '_blank', rel: 'noopener' }, h('span', { class: 'mark groom', 'aria-hidden': 'true' }, icon('ski')), h('span', null, h('b', null, t.name), h('small', null, t.note)), h('span', { class: 'st' }, 'otevřít')))] : []);
+const tips = () => (R.nordic?.tips?.length ? [h('h3', null, R.nordic.tips.some(t => t.url.startsWith('/')) ? 'Vedlejší mapy' : 'Kam vyrazit'), ...R.nordic.tips.map(t => h('a', { class: 'item', href: t.url, ...(!t.url.startsWith('/') && { target: '_blank', rel: 'noopener' }) }, h('span', { class: 'mark groom', 'aria-hidden': 'true' }, icon('ski')), h('span', null, h('b', null, t.name), h('small', null, t.note)), h('span', { class: 'st' }, 'otevřít')))] : []);
 function mapTrails(report: Report) {
   const n = S.nordic, wild = n?.sections.reduce((s, x) => s + (x.kind === 'volna' ? x.lengthKm : 0), 0) ?? 0;
   if (!n) return [h('h2', null, S.errors.bezky ? 'Trasy se teď nedaří načíst' : 'Načítám trasy…'), h('p', { class: 'note' }, readsReport ? 'O úpravě stop píše ' : report.say ? 'Podrobnosti jsou na ' : 'Živý stav stop ukazují ', out(report.url, report.name), readsReport ? '' : '.')];
@@ -165,6 +165,10 @@ function tours() {
     h('p', { class: 'note' }, 'Čáry jsou jen pro představu, v terénu se podle nich neorientujte.'),
   ];
 }
+/** hřeben: nejdřív vítr, pak kdy jela rolba na hlavních rozcestích; klepnutí tam přiletí */
+const ridge = (sections: NonNullable<typeof S.nordic>['sections']) => { const spots = R.nordic?.spots, wind = R.trailsOnly && windLine(S.status?.wind, now()); return !spots ? [] : [
+  h('p', { class: 'note' }, 'Kilometry jsou za celé Orlické hory.'), wind && h('p', { class: 'warn' }, nb(wind)), h('h3', null, 'Kdy tu naposledy jela rolba'),
+  ...spots.map(s => { const t = passedAt(sections, s, now()); return h('button', { class: 'item', 'data-id': `misto:${s.name}`, onclick: () => { focus(`misto:${s.x},${s.z}`); if (narrow.matches) setPanel(null); } }, h('span', { class: `mark groom${t != null && now() - t < 72 * HOUR ? '' : ' idle'}`, 'aria-hidden': 'true' }, icon('rolba')), h('span', null, h('b', null, s.name), h('small', null, t == null ? 'letos zatím nevíme' : capital(moment(t, now())))), h('span', { class: 'st un' }, 'ukázat')); })]; };
 function trails() {
   const n = S.nordic, st = S.status?.stations.find(x => x.id === 'vrchol') ?? null;
   if (R.nordic?.report) return mapTrails(R.nordic.report);
@@ -174,7 +178,7 @@ function trails() {
   return [
     h('h2', null, nb(l.title)), web && !web.ok && h('p', { class: 'warn' }, 'Web běžek neodpovídá, tohle je poslední známý stav.'),
     h('div', { class: 'facts' }, fact(`${num(s.km24h)} km`, 'upraveno za 24 hodin'), fact(`${num(s.km72h)} km`, `za 3 dny z ${num(s.totalKm)} km`), ...summitFacts()),
-    st?.temp != null && st.temp > 1 && h('p', { class: 'note' }, 'Je nad nulou, stopa bude měkká.'),
+    st?.temp != null && st.temp > 1 && h('p', { class: 'note' }, 'Je nad nulou, stopa bude měkká.'), ...ridge(n.sections),
     top && h('h3', null, 'Nejnovější zpráva'), fb?.error && h('p', { class: 'note' }, `Facebook: ${fb.error.charAt(0).toLocaleLowerCase('cs')}${fb.error.slice(1).replace(/\.$/, '')}.`), top && news(top),
     h('h3', null, 'Kdy projela rolba'), legend(new Set(n.sections.map(x => trailAge(x, now())))),
     h('h3', null, 'Rolby a skútry'), ...(n.groomers.length ? n.groomers.slice().sort((a, b) => +b.active - +a.active || b.seenAt - a.seenAt).slice(0, 8).map(g => h('button', { class: `item${g.active ? '' : ' off'}`, 'data-id': `rolba:${g.id}`, disabled: !g.at, 'aria-current': S.selected === `rolba:${g.id}` ? 'true' : null, onclick: () => { select(`rolba:${g.id}`); focus(`rolba:${g.id}`); if (narrow.matches) setPanel(null); } },
@@ -188,7 +192,7 @@ function cameras() {
   return [shown.length > 0 && h('p', { class: 'note' }, 'Snímky se samy obnovují každou minutu. Klepnutím zvětšíte a pustíte živé video.'), shown.length > 0 && h('div', { class: 'cams' }, shown.map(c => {
     const cap = h('small'), box = h('span', { class: 'pic' }); box.append(camImage(c.id, '', cap, box));
     return h('button', { class: 'camcard', onclick: () => openCamera(c.id), onpointerenter: () => hover(`kamera:${c.id}`), onpointerleave: () => hover(null) }, box, h('span', { class: 'cap' }, c.name, cap));
-  })), links.length > 0 && h('p', { class: 'note' }, shown.length ? 'Další kamery najdete na webu areálu:' : 'Živé záběry najdete přímo na webu areálu:'), ...links.map(c => h('a', { class: 'item camlink', href: c.pageUrl, target: '_blank', rel: 'noopener', onpointerenter: () => hover(`kamera:${c.id}`), onpointerleave: () => hover(null) }, h('span', { class: 'mark camm', 'aria-hidden': 'true' }, icon('cam')), h('span', null, h('b', null, c.name), h('small', null, c.place)), h('span', { class: 'st' }, 'otevřít')))];
+  })), links.length > 0 && h('p', { class: 'note' }, R.trailsOnly ? 'Přímo na hřebeni žádnou veřejnou kameru neznáme. Nejblíž jsou tyhle dvě, obě asi o 200 metrů níž:' : shown.length ? 'Další kamery najdete na webu areálu:' : 'Živé záběry najdete přímo na webu areálu:'), ...links.map(c => h('a', { class: 'item camlink', href: c.pageUrl, target: '_blank', rel: 'noopener', onpointerenter: () => hover(`kamera:${c.id}`), onpointerleave: () => hover(null) }, h('span', { class: 'mark camm', 'aria-hidden': 'true' }, icon('cam')), h('span', null, h('b', null, c.name), h('small', null, c.place)), h('span', { class: 'st' }, 'otevřít')))];
 }
 /** druhý řádek v dolní liště telefonu: to hlavní, aniž by se muselo cokoli otevírat */
 function tabNote(p: PanelId | null): string {
@@ -196,7 +200,7 @@ function tabNote(p: PanelId | null): string {
   if (p === 'kamery') { const n = S.cameras.filter(c => c.image).length, all = S.cameras.length; return n ? nb(`${n} živě`) : all ? nb(`${all} ${plural(all, 'odkaz', 'odkazy', 'odkazů')}`) : ''; }
   if (p === 'skialp') return 'laviny, trasy';
   if (p === 'bezky' && S.word?.report) { const d = dayKey(S.word.report.at), t = dayKey(now()); return nb(`úprava ${d === t ? 'dnes' : d === addDays(t, -1) ? 'včera' : dayMonth(d)}`); }
-  if (p === 'bezky') { const s = !R.nordic?.report && S.nordic?.summary; return s ? nb(s.km24h >= 1 ? `dnes ${Math.round(s.km24h)} km` : `3 dny ${Math.round(s.km72h)} km`) : 'trasy a tipy'; }
+  if (p === 'bezky') { const s = !R.nordic?.report && S.nordic?.summary; return s ? nb(s.km24h >= 1 ? `24 h ${Math.round(s.km24h)} km` : `3 dny ${Math.round(s.km72h)} km`) : 'trasy a tipy'; }
   const c = counts(); if (!c) return S.status || S.errors.stav ? 'bez dat' : 'načítá se';
   if (unknown()) return whole() ? 'jezdí se' : 'stav neznáme';
   const word = { den: 'jezdí', vecer: 'svítí', pred: 'plán', pauza: 'večer', po: '', zavreno: '' }[c.op.phase];
@@ -239,7 +243,7 @@ export function initPanel() {
     if (walk) cards.push(h('button', { class: 'railbtn', onclick: () => setPanel(walk) }, h('b', null, TITLES[walk]), h('small', null, walk === 'skialp' ? 'Laviny, pravidla a trasy' : R.nordic?.report ? (readsReport ? 'Úprava stop, trasy a tipy' : 'Trasy a tipy, kam vyrazit') : 'Stopy, rolby a aktuality')));
     else if (s) cards.push(h('button', { class: 'railbtn', onclick: () => setPanel('jizda') }, h('b', null, TITLES.jizda), ...dots(s.resort.pistes, s.resort.lifts, x), h('small', null, capital(countsText()))));
     let cam = rail.querySelector<HTMLElement>('.camrail');
-    if (!cam && S.cameras.length) cam = h('button', { class: 'railbtn camrail', onclick: () => setPanel('kamery') }, h('b', null, 'Kamery'), S.cameras.some(c => c.image) && h('span', { class: 'thumbs3' }, S.cameras.filter(c => c.image).slice(0, 3).map(c => camImage(c.id, ''))), h('small', null, S.cameras.some(c => c.image) ? `Živě z ${S.cameras.length} míst` : `${S.cameras.length} ${plural(S.cameras.length, 'kamera', 'kamery', 'kamer')} na webu areálu`));
+    if (!cam && S.cameras.length) cam = h('button', { class: 'railbtn camrail', onclick: () => setPanel('kamery') }, h('b', null, 'Kamery'), S.cameras.some(c => c.image) && h('span', { class: 'thumbs3' }, S.cameras.filter(c => c.image).slice(0, 3).map(c => camImage(c.id, ''))), h('small', null, S.cameras.some(c => c.image) ? `Živě z ${S.cameras.length} míst` : `${S.cameras.length} ${plural(S.cameras.length, 'kamera', 'kamery', 'kamer')} ${R.trailsOnly ? 'poblíž' : 'na webu areálu'}`));
     rail.replaceChildren(...(narrow.matches ? [] : [week]), ...cards, ...(cam ? [cam] : []));
   };
   const drawTabs = () => fill(tabs, ([[null, 'Předpověď', 'cloud'], [S.layer === 'sjezdovky' ? 'jizda' : S.layer, S.layer === 'sjezdovky' ? 'Sjezdovky' : TITLES[S.layer], 'ski'], ['kamery', 'Kamery', 'cam']] as const).map(([p, t, i]) => h('button', { 'aria-pressed': String(p ? S.panel === p : !S.panel && !S.fold), onclick: () => { if (p) return setPanel(S.panel === p ? null : p); const open = !S.panel && !S.fold; setPanel(null); setFold(open); } }, icon(i), h('span', null, h('b', null, t), h('small', null, tabNote(p))))));

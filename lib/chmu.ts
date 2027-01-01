@@ -23,6 +23,19 @@ export function median(a: number[]): number | null {
 }
 const within = (a: [number, number][] | undefined, from: number, to: number) => (a ?? []).filter(([t]) => t >= from && t <= to).map(([, v]) => v);
 
+/**
+ * Sníh v mrazu nezmizí. Když čidlo za posledních 72 hodin ukazovalo o dost víc, než co mohlo sesednout (40 %) a roztát (0,5 cm na stupeň a hodinu, s velkou rezervou), je to porucha a hodnotě nevěříme.
+ * Stalo se v Luisině údolí 1. 1. 2027: z 28 cm na nulu přes noc při −2 °C.
+ */
+export function impossible(snow: [number, number][], temp: [number, number][], t: number, cm: number): boolean {
+  let warm = 0, newer = t;
+  for (let h = Math.floor(t / H) * H; h > t - 72 * H; h -= H) {
+    const was = median(within(snow, h - H / 2, h + H / 2)), c = median(within(temp, h - H / 2, h + H / 2)); warm += Math.max(0, c ?? 1) * (newer - h) / H; newer = h;
+    if (was !== null && was - cm >= 15 && was - cm > was * 0.4 + 5 + warm * 0.5) return true;
+  }
+  return false;
+}
+
 export function reading(st: { id: StationId; name: string; elevation: number }, s: Series, rain: Series | null): StationReading {
   const newest = Math.max(0, ...['T', 'SCEa'].map((k) => s[k]?.at(-1)?.[0] ?? 0));
   // poslední neprázdná hodnota prvku, ale jen když není o víc než 3 h starší než zbytek
@@ -41,7 +54,8 @@ export function reading(st: { id: StationId; name: string; elevation: number }, 
     const temp = median(within(s.T, t - 600_000, t + 600_000)), snowCm = median(within(s.SCEa, t - H / 2, t + H / 2));
     if (temp !== null || snowCm !== null) history.push({ t, temp: temp === null ? null : Math.round(temp * 10) / 10, snowCm: snowCm === null ? null : Math.round(snowCm) });
   }
-  const snow = lastSnowT !== null && newest - lastSnowT <= 3 * H ? median(within(s.SCEa, lastSnowT - H / 2, lastSnowT)) : null;
+  let snow = lastSnowT !== null && newest - lastSnowT <= 3 * H ? median(within(s.SCEa, lastSnowT - H / 2, lastSnowT)) : null;
+  if (snow !== null && impossible(s.SCEa!, s.T ?? [], lastSnowT!, snow)) { snow = change = null; for (const h of history) if (h.snowCm !== null && impossible(s.SCEa!, s.T ?? [], h.t, h.snowCm)) h.snowCm = null; }
   return {
     id: st.id, name: st.name, elevation: st.elevation, owner: 'chmu', at: newest || null,
     temp: last('T'), snowCm: snow === null ? null : Math.round(snow), humidity: last('H'),

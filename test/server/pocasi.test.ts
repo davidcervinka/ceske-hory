@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { median, reading, toSeries, type Row } from '../../lib/chmu.ts';
+import { impossible, median, reading, toSeries, type Row } from '../../lib/chmu.ts';
 import { levelsOf, precipAt, snowShare, toForecast, wetBulb, type OpenMeteo } from '../../lib/predpoved.ts';
 import { prague } from '../../lib/cas.ts';
 
@@ -23,6 +23,16 @@ describe('ČHMÚ', () => {
     expect(reading(st, toSeries([row('T', T0, 1), row('H', T0 - 4 * H, 80)]), null)).toMatchObject({ temp: 1, humidity: null, snowCm: null, snowChange24h: null });
   });
   it('bez dat je všechno null', () => expect(reading(st, {}, null)).toMatchObject({ at: null, temp: null, snowCm: null, history: [] }));
+  // Luisino údolí 1. 1. 2027: z 28 cm na nulu přes noc při −2 °C
+  const drop = (from: number, to: number, temp: number, hoursAgo: number): Row[] => Array.from({ length: 6 * 48 }, (_, i) => T0 - i * 600_000).flatMap((t) => [row('SCEa', t, t > T0 - hoursAgo * H ? to : from), row('T', t, temp)]);
+  it('sníh, který zmizel v mrazu, je porucha čidla, ne nula', () => {
+    const r = reading(st, toSeries(drop(28, 0, -2, 12)), null); expect(r).toMatchObject({ temp: -2, snowCm: null, snowChange24h: null });
+    expect(r.history.filter((h) => h.t > T0 - 11 * H).every((h) => h.snowCm === null)).toBe(true); expect(r.history.some((h) => h.snowCm === 28)).toBe(true);
+  });
+  it('opravdová obleva, sesednutí prašanu a málo sněhu zůstanou', () => {
+    expect(reading(st, toSeries(drop(40, 18, 5, 12)), null).snowCm).toBe(18); expect(reading(st, toSeries(drop(50, 33, -4, 12)), null).snowCm).toBe(33); expect(reading(st, toSeries(drop(12, 0, -1, 12)), null).snowCm).toBe(0);
+    expect(impossible([], [], T0, 0)).toBe(false);
+  });
   it('medián', () => { expect(median([3, 1, 2])).toBe(2); expect(median([4, 1])).toBe(2.5); expect(median([])).toBeNull(); });
 });
 

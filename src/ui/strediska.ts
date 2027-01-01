@@ -6,7 +6,7 @@ import { R, setFold, setPanel } from './store.ts';
 export function initPlaces() {
   const el = $<HTMLDetailsElement>('places'), all = Object.values(STREDISKA); el.classList.toggle('long', R.name.length > 10 || R.name.length + R.region.length > 27); el.classList.toggle('xlong', R.name.length > 17); if (all.length < 2) return;
   el.querySelector('summary')!.append(icon('fold'));
-  const links = all.map(r => h('a', { href: r.path, 'aria-current': r === R ? 'page' : null }, r.name));
+  const links = all.map(r => h('a', { href: r.path, 'aria-current': r === R ? 'page' : null }, r.trailsOnly ? `${r.name} (běžky)` : r.name));
   // sloupce patří do vnitřního obalu: kdyby je měl sám nav s omezenou výškou, poslední pohoří by na malém telefonu utekla doprava mimo obrazovku
   el.append(h('nav', { 'aria-label': 'Střediska' }, h('div', null, MOUNTAINS.map(m => { const at = links.filter((_, i) => all[i].mountains === m); return at.length > 0 && h('section', null, h('h2', null, m), at); }))));
   // zvolený den a hodina platí i na vedlejší hoře

@@ -1,5 +1,5 @@
 import { ago, capital, clock, cm, dayKey, dayMonth, degrees1, nb, onDay, time, weekday, weekdayShort } from '../logic/format.ts';
-import { moment, nordicLead, reportLead, softNote } from '../logic/nordic.ts';
+import { moment, nordicLead, reportLead, softNote, windLine } from '../logic/nordic.ts';
 import { tourLead, trailsTitle } from '../logic/trasy.ts';
 import { fogNow, type LevelView } from '../logic/state.ts';
 import { $, fill, h, icon, rate } from './dom.ts';
@@ -20,7 +20,7 @@ export function outdated(): string | null {
 /** které zdroje právě vázne a co to znamená */
 export function problems(): string[] {
   const s = S.status, old = outdated(), out: string[] = old ? [old] : [];
-  if (S.errors.stav && !s) out.push('Provoz areálu a měření se teď nedaří načíst.');
+  if (S.errors.stav && !s) out.push(R.trailsOnly ? 'Měření se teď nedaří načíst.' : 'Provoz areálu a měření se teď nedaří načíst.');
   // proč stav areálu neznáme (resort.unknown), říká už titulek a panel
   for (const x of s?.sources ?? []) if (!x.ok && (x.id !== 'horska' || S.layer === 'skialp') && !(x.id === 'areal' && s!.resort.unknown)) out.push({ areal: 'Web areálu neodpovídá, provoz ukazuju podle posledních známých údajů.', serlich: 'Web Šerlišského mlýna teď neodpovídá.', chmu: 'Stanice ČHMÚ teď neposílají data.', openmeteo: 'Předpověď teď není dostupná.', horska: 'Lavinovou předpověď Horské služby se teď nedaří načíst.', vystrahy: 'Výstrahy ČHMÚ se teď nedaří načíst.' }[x.id]);
   if ((S.errors.predpoved && !S.forecast) || S.forecast?.source.ok === false) out.push(S.forecast ? 'Předpověď je starší, novou se nedaří stáhnout.' : 'Předpověď počasí se teď nedaří načíst.');
@@ -37,7 +37,8 @@ export function headline(): { title: string; best: string | null; reasons: strin
   if (S.layer === 'bezky') { const st = S.status?.stations.find(s => s.id === 'vrchol') ?? null, fog = fogNow(now(), S.status, S.forecast), where = st ? capital(atStation(st)) : '', report = R.nordic?.report, word = S.word?.report;
     if (report && word) { const l = reportLead(word, now(), report.name); return { title: l.title, reasons: [...l.reasons, fog, softNote(st, now(), where)].filter(x => x != null), best: null }; }
     if (report) return { title: S.nordic ? trailsTitle(S.nordic) : 'Běžecké trasy se teď nedaří načíst', reasons: [fog, report.live ? `Kdy se upravovalo, píše ${report.name}` : report.say ?? `Kdy tudy naposledy jela rolba, ukazují ${report.name}.`, softNote(st, now(), where)].filter(x => x != null), best: null };
-    return { ...nordicLead(S.nordic, st, now(), fog, where), best: null }; }
+    const l = nordicLead(S.nordic, st, now(), fog, where, R.nordic?.spots), wind = R.trailsOnly ? windLine(S.status?.wind, now()) : null;   // jinde o větru mluví vrstva Sjezdovky
+    return { title: l.title, reasons: [...(wind ? [wind] : []), ...l.reasons], best: null }; }
   const d = day(), v = verdict(d);
   const title = d === dayKey(now()) || v.title.toLowerCase().includes(onDay(d, now()).toLowerCase()) ? v.title : `${capital(weekday(d))} ${dayMonth(d)}: ${v.title}`;
   return { title, reasons: v.reasons, best: v.window && `Nejlíp to vychází mezi ${clock(v.window.from)} a ${clock(v.window.to)}.` };
@@ -54,7 +55,7 @@ export function initHero() {
   const full = (x: boolean) => { $('hero').classList.toggle('full', x); more.setAttribute('aria-expanded', String(x)); };
   on(['panel', 'fold', 'layer'], () => { if (S.panel || !S.fold) full(false); });
   const draw = () => {
-    if (!S.status && !S.forecast) { if (S.errors.stav && S.errors.predpoved) { $('title').textContent = 'Data teď nedorazila'; fill($('reasons'), h('li', null, 'Zkouším to znovu. Provoz mezitím najdete na ', h('a', { href: R.web.url, target: '_blank', rel: 'noopener' }, R.web.host), '.')); $('hero').classList.add('nodata'); } return; }
+    if (!S.status && !S.forecast) { if (S.errors.stav && S.errors.predpoved) { $('title').textContent = 'Data teď nedorazila'; fill($('reasons'), h('li', null, R.trailsOnly ? 'Zkouším to znovu. Stav stop mezitím najdete na ' : 'Zkouším to znovu. Provoz mezitím najdete na ', h('a', { href: R.web.url, target: '_blank', rel: 'noopener' }, R.web.host), '.')); $('hero').classList.add('nodata'); } return; }
     $('hero').classList.remove('nodata');
     const w = view(), ski = S.layer === 'sjezdovky';
     const wait = S.layer === 'bezky' && !S.nordic && !S.errors.bezky ? (R.nordic?.report ? 'Načítám běžecké trasy…' : 'Zjišťuju, kudy jela rolba…') : S.layer === 'skialp' && !S.status && !S.errors.stav ? 'Zjišťuju lavinový stupeň…' : '';

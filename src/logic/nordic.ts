@@ -1,5 +1,5 @@
 /** Texty k běžeckým stopám. Jen fakta z rolb a měření, žádné hodnocení „vyplatí se“. */
-import type { GroomReport, Groomer, Nordic, StationReading, TrailKind } from '../shared/types.ts';
+import type { GroomReport, Groomer, Nordic, StationReading, TrailKind, WindWarning } from '../shared/types.ts';
 import { HOUR, atHour, addDays, dayKey, dayMonth, num, plural, temp, time, weekday } from './format.ts';
 
 export type TrailAge = 'den' | 'tri' | 'starsi' | 'nevim' | 'zavreno' | 'trasa' | 'volna';
@@ -22,9 +22,30 @@ export function moment(t: number, now: number): string {
 export const lastOnMap = (n: Nordic) => n.sections.reduce<number | null>((m, s) => (s.groomedAt != null && !s.closed && (m == null || s.groomedAt > m) ? s.groomedAt : m), null);
 export const groomerState = (g: Groomer, now: number) => (g.active ? 'jede právě teď' : `stojí, poslední signál ${moment(g.seenAt, now)}`);
 
+/** místo na stopě, u kterého řekneme, kdy tam naposledy jela rolba; at = „pod Homolí“ */
+export interface Spot { name: string; at: string; x: number; z: number }
+/** kdy rolba naposledy projela tímhle místem: nejčerstvější bod stopy do 120 metrů; starší než 60 dní je z minulé zimy, tedy nevíme */
+export function passedAt(sections: Nordic['sections'], spot: { x: number; z: number }, now: number): number | null {
+  let min = 0; for (const s of sections) if (!s.closed) for (const [x, z, t] of s.line) if (t > min && Math.hypot(x - spot.x, z - spot.z) <= 120) min = t;
+  return min && now - min * 60_000 < 60 * 24 * HOUR ? min * 60_000 : null;
+}
+/** „dnes v 11:31“, jinak jen datum bez dne v týdnu: „29. 12. v 8:00“ */
+export const passedText = (t: number, now: number): string => (dayKey(t) >= addDays(dayKey(now), -1) ? moment(t, now) : `${dayMonth(dayKey(t))} ${atHour(time(t))}`);
+/** „Pod Homolí jela rolba naposledy dnes v 11:31, pod Jelenkou 29. 12. v 8:00“ pro první dvě místa */
+export function spotsLine(sections: Nordic['sections'], spots: Spot[], now: number): string | null {
+  const said = spots.slice(0, 2).flatMap(s => { const t = passedAt(sections, s, now); return t == null ? [] : [{ at: s.at, when: passedText(t, now) }]; });
+  return said.length ? `${said[0]!.at.charAt(0).toLocaleUpperCase('cs')}${said[0]!.at.slice(1)} jela rolba naposledy ${said[0]!.when}${said.slice(1).map(s => `, ${s.at} ${s.when}`).join('')}` : null;
+}
+/** výstraha ČHMÚ před větrem, která platí teď nebo začne do 24 hodin; na hřebeni se před ním není kam schovat */
+export function windLine(wind: WindWarning[] | undefined, now: number): string | null {
+  const w = (wind ?? []).filter(x => x.from < now + 24 * HOUR && (x.to ?? Infinity) > now).sort((a, b) => Number(a.outlook) - Number(b.outlook) || (b.gustKmh ?? 0) - (a.gustKmh ?? 0))[0]; if (!w) return null;
+  const at = (t: number) => `${dayMonth(dayKey(t))} ${time(t)}`, span = [w.from > now && `od ${at(w.from)}`, w.to && `do ${at(w.to)}`].filter(Boolean).join(' ');
+  return `ČHMÚ ${w.outlook ? 'předběžně ' : ''}varuje před větrem${w.gustKmh ? `, nárazy kolem ${w.gustKmh} km/h` : ''}${span ? `. Platí ${span}` : ''}.`;
+}
+
 /** poznámka o měkké stopě, jen podle čerstvého měření */
 export const softNote = (summit: StationReading | null, now: number, where: string): string | null => (summit?.at != null && now - summit.at < 6 * HOUR && summit.temp != null && summit.temp > 1 ? `${where} je ${temp(summit.temp)}, stopa bude měkká.` : null);
-export function nordicLead(n: Nordic | null, summit: StationReading | null, now: number, fog: string | null = null, where = summit ? `Na stanici ${summit.name}` : ''): { title: string; reasons: string[] } {
+export function nordicLead(n: Nordic | null, summit: StationReading | null, now: number, fog: string | null = null, where = summit ? `Na stanici ${summit.name}` : '', spots: Spot[] = []): { title: string; reasons: string[] } {
   const reasons: string[] = [];
   let title = 'Stopy: data teď nejsou';
   if (n) {
@@ -33,7 +54,8 @@ export function nordicLead(n: Nordic | null, summit: StationReading | null, now:
     const live = n.groomers.filter(g => g.active);
     if (live.length) reasons.push(`Právě teď jede ${live.map(g => g.name).join(' a ')}.`);
     const { totalKm, km24h, km72h } = n.summary;
-    reasons.push(`Za 24 hodin upraveno ${num(km24h)} km, za 3 dny ${num(km72h)} km z celkových ${num(totalKm)} km.`);
+    const line = spotsLine(n.sections, spots, now); if (line) reasons.push(`${line}.`);
+    reasons.push(`${spots.length ? 'V celých Orlických horách za' : 'Za'} 24 hodin upraveno ${num(km24h)} km, za 3 dny ${num(km72h)} km z celkových ${num(totalKm)} km.`);
     const closed = new Set(n.sections.filter(s => s.closed).map(s => s.id)).size;
     if (closed) reasons.push(`${closed} ${plural(closed, 'úsek je uzavřený', 'úseky jsou uzavřené', 'úseků je uzavřených')}.`);
   }

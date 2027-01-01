@@ -1,7 +1,7 @@
 /** Nastavení jednoho střediska, společné pro web i server. Jen data, žádné výpočty a žádné importy z three ani node. */
 import type { LevelId } from '../shared/types.ts';
 
-export type Slug = 'destne' | 'ricky' | 'spindl' | 'jested' | 'jizerky' | 'rokytnice' | 'herlikovice' | 'klinovec' | 'dolni-morava' | 'pec' | 'kouty' | 'lipno' | 'praded' | 'plesivec' | 'cervenohorske-sedlo' | 'harrachov' | 'zadov' | 'bila' | 'karlov' | 'spicak' | 'paseky' | 'mala-upa' | 'benecko' | 'mlade-buky' | 'kuncice' | 'kamenec' | 'bublava' | 'bukova-hora' | 'knezicky-vrch' | 'zdobnice' | 'olesnice' | 'kralicak' | 'moninec';
+export type Slug = 'destne' | 'ricky' | 'spindl' | 'jested' | 'jizerky' | 'rokytnice' | 'herlikovice' | 'klinovec' | 'dolni-morava' | 'pec' | 'kouty' | 'lipno' | 'praded' | 'plesivec' | 'cervenohorske-sedlo' | 'harrachov' | 'zadov' | 'bila' | 'karlov' | 'spicak' | 'paseky' | 'mala-upa' | 'benecko' | 'mlade-buky' | 'kuncice' | 'kamenec' | 'bublava' | 'bukova-hora' | 'knezicky-vrch' | 'zdobnice' | 'olesnice' | 'kralicak' | 'moninec' | 'hreben';
 /** záběr kamery: x, z = kam se díváme (m od středu desky), lift = výška cíle nad terénem, dist = odstup, az = odkud (0 = ze severu, kladně k východu), pitch = sklon ve stupních */
 export interface Shot { x: number; z: number; lift: number; dist: number; az: number; pitch: number }
 
@@ -17,6 +17,8 @@ export interface Stredisko {
   name: string; region: string; at: string; from: string;
   /** pod kterým nadpisem je v seznamu středisek */
   mountains: Mountains;
+  /** jen běžecké stopy: areál se sjezdovkami a vleky tu není, stránka nemá vrstvu Sjezdovky a o provozu nemluví */
+  trailsOnly?: true;
   /** popis pro vyhledávače a náhledy odkazů, do 160 znaků */
   description: string;
   /** hlavní web areálu; news = stránka s aktuální zprávou */
@@ -45,6 +47,8 @@ export interface Stredisko {
     /** jak se jmenuje místo horní teploty, když běžky nevedou po hřebeni */
     top?: string;
     tips?: { name: string; note: string; url: string }[];
+    /** místa, u kterých řekneme, kdy tam naposledy jela rolba; nejdůležitější první. at = „pod Homolí“ */
+    spots?: { name: string; at: string; x: number; z: number }[];
   } | null;
   /** vrstva Skialp: čáry jsou ve skialp.json se stejnými id */
   tours?: {
