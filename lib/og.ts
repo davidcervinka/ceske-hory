@@ -72,7 +72,7 @@ export function ahead(s: Status, now: number, f: Forecast | null, other: string 
   if (!next || !best) return null;
   const v = rateDay(next, now, s, f), top = [...best.days].sort((a, b) => b.rank! - a.rank!)[0]!, h = s.resort.hoursDay, short = (x: string) => x.replace(/^0/, '');
   if (!v.brief) return null;
-  // „spíš ne“ nevydáváme za tip
+  // náročný den nevydáváme za tip
   return { title: top.level === 'spisne' ? v.title : `Nejlíp ${onDay(top.date, now)}`, sub: `${capital(onDay(next, now))} ${short(h.from)}–${short(h.to)}: ${v.brief}` };
 }
 

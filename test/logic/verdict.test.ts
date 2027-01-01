@@ -24,7 +24,7 @@ describe('verdikt', () => {
     const v = rateDay(addDays(D, 1), at(12), status(at(12)), flat({}, (h, d) => (d === 1 && h < 8 ? { precip: 1, kind: 'snih', snowCm: 1 } : {})));
     expect(v.level).toBe('skvele'); expect(v.title).toBe('Zítra do čerstvého sněhu'); expect(v.reasons.join(' ')).toContain('8 cm');
   });
-  it('vydatný déšť → spíš ne', () => {
+  it('vydatný déšť → titulek řekne, že má pršet', () => {
     const v = rateDay(addDays(D, 1), at(12), status(at(12)), flat(rain(1)));
     expect(v.level).toBe('spisne'); expect(v.title).toContain('má pršet');
   });
@@ -50,6 +50,12 @@ describe('verdikt', () => {
   it('silné nárazy varují před zastavením lanovek', () => {
     const v = rateDay(addDays(D, 1), at(12), status(at(12)), flat({ gust: 85 }));
     expect(v.reasons.join(' ')).toContain('lanovky můžou stát'); expect(['jdeto', 'spisne']).toContain(v.level);
+  });
+  it('ani nejhorší počasí nikoho neodrazuje natvrdo: titulek řekne, co čekat, a varování zůstane v důvodech', () => {
+    const wind = rateDay(addDays(D, 1), at(12), status(at(12)), flat({ gust: 100, temp: 0.5, ...{ cloudLow: 95, humidity: 99 } }, () => ({ rainMm: 0.13, precip: 0.13, kind: 'dest' as const })));
+    expect(wind.level).toBe('spisne'); expect(wind.title).toBe('Zítra bude hodně foukat'); expect(wind.reasons.join(' ')).toMatch(/nárazy až 100\skm\/h, lanovky můžou stát/);
+    const today = rateDay(D, at(7), status(at(7)), flat({ gust: 100, temp: 0.5, cloudLow: 95, humidity: 99, rainMm: 0.13, precip: 0.13, kind: 'dest' })); expect(today.title).toBe('Dnes hodně fouká');
+    for (const f of [flat(rain(1)), flat({ gust: 100, ...rain(0.3) }), flat({ gust: 90, temp: 8 })]) for (const d of [0, 1, 2]) expect(rateDay(addDays(D, d), at(7), status(at(7)), f).title).not.toMatch(/spíš ne|radši ne/);
   });
   it('dnešní měření nad nulou → mokrý sníh', () => {
     const now = at(12), v = dayVerdict(D, now, status(now), flat({ temp: 2.5 }));

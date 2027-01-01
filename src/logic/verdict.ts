@@ -15,7 +15,7 @@ export interface Verdict {
   /** v provozní době čekáme nárazy, při kterých lanovky stávají, nebo na ně upozorňuje ČHMÚ */
   windy?: boolean;
 }
-export const LEVEL_LABEL: Record<VerdictLevel, string> = { skvele: 'skvělé', dobre: 'dobré', jdeto: 'jde to', spisne: 'spíš ne', zavreno: 'nejezdí se', neznamo: 'bez dat' };
+export const LEVEL_LABEL: Record<VerdictLevel, string> = { skvele: 'skvělé', dobre: 'dobré', jdeto: 'jde to', spisne: 'náročnější', zavreno: 'nejezdí se', neznamo: 'bez dat' };
 
 const FOG = 'Nahoře je nejspíš mlha.';
 const avg = (a: number[]) => a.reduce((s, x) => s + x, 0) / a.length;
@@ -141,7 +141,8 @@ export function rateDay(date: string, now: number, status: Status | null, foreca
   let title: string;
   if (eveningOnly) title = `${When} jen večer, od ${clock(from)}`;
   else if (!openL.length && !unsure && !on) title = level === 'spisne' ? `${When} to na lyže nevypadá` : level === 'jdeto' ? `${When} nic moc počasí` : `${When} slibné počasí`;
-  else if (level === 'spisne') title = main === 'dest' ? `${When} spíš ne, ${today ? 'je to na déšť' : 'má pršet'}` : main === 'vitr' ? `${When} spíš ne, silně fouká` : `${When} radši ne`;
+  // řekneme, co čekat; jestli vyrazit, ať si každý rozhodne sám
+  else if (level === 'spisne') title = `${When} ${{ dest: today ? 'je to na déšť' : 'má pršet', vitr: today ? 'hodně fouká' : 'bude hodně foukat', mokro: today ? 'je mokrý sníh' : 'bude mokrý sníh', led: 'bude ráno tvrdo', malo: 'pojede jen část areálu' }[main ?? 'mokro']}`;
   else if (level === 'jdeto') title = `${go}, ale ${BUT[main ?? 'mokro']}`;
   else if (level === 'skvele') title = f.fresh >= 5 ? `${When} do čerstvého sněhu` : f.sun ? `${When} to bude krása` : `${When} výborné podmínky`;
   else title = main ? `${go}, ${main === 'malo' ? BUT.malo : `jen ${main === 'vitr' ? 'pozor na vítr' : BUT[main]}`}` : `${When} dobrý den na lyže`;
