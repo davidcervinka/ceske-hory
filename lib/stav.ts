@@ -17,16 +17,17 @@ export function honest(resort: Status['resort'], sources: SourceInfo[], web: { h
   return { ...resort, unknown: { why: 'Stav sjezdovek se z webu areálu teď nepodařilo načíst.', more: 'Než vyrazíte, podívejte se přímo na', link: { name: web.host, url: web.url } } };
 }
 
-export async function loadStatus(slug: Slug, now = Date.now()): Promise<Status> {
+/** brief = jen provoz, měření a výstrahy pro přehled středisek: snímky z kamer (mlhu) a laviny si vynechá */
+export async function loadStatus(slug: Slug, now = Date.now(), { brief = false } = {}): Promise<Status> {
   const areal = AREALY[slug];
-  const page = areal.avalanche;
+  const page = brief ? undefined : areal.avalanche;
   const [r, chmu, snow, wind] = await Promise.all([areal.load(now), loadStations(areal.stations, now), page ? attempt(cached(`laviny:${page}`, 20 * 60_000, () => loadAvalanche(page))) : null, areal.orp ? attempt(windSoon()) : null]);
   const bulletin = snow && val(snow), avalanche = bulletin && isValid(bulletin, now) ? bulletin : null, late = snow && (err(snow) ?? (avalanche ? undefined : 'předpověď je starší než 30 hodin'));
   // vlastní čidla areálu doplní místa, kde ČHMÚ nemá stanici nebo teď mlčí
   const stations = chmu.stations.filter((s) => s.at !== null || !r.stations?.some((o) => o.id === s.id));
   for (const s of r.stations ?? []) if (!stations.some((x) => x.id === s.id)) stations.push(s);
   const wet = stations.filter((s) => s.at !== null && s.humidity !== null && now - s.at < 3 * 3600_000).map((s) => s.humidity!);
-  const cams = areal.cameras.filter((c) => c.allowed && c.snapshot && c.fogAt !== undefined);
+  const cams = brief ? [] : areal.cameras.filter((c) => c.allowed && c.snapshot && c.fogAt !== undefined);
   const fog = await fogFrom(cams.map((c) => ({ id: c.id, elevation: c.fogAt!, load: () => loadSnapshot(slug, c.id, 400) })), wet.length ? Math.max(...wet) : null, now);
   return {
     generatedAt: now, resort: honest(r.resort, r.sources, STREDISKA[slug].web), serlich: r.serlich ?? null, stations, fog, wind: wind && areal.orp ? windFor(val(wind) ?? [], areal.orp, now) : [], ...(STREDISKA[slug].windLocal ? { windLocal: STREDISKA[slug].windLocal } : {}), ...(page ? { avalanche } : {}),

@@ -5,11 +5,12 @@ import * as kamera from './api/kamera.ts';
 import * as kamery from './api/kamery.ts';
 import * as og from './api/og.ts';
 import * as predpoved from './api/predpoved.ts';
+import * as prehled from './api/prehled.ts';
 import * as rolby from './api/rolby.ts';
 import * as stav from './api/stav.ts';
 import * as vystrahy from './api/vystrahy.ts';
 
-const API: Record<string, { GET: (r: Request) => Promise<Response> }> = { bezky, kamera, kamery, og, predpoved, rolby, stav, vystrahy };
+const API: Record<string, { GET: (r: Request) => Promise<Response> }> = { bezky, kamera, kamery, og, predpoved, prehled, rolby, stav, vystrahy };
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://localhost');

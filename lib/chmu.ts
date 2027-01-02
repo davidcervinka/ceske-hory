@@ -1,9 +1,12 @@
 import type { StationId, StationReading } from '../src/shared/types.ts';
 import { cached, get } from './cache.ts';
+import { pool } from './fronta.ts';
 import type { StationDef } from './strediska/typy.ts';
 
 const BASE = 'https://opendata.chmi.cz/meteorology/climate/now/data';
 const H = 3_600_000;
+/** přehled všech středisek chce desítky stanic najednou, na cizí server ale víc spojení naráz neotevíráme */
+const line = pool(16);
 export type Row = [string, string, string, number | string | null, ...unknown[]];
 export interface Series { [element: string]: [number, number][] }
 
@@ -70,7 +73,7 @@ async function rows(wsi: string, now: number): Promise<{ rows: Row[]; fetchedAt:
     const key = `${wsi}-${ymd(now - back * 24 * H)}`;
     try {
       return await cached(`chmu:${key}`, back === 0 ? 5 * 60_000 : back === 1 ? H : 12 * H, async () => {
-        const r = await get(`${BASE}/10m-${key}.json`);
+        const r = await line(() => get(`${BASE}/10m-${key}.json`));
         if (r.status === 404) return [] as Row[];          // těsně po půlnoci dnešní soubor ještě není
         if (!r.ok) throw new Error(`opendata.chmi.cz vrátil ${r.status}`);
         const v = ((await r.json()) as { data?: { data?: { values?: Row[] } } }).data?.data?.values;
