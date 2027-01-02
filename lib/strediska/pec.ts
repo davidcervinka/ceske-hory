@@ -7,6 +7,7 @@ import type { DayPlan, Difficulty, Hours, LiftInfo, PisteInfo, SourceInfo, Stati
 import { cached, getText } from '../cache.ts';
 import { prague } from '../cas.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { still } from './kamera.ts';
 import { merge } from './spindl.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
 
@@ -202,7 +203,9 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Podmínky API zveřejnění snímků výslovně zakazují; odkazujeme na stránky webkamer jednotlivých částí. */
-const cam = (id: string, name: string, page: string): CameraDef => ({ id, name, place: 'SkiResort Černá hora – Pec', pageUrl: `${PEC}/${page}`, snapshot: null, allowed: false });
+/** zmenšenina hlavní kamery, kterou areál drží na svém webu a průběžně ji přepisuje */
+const shot = (hash: string) => still(`${PEC}/media/thumbs/cache/${hash}_webkamera_main.jpg`);
+const cam = (id: string, name: string, page: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place: 'SkiResort Černá hora – Pec', pageUrl: `${PEC}/${page}`, snapshot: null, allowed: false, ...x });
 
 export const pec: Areal = {
   load,
@@ -217,5 +220,5 @@ export const pec: Areal = {
     { id: 'snih', name: 'Hanapetrova paseka', elevation: 875, wsi: '0-203-0-10101019002', rainWsi: null },
     { id: 'snih', name: 'Vrchlabí', elevation: 482, wsi: '0-203-0-11637', rainWsi: null },
   ],
-  cameras: [cam('cerna-hora', 'Černá hora, Hofmanky a Protěž', 'skiarealy/cerna-hora/ch-webkamery'), cam('pec', 'Javor, Hnědý vrch a Zahrádky', 'skiarealy/pec-pod-snezkou/pec-webkamery'), cam('velka-upa', 'Velká Úpa', 'skiarealy/velka-upa/upa-webkamery'), cam('cerny-dul', 'Černý Důl', 'skiarealy/cerny-dul/dul-webkamery'), cam('svoboda', 'Svoboda nad Úpou, Duncan', 'skiarealy/svoboda-nad-upou/svoboda-webkamery')],
+  cameras: [cam('cerna-hora', 'Černá hora, Hofmanky a Protěž', 'skiarealy/cerna-hora/ch-webkamery', shot('d4fd0c067932bbbabd1962e87afebbbf')), cam('pec', 'Javor, Hnědý vrch a Zahrádky', 'skiarealy/pec-pod-snezkou/pec-webkamery', shot('db496767197799e351b10b0c3cb812ea')), cam('velka-upa', 'Velká Úpa', 'skiarealy/velka-upa/upa-webkamery', shot('eb568ed2060610eb022a0c35d28eabe5')), cam('cerny-dul', 'Černý Důl', 'skiarealy/cerny-dul/dul-webkamery', shot('f606254279d13e2c8eaf87eb2f525bd2')), cam('svoboda', 'Svoboda nad Úpou, Duncan', 'skiarealy/svoboda-nad-upou/svoboda-webkamery', shot('8556f472ccddd5c69aba812b535c014b'))],
 };

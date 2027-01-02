@@ -145,8 +145,12 @@ export interface Forecast {
 
 export interface CameraInfo {
   id: string; name: string; place: string; youtube: string | null; pageUrl: string;
-  /** smíme ukázat snímek přímo u nás? false = jen odkaz na web areálu */
+  /** smíme ukázat snímek přímo u nás? */
   image: boolean;
+  /** živé video, které se pustí u nás na klepnutí: adresa do rámu, .mp4, nebo .m3u8. Bez snímku, přehrávače i YouTube zbývá jen odkaz. */
+  player?: string | null;
+  /** poznáváme z ní mlhu na sjezdovkách? */
+  fog?: boolean;
 }
 
 /* ---------- statická data upečená skripty (public/data) ---------- */

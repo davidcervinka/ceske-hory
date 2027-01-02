@@ -153,6 +153,6 @@ describe('nastavení a mapa', () => {
     expect(pick(n.pistes)).toEqual(pick(CATALOG.pistes)); expect(pick(n.lifts)).toEqual(pick(CATALOG.lifts)); expect(n.pistes.map((p) => p.difficulty)).toEqual(CATALOG.pistes.map((p) => p.difficulty));
     expect([...new Set(n.lamps.flatMap((x) => x.lights))]).toEqual(CATALOG.pistes.filter((p) => p.lit).map((p) => p.id));
   });
-  it('kamery jsou jen odkazy', () => { for (const c of kouty.cameras) expect(c).toMatchObject({ allowed: false, snapshot: null, pageUrl: 'https://kouty.cz/webkamery/' }); for (const c of n.cameras) expect(kouty.cameras.map((x) => x.id)).toContain(c.id); });
+  it('kamery uvádějí jako zdroj web areálu', () => { for (const c of kouty.cameras) expect(c).toMatchObject({ pageUrl: 'https://kouty.cz/webkamery/' }); for (const c of n.cameras) expect(kouty.cameras.map((x) => x.id)).toContain(c.id); });
   it('popis se vejde do vyhledávače', () => expect(nastaveni.description.length).toBeLessThanOrEqual(160));
 });

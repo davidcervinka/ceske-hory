@@ -10,6 +10,7 @@ import { prague, toMinutes } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { still } from './kamera.ts';
 import { current } from './knezicky-vrch.ts';
 import { merge } from './spindl.ts';
 import { parseDates } from './spicak.ts';
@@ -206,7 +207,7 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Každá kamera má na webu areálu vlastní stránku s archivem; svolení ukazovat snímky nemáme, proto jen odkazy. */
-const cam = (id: string, name: string, dir: string): CameraDef => ({ id, name, place: 'Ski centrum Zdobnice', pageUrl: `${ZDOBNICE}/kam/${dir}/kam1.php`, snapshot: null, allowed: false });
+const cam = (id: string, name: string, dir: string, file: string): CameraDef => ({ id, name, place: 'Ski centrum Zdobnice', pageUrl: `${ZDOBNICE}/kam/${dir}/kam1.php`, ...still(`${ZDOBNICE}/kam/${file}.jpg`) } as CameraDef);
 
 export const zdobnice: Areal = {
   load,
@@ -217,5 +218,5 @@ export const zdobnice: Areal = {
     { id: 'snih', name: 'Deštné', elevation: 656, wsi: '0-203-0-11674', rainWsi: null },
     { id: 'snih', name: 'Rokytnice v Orlických horách', elevation: 577, wsi: '0-203-0-11676', rainWsi: null },
   ],
-  cameras: [cam('hlavni', 'Sjezdovka Hlavní', 'Archiv2'), cam('valcenka', 'Sjezdovka Valčenka', 'Archiv'), cam('zdobnice', 'Kamera Zdobnice', 'Archiv1')],
+  cameras: [cam('hlavni', 'Sjezdovka Hlavní', 'Archiv2', 'kamera000M'), cam('valcenka', 'Sjezdovka Valčenka', 'Archiv', 'kamera2000M'), cam('zdobnice', 'Kamera Zdobnice', 'Archiv1', 'hdkamera000M')],
 };

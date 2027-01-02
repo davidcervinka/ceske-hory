@@ -131,7 +131,7 @@ describe('nastavení a mapa', () => {
     expect(pick(n.pistes)).toEqual(pick(CATALOG.pistes)); expect(pick(n.lifts)).toEqual(pick(CATALOG.lifts)); expect(n.pistes.map((p) => p.difficulty)).toEqual(CATALOG.pistes.map((p) => p.difficulty));
     const lit = CATALOG.pistes.filter((p) => p.lit).map((p) => p.id); expect([...new Set(n.lamps.flatMap((l) => l.lights))].sort()).toEqual(lit);
   });
-  it('kamery jsou jen odkazy a na mapě nejsou', () => { expect(bublava.cameras).toHaveLength(4); for (const c of bublava.cameras) expect(c).toMatchObject({ allowed: false, snapshot: null, pageUrl: 'https://www.bublava.cz/cs#webcamery' }); expect(n.cameras).toEqual([]); });
+  it('kamery uvádějí jako zdroj web areálu a všechny stojí na mapě', () => { expect(bublava.cameras).toHaveLength(4); for (const c of bublava.cameras) expect(c).toMatchObject({ pageUrl: 'https://www.bublava.cz/cs#webcamery' }); expect(n.cameras.map((c) => c.id).sort()).toEqual(bublava.cameras.map((c) => c.id).sort()); });
   it('stanice jsou jen na sníh, teplotu cizího kopce nevydáváme za zdejší', () => { for (const s of bublava.stations) expect(s).toMatchObject({ id: 'snih', rainWsi: null }); });
   it('popis se vejde do vyhledávače', () => { expect(nastaveni.description.length).toBeLessThanOrEqual(165); expect(nastaveni.description).not.toMatch(/[<>"]/); });
 });

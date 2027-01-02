@@ -8,6 +8,7 @@ import { cached, get, getText, tidy } from '../cache.ts';
 import { prague } from '../cas.ts';
 import { text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { still } from './kamera.ts';
 import { pragueStamp } from './jizerky.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
 
@@ -193,7 +194,7 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Kamery běží přes holidayinfo.cz; svolení ukazovat snímky nemáme, proto jen odkazy. */
-const cam = (id: string, name: string): CameraDef => ({ id, name, place: 'Šumavský Špičák', pageUrl: `${SPICAK}/cz/sekce/on-line-kamery-15/`, snapshot: null, allowed: false });
+const cam = (id: string, name: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place: 'Šumavský Špičák', pageUrl: `${SPICAK}/cz/sekce/on-line-kamery-15/`, snapshot: null, allowed: false, ...x });
 
 export const spicak: Areal = {
   load,
@@ -203,5 +204,5 @@ export const spicak: Areal = {
     { id: 'dole', name: 'Špičák', elevation: 973, wsi: '0-203-0-40201003001', rainWsi: '0-203-0-40201003001' },
     { id: 'snih', name: 'Zlatý stoleček', elevation: 1197, wsi: '0-203-0-10801024001', rainWsi: null }, { id: 'snih', name: 'Kepelské Zhůří', elevation: 928, wsi: '0-203-0-10801019001', rainWsi: null },
   ],
-  cameras: [cam('ski-bike', 'Ski&bike'), cam('vrchol', 'Špičák, vrchol'), cam('zalomeny', 'U Zalomeného'), cam('spodni-sance', 'Spodní Šance'), cam('spicak-2', 'Špičák 2')],
+  cameras: [cam('ski-bike', 'Ski&bike'), cam('vrchol', 'Špičák, vrchol'), cam('zalomeny', 'U Zalomeného'), cam('spodni-sance', 'Spodní Šance'), cam('spicak-2', 'Špičák 2', still('https://webcam.u-n.cz/kamera-spicak-blazenka-static'))],
 };

@@ -9,6 +9,7 @@ import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { still, tube } from './kamera.ts';
 import { pragueStamp } from './jizerky.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
 
@@ -185,7 +186,8 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Kamery běží na YouTube a na serveru areálu; svolení ukazovat snímky nemáme, proto jen odkazy na stránku, kde je areál ukazuje. */
-const cam = (id: string, name: string, place: string): CameraDef => ({ id, name, place, pageUrl: LANOVKY, snapshot: null, allowed: false });
+const RYZ = 'https://sah.x3w.cz/dl/kamera_img/', yt = (title: string) => tube(LANOVKY, new RegExp(`title="${title}[^"]*"[^>]*youtube\\.com/embed/([\\w-]{11})`, 'i'));
+const cam = (id: string, name: string, place: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place, pageUrl: LANOVKY, snapshot: null, allowed: false, ...x });
 
 export const harrachov: Areal = {
   load,
@@ -196,5 +198,5 @@ export const harrachov: Areal = {
     // 6 km východně a o sto metrů výš než Čertova hora; tam sníh nikdo neměří, proto z ní bereme jen výšku sněhu pro mapu
     { id: 'snih', name: 'Dvoračky', elevation: 1115, wsi: '0-203-0-10501021001', rainWsi: null },
   ],
-  cameras: [cam('vrchol', 'Vrchol Čertovy hory', 'horní stanice lanovek'), cam('delta-dole', 'Lanovka v centru', 'spodní stanice Delty'), cam('alfa-dole', 'Lanovka Rýžoviště', 'spodní stanice Alfy'), cam('doplik', 'Vlek Doplik', 'Osvětlenka')],
+  cameras: [cam('vrchol', 'Vrchol Čertovy hory', 'horní stanice lanovek', yt('Vrchol Čertovy hory')), cam('delta-dole', 'Lanovka v centru', 'spodní stanice Delty', yt('Lanovka v Centru')), cam('alfa-dole', 'Lanovka Rýžoviště', 'spodní stanice Alfy', still(`${RYZ}ld_alfa000.jpg`)), cam('alfa-nahore', 'Lanovka Rýžoviště, výstup', 'horní stanice Alfy', still(`${RYZ}vr-alfa000.jpg`)), cam('cervena-1', 'Sjezdovka Červená 1', 'u lanovky Rýžoviště', still(`${RYZ}cervena1-v000.jpg`)), cam('doplik', 'Vlek Doplik', 'Osvětlenka', yt('Lyžařský vlek Dop+lik'))],
 };

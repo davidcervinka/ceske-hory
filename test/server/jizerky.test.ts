@@ -194,5 +194,5 @@ describe('načtení', () => {
     await jizerky.load(T); pace.gapMs = 0;
     expect(most).toBe(1); expect(times[1]! - times[0]!).toBeGreaterThanOrEqual(60);
   });
-  it('kamery bez svolení nemají snímek', () => { expect(jizerky.cameras.every((c) => !c.allowed && c.snapshot === null && c.pageUrl.startsWith('https://'))).toBe(true); });
+  it('kamery uvádějí jako zdroj web areálu', () => { expect(jizerky.cameras.every((c) => c.pageUrl.startsWith('https://'))).toBe(true); });
 });

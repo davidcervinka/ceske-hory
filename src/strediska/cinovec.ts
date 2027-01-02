@@ -40,6 +40,6 @@ export const cinovec: Stredisko = {
     ],
   },
   sourceNote: '',
-  cameraNote: 'Kamery vlastníci ukazují jen na svých stránkách. U Cínovce a Nového Města žádnou s otevřeným odkazem neznáme:',
+  cameraNote: 'Přímo u Cínovce a Nového Města žádnou veřejnou kameru neznáme. Nejblíž jsou tyhle dvě.',
   abroad: 'Na německé straně je výškopis hrubší, z volně dostupného modelu Terrain Tiles, a lesy i domy jsou jen podle OpenStreetMap: kde přesně stojí a jak jsou vysoké stromy, je tam odhad.',
 };

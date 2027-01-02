@@ -8,6 +8,7 @@ import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { live } from './kamera.ts';
 import { parseDays } from './kouty.ts';
 import { merge } from './spindl.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
@@ -255,7 +256,9 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Kamery běží přes holidayinfo.cz; svolení ukazovat snímky zatím nemáme, proto jen odkazy. */
-const cam = (a: Part, id: string, name: string): CameraDef => ({ id, name, place: a.area, pageUrl: `${ZIMA}/webkamery/webkamery-${a === SPICAK ? 'tanvaldsky-spicak' : 'severak'}`, snapshot: null, allowed: false });
+/** krátké video, které areál drží na svém webu a průběžně přepisuje */
+const clip = (n: number) => live(`https://www.skijizerky.cz/cams_video/${n}.mp4`);
+const cam = (a: Part, id: string, name: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place: a.area, pageUrl: `${ZIMA}/webkamery/webkamery-${a === SPICAK ? 'tanvaldsky-spicak' : 'severak'}`, snapshot: null, allowed: false, ...x });
 
 export const jizerky: Areal = {
   load,
@@ -268,7 +271,7 @@ export const jizerky: Areal = {
     { id: 'snih', name: 'Josefův Důl', elevation: 623, wsi: '0-203-0-10501060001', rainWsi: null },
   ],
   cameras: [
-    cam(SPICAK, 'spicak-dole', 'Špičák I, spodní stanice'), cam(SPICAK, 'spicak-vrchol', 'Špičák, vrchol'), cam(SPICAK, 'spicak2-dole', 'Špičák II, spodní stanice'), cam(SPICAK, 'slalomak', 'Slalomák'), cam(SPICAK, 'turisticka', 'Turistická sjezdovka'),
+    cam(SPICAK, 'spicak-dole', 'Špičák I, spodní stanice', clip(2184)), cam(SPICAK, 'spicak-vrchol', 'Špičák, vrchol'), cam(SPICAK, 'spicak2-dole', 'Špičák II, spodní stanice', clip(2102)), cam(SPICAK, 'slalomak', 'Slalomák'), cam(SPICAK, 'turisticka', 'Turistická sjezdovka'),
     cam(SEVERAK, 'severak-arnika', 'Severák, U Arniky'), cam(SEVERAK, 'severak-kampa', 'Severák, Kampa'), cam(SEVERAK, 'severak-jih', 'Severák, Jih'),
   ],
 };

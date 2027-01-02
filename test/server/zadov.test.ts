@@ -140,6 +140,6 @@ describe('nastavení a mapa', () => {
     expect(pick(n.pistes)).toEqual(pick(CATALOG.pistes)); expect(pick(n.lifts)).toEqual(pick(CATALOG.lifts)); expect(n.pistes.map((p) => p.difficulty)).toEqual(CATALOG.pistes.map((p) => p.difficulty));
     expect([...new Set(n.lamps.flatMap((x) => x.lights))].sort()).toEqual(CATALOG.pistes.filter((p) => p.lit).map((p) => p.id));
   });
-  it('kamery jsou jen odkazy', () => { for (const c of zadov.cameras) expect(c).toMatchObject({ allowed: false, snapshot: null, pageUrl: `${LA}webcam.asp` }); for (const c of n.cameras) expect(zadov.cameras.map((x) => x.id)).toContain(c.id); });
+  it('kamery uvádějí jako zdroj web areálu', () => { for (const c of zadov.cameras) expect(c).toMatchObject({ pageUrl: `${LA}webcam.asp` }); for (const c of n.cameras) expect(zadov.cameras.map((x) => x.id)).toContain(c.id); });
   it('popis se vejde do vyhledávače', () => { expect(nastaveni.description.length).toBeLessThanOrEqual(160); expect(nastaveni.description).not.toMatch(/[<>"]/); });
 });

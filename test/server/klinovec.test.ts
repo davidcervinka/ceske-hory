@@ -32,8 +32,7 @@ describe('tabulky', () => {
     const net = JSON.parse(readFileSync(new URL('../../public/data/klinovec/sit.json', import.meta.url), 'utf8')) as Network;
     const key = (a: { id: string; code: string; name: string; difficulty?: string }[]) => a.map((x) => [x.id, x.code, x.name, x.difficulty].join('|')).sort();
     expect(key(net.pistes)).toEqual(key(CATALOG.pistes)); expect(key(net.lifts)).toEqual(key(CATALOG.lifts));
-    // Dámská a Přemostěná: areál neříká, kde kamera stojí, na mapě proto nejsou
-    const ids = klinovec.cameras.map((c) => c.id); expect(net.cameras.every((c) => ids.includes(c.id))).toBe(true); expect(net.cameras).toHaveLength(4);
+    const ids = klinovec.cameras.map((c) => c.id); expect(net.cameras.map((c) => c.id).sort()).toEqual(ids.sort());
   });
   it('neznámé slovo nebo slovo proti barvě znamená „nevíme“, ne zavřeno', () => {
     const one = (from: string, to: string, code: string) => { const r = parsePage(S.replace(from, to)); return [...r.lifts, ...r.pistes].find((x) => x.code === code)!.open; };
@@ -136,7 +135,7 @@ describe('načtení', () => {
     serve(); const { resort, sources, stations } = await klinovec.load(NOW), s = { generatedAt: NOW, resort, sources, serlich: null, stations: stations! };
     const [warm, bare] = [await renderOg(s, misto, NOW), await renderOg({ ...s, stations: [] }, misto, NOW)]; expect([...warm.subarray(0, 2)]).toEqual([0xff, 0xd8]); expect(warm.equals(bare)).toBe(false);
   });
-  it('kamery bez svolení nemají snímek a výšky sedí s čidly', () => {
-    expect(klinovec.cameras.every((c) => !c.allowed && c.snapshot === null && c.fogAt === undefined)).toBe(true); expect(misto.levels.nahore.elevation).toBe(1237); expect(misto.levels.dole.elevation).toBe(955);
+  it('podle kamer mlhu nepoznáváme a výšky sedí s čidly', () => {
+    expect(klinovec.cameras.every((c) => c.fogAt === undefined)).toBe(true); expect(misto.levels.nahore.elevation).toBe(1237); expect(misto.levels.dole.elevation).toBe(955);
   });
 });

@@ -8,6 +8,7 @@ import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { decode, text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { live } from './kamera.ts';
 import { calm, sentences } from './herlikovice.ts';
 import { pragueStamp } from './jizerky.ts';
 import { merge } from './spindl.ts';
@@ -222,7 +223,8 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Kamery běží přes netair.net; svolení ukazovat snímky nemáme, proto jen odkazy na stránku areálu. */
-const cam = (id: string, name: string, place: string): CameraDef => ({ id, name, place, pageUrl: `${PASEKY}/cs/ski-areal/kamery`, snapshot: null, allowed: false });
+const net = (id: string) => live(`https://cams-1.netair.net/paseky-nad-jizerou-${id}/embed.html`);
+const cam = (id: string, name: string, place: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place, pageUrl: `${PASEKY}/cs/ski-areal/kamery`, snapshot: null, allowed: false, ...x });
 
 export const paseky: Areal = {
   load,
@@ -233,5 +235,5 @@ export const paseky: Areal = {
     // 5 km jižně, výškou odpovídá spodku sjezdovek; teplotu neměří, bereme z ní jen sníh pro mapu. Dolní stanici lanovek žádné měření neodpovídá, tam platí předpověď
     { id: 'snih', name: 'Vysoké nad Jizerou', elevation: 695, wsi: '0-203-0-10501078001', rainWsi: null },
   ],
-  cameras: [cam('paseky-dole', 'LD Paseky, dolní stanice', 'u parkoviště P1'), cam('paseky', 'LD Paseky', 'lanovka Paseky'), cam('pizar-dole', 'LD Pizár, dolní stanice', 'u parkoviště P4'), cam('turisticka', 'Sjezdovka Turistická', 'Pizár'), cam('panorama', 'Panorama areálu', 'Skiareál Paseky')],
+  cameras: [cam('paseky-dole', 'LD Paseky, dolní stanice', 'u parkoviště P1', net('vlek-dolni-stanice')), cam('paseky', 'LD Paseky', 'lanovka Paseky', net('vlek-lanovka')), cam('pizar-dole', 'LD Pizár, dolní stanice', 'u parkoviště P4', net('pizar-dolni-stanice')), cam('turisticka', 'Sjezdovka Turistická', 'Pizár', net('pizar-bosna')), cam('panorama', 'Panorama areálu', 'Skiareál Paseky', net('vlek-garaz'))],
 };

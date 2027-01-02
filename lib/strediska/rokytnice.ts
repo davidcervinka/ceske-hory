@@ -5,6 +5,7 @@ import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { decode, text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { live as player } from './kamera.ts';
 import { merge } from './spindl.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
 
@@ -123,7 +124,8 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Kamery běží přes netair.net a holidayinfo.cz; svolení ukazovat snímky nemáme, proto jen odkazy na stránku areálu. */
-const cam = (id: string, name: string): CameraDef => ({ id, name, place: 'Nahoru Resort Rokytnice', pageUrl: `${SVAHY}#webkamery`, snapshot: null, allowed: false });
+const net = (id: string) => player(`https://cams-1.netair.net/nhr-rokytnice-nad-jizerou-${id}/embed.html`);
+const cam = (id: string, name: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place: 'Nahoru Resort Rokytnice', pageUrl: `${SVAHY}#webkamery`, snapshot: null, allowed: false, ...x });
 
 export const rokytnice: Areal = {
   load,
@@ -136,5 +138,5 @@ export const rokytnice: Areal = {
     // v Rokytnici stanice s otevřenými daty není; Harrachov je 6 km severozápadně, výškou odpovídá dolní stanici Horních Domků
     { id: 'dole', name: 'Harrachov', elevation: 675, wsi: '0-203-0-11606', rainWsi: '0-203-0-11606' },
   ],
-  cameras: [cam('lysa-hora', 'Lysá hora'), cam('zalomeny', 'Zalomený'), cam('kaprun', 'Kaprun'), cam('rokytnice-sjezdovka', 'Rokytnice, sjezdovka'), cam('rokytnice', 'Rokytnice')],
+  cameras: [cam('lysa-hora', 'Lysá hora', net('lysa-hora')), cam('zalomeny', 'Zalomený', net('zalomeny')), cam('kaprun', 'Kaprun', net('kaprun')), cam('rokytnice-sjezdovka', 'Rokytnice, sjezdovka'), cam('rokytnice', 'Rokytnice')],
 };

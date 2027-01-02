@@ -92,7 +92,7 @@ describe('načtení', () => {
     serve({ U: U.replace('>v provozu<', '>mimo provoz<') }); const r = await rokytnice.load(DAY);
     expect(all(r).every((x) => x.open === null)).toBe(true); expect(r.sources[0]).toMatchObject({ ok: false, error: expect.stringContaining('mimo provoz') });
   });
-  it('kamery jsou jen odkazy na web areálu', () => { expect(rokytnice.cameras.every((c) => !c.allowed && c.snapshot === null && c.pageUrl === 'https://rokytnice.nhr.cz/svahy#webkamery')).toBe(true); });
+  it('kamery uvádějí jako zdroj web areálu', () => { expect(rokytnice.cameras.every((c) => c.pageUrl === 'https://rokytnice.nhr.cz/svahy#webkamery')).toBe(true); });
 });
 
 describe('mapa', () => {

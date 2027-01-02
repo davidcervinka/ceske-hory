@@ -32,7 +32,7 @@ describe('tabulky', () => {
     const key = (a: { id: string; code: string; name: string; difficulty?: string }[]) => a.map((x) => [x.id, x.code, x.name, x.difficulty].join('|')).sort();
     expect(key(net.pistes)).toEqual(key(CATALOG.pistes)); expect(key(net.lifts)).toEqual(key(CATALOG.lifts));
     // Náměstíčko a Pstruží: web a mapa areálu uvádějí různou výšku, na mapě proto nejsou
-    const ids = plesivec.cameras.map((c) => c.id); expect(net.cameras.every((c) => ids.includes(c.id))).toBe(true); expect(net.cameras).toHaveLength(3);
+    const ids = plesivec.cameras.map((c) => c.id); expect(net.cameras.every((c) => ids.includes(c.id))).toBe(true); expect(net.cameras).toHaveLength(4);
     expect([...new Set(net.lamps.flatMap((x) => x.lights))].sort()).toEqual(CATALOG.pistes.filter((x) => x.lit).map((x) => x.id));
   });
   it('neznámé číslo znamená „nevíme“, ne zavřeno', () => {
