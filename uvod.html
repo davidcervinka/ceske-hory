@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+// Do ledna 2027 bylo na téhle adrese Deštné. Odkaz s jeho vrstvou, dnem, hodinou nebo kamerou proto pošleme na /destne.
+// Kdo sem naopak přišel přesměrováním (starý prohlížeč si mohl zapamatovat někdejší /destne → /), zůstane tady, jinak by se točil dokola.
+(function () {
+  var n = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  if (/[?&](vrstva|den|h|kamera)=/.test(location.search) && !(n && n.redirectCount)) location.replace('/destne' + location.search);
+})();
+</script>
+<title>Kam dnes na lyže: kde se jezdí, sníh a počasí | České hory</title>
+<meta name="description" content="Kde se dnes jezdí, kolik je otevřených sjezdovek a sněhu a který den vychází nejlíp. {{stredisek}} na jedné mapě, každé s vlastní živou 3D mapou.">
+<link rel="canonical" vite-ignore href="%VITE_SITE_URL%/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="cs_CZ">
+<meta property="og:site_name" content="České hory">
+<meta property="og:title" content="Kam dnes na lyže | České hory">
+<meta property="og:description" content="Kde se jezdí, kolik je sněhu a který den vychází nejlíp. {{stredisek}} na jedné mapě.">
+<meta property="og:url" content="%VITE_SITE_URL%/">
+<meta property="og:image" content="%VITE_SITE_URL%/api/og?stranka=uvod">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mapa Česka s lyžařskými středisky">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kam dnes na lyže | České hory">
+<meta name="twitter:description" content="Kde se jezdí, kolik je sněhu a který den vychází nejlíp.">
+<meta name="twitter:image" content="%VITE_SITE_URL%/api/og?stranka=uvod">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#8fb6dc">
+<script>
+// obloha podle denní doby a dotaz na přehled ještě před načtením čehokoli dalšího
+(function () {
+  var h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Prague', hour: '2-digit', hourCycle: 'h23' }).format(new Date());
+  var s = h < 6 || h > 17 ? 'noc' : h < 8 || h > 15 ? 'sero' : 'den';
+  var d = document.documentElement; d.dataset.sky = s; d.dataset.tone = s === 'den' ? 'light' : 'dark';
+  document.querySelector('meta[name="theme-color"]').content = s === 'den' ? '#7fb0de' : '#16223f';
+  window.__prehled = fetch('/api/prehled', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; });
+})();
+</script>
+<link rel="stylesheet" href="/src/uvod/uvod.css">
+</head>
+<body>
+<a class="skip" href="#seznam">Přejít na seznam středisek</a>
+<div class="sky">
+  <header class="top"><b class="brand">České hory</b><a class="pill" href="/destne">Hledáte Deštné?</a></header>
+  <div class="intro">
+    <div class="say">
+      <h1 id="title">Kam dnes na lyže?</h1>
+      <p id="answer" aria-live="polite">Zjišťuju, kde se jezdí…</p>
+      <p id="fresh"></p>
+    </div>
+    <div class="map" id="map">
+      <div class="plane"><img src="/src/uvod/cesko-760.webp" srcset="/src/uvod/cesko-760.webp 760w, /src/uvod/cesko-1400.webp 1400w" sizes="(max-width: 820px) 94vw, 760px" width="760" height="439" alt="" fetchpriority="high">{{tecky}}</div>
+      <div class="names" role="group" aria-label="Vybrat pohoří">{{pohori}}</div>
+      <a class="card" id="card" hidden></a>
+      <p class="legend" id="legend" aria-hidden="true"></p>
+    </div>
+  </div>
+  <svg class="drift" viewBox="0 0 1440 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26V15C150 3 330 1 520 9s330 13 520 5 270-14 400-6V26Z" fill="#fff"/></svg>
+</div>
+<main>
+  <div id="days" class="days" role="group" aria-label="Den"></div>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Na čem chcete jezdit"><button type="button" data-mode="sjezdovky" aria-pressed="true">Sjezdovky</button><button type="button" data-mode="bezky" aria-pressed="false">Běžky</button></div>
+    <label class="find"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Zm4.800-1.700L20 20"/></svg><input id="q" type="search" placeholder="Najít středisko" aria-label="Najít středisko" autocomplete="off" enterkeyhint="search"></label>
+    <div class="chips" role="group" aria-label="Výběr a řazení">
+      <button type="button" id="run" class="chip" aria-pressed="false">Jezdí se</button>
+      <button type="button" id="eve" class="chip" aria-pressed="false">I večer</button>
+      <label class="chip pick"><span class="sr">Pohoří</span><select id="hory"><option value="">Všechna pohoří</option>{{volby}}</select></label>
+      <label class="chip pick" id="sorts"><span class="sr">Seřadit</span><select id="sort"><option value="podminky">Podle podmínek</option><option value="sjezdovky">Nejvíc sjezdovek</option><option value="snih">Nejvíc sněhu</option><option value="hory">Podle pohoří</option></select></label>
+    </div>
+  </div>
+  <div class="heads" aria-hidden="true"><span>Středisko</span><span id="hday">Dnes</span><span>Sníh teď</span><span>Nahoře teď</span><span>Sjezdovky</span><span>Týden</span></div>
+  <ul id="seznam" class="list" data-ski="{{ski}}">
+{{seznam}}
+  </ul>
+  <p id="none" class="note" hidden>Tomuhle výběru teď nic neodpovídá. <button type="button" id="reset">Ukázat všechno</button></p>
+  <noscript><p class="note">Živé údaje potřebují JavaScript. Odkazy na střediska fungují i bez něj.</p></noscript>
+</main>
+<footer>
+  <p>Den hodnotíme podle provozu areálu, počasí nahoře i dole a výstrah ČHMÚ, stejně jako na stránce střediska. Kde stav neznáme, napíšeme to.</p>
+  <p>Provoz a sníh na sjezdovkách hlásí weby areálů, u části z nich data dodává www.holidayinfo.cz, © Sitour CZ. Úpravu stop hlásí Běžky v Orlických horách, Jizerská, o. p. s., a Krušnohorský klub. Měření a výstrahy jsou z ČHMÚ, předpověď z <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a>. Reliéf v mapě je z výškopisu DMR 5G, © <a href="https://geoportal.cuzk.gov.cz" rel="noopener">ČÚZK</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.cs" rel="noopener">CC BY 4.0</a>. Podrobné zdroje má každé středisko pod tlačítkem O datech.</p>
+  <p>Počítáme, kolikrát se stránka otevřela, bez cookies a přes službu Vercel.</p>
+</footer>
+<script type="module" src="/src/uvod/main.ts"></script>
+</body>
+</html>

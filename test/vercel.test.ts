@@ -19,6 +19,10 @@ it('neznámé jméno vrátí 404', async () => {
 it('neznámé středisko vrátí 404', async () => {
   for (const name of ['stav', 'predpoved', 'kamery', 'og']) expect((await fetch(`${base}/api?jmeno=${name}&misto=nikde`)).status).toBe(404);
 });
+it('přehled zná, neznámou stránku pro obrázek ne', async () => {
+  const r = await fetch(`${base}/api?jmeno=prehled&cast=1`); expect(r.status).toBe(200); expect(Object.keys(await r.json() as object)).toEqual(['generatedAt', 'places', 'missing']);
+  expect((await fetch(`${base}/api?jmeno=og&stranka=neni`)).status).toBe(404);
+});
 it('jiná metoda než GET vrátí 405', async () => {
   expect((await fetch(`${base}/api?jmeno=stav`, { method: 'POST' })).status).toBe(405);
 });

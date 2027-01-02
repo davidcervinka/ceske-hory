@@ -27,7 +27,7 @@ export const hreben: Stredisko = {
       { name: 'Velká Deštná, rozcestí u srubu', at: 'na Velké Deštné', x: -929, z: -677 }, { name: 'Masarykova chata', at: 'u Masarykovy chaty', x: -1972, z: -3295 },
     ],
     tips: [
-      { name: 'Pěticestí a Říčky', note: 'hřeben dál na jih', url: '/ricky?vrstva=bezky' }, { name: 'Deštné a okolí', note: 'stopy i zprávy Běžek Deštné', url: '/?vrstva=bezky' },
+      { name: 'Pěticestí a Říčky', note: 'hřeben dál na jih', url: '/ricky?vrstva=bezky' }, { name: 'Deštné a okolí', note: 'stopy i zprávy Běžek Deštné', url: '/destne?vrstva=bezky' },
     ],
   },
   sourceNote: '',

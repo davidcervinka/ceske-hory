@@ -6,6 +6,8 @@ import { reading } from '../../lib/chmu.ts';
 import { fixtureForecast } from '../../src/ui/fixture.ts';
 import { STREDISKA } from '../../src/strediska/index.ts';
 import { headline, measuredAt, pisteSnow, plural, renderOg, shown, temp } from '../../lib/og.ts';
+import { renderHome, words } from '../../lib/og-uvod.ts';
+import type { Overview } from '../../src/shared/prehled.ts';
 
 const at = (hhmm: string) => Date.parse(`2026-12-27T${hhmm}:00+01:00`);
 const make = (open: string[] | null, evening: string[] = []): Status => ({
@@ -57,4 +59,10 @@ it('stanice: sníh, jen když něco říká o areálu, jinak teploty', () => {
   expect(pick('klinovec', st('vrchol', 1236, null), st('dole', 955, null, 2, 'areal'))).toEqual(['teploty', 'vrchol', 'dole']);
   expect(pick('lipno', st('snih', 559, 0))).toEqual(['sníh']);
   expect(pick('bila', st('snih', 956, 0), st('snih', 593, 0))).toEqual(['teploty']); expect(pick('bila', st('snih', 956, 5), st('snih', 593, 0))).toEqual(['sníh', 'snih', 'snih']);
+});
+it('obrázek úvodní stránky bez dat nic netvrdí, s daty ano', async () => {
+  const none = words(null, at('10:00')); expect(none.title).toBe('Kam na lyže?'); expect(none.say).not.toMatch(/jezdí se v|nejezd/i);
+  const o: Overview = { generatedAt: at('10:00'), missing: [], places: (['pec', 'bila'] as const).map((slug) => ({ slug, at: at('10:00'), hours: '8:30–16:00', pistes: 9, snow: { pistes: null, nature: null }, temp: null, best: null, days: ['2026-12-27', '2026-12-28'].map((date) => ({ date, runs: 'jede' as const, level: 'dobre' as const, title: 'Dobrý den na lyže', brief: null, pistes: 5, rank: 1 })) })) };
+  expect(words(o, at('10:00'))).toMatchObject({ title: 'Kam dnes na lyže?', day: '2026-12-27' }); expect(words(o, at('10:00')).say).toContain('Nejlíp vychází'); expect(words(o, at('18:00')).title).toBe('Kam zítra na lyže?');
+  const img = await renderHome(o, at('10:00')), { width, height } = decode(img); expect([width, height]).toEqual([1200, 630]); expect(img.length).toBeLessThan(400_000);
 });

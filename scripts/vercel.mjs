@@ -41,7 +41,6 @@ await writeFile(`${OUT}/config.json`, JSON.stringify({
     // s otiskem obsahu v adrese (src/data-url.ts) se soubor nikdy nezmění
     { src: '/data/(.*)', has: [{ type: 'query', key: 'v' }], headers: cache('public, max-age=31536000, immutable'), continue: true },
     { src: '^/api/([a-z]+)$', dest: '/api?jmeno=$1' },
-    { src: '^/destne/?$', status: 308, headers: { location: '/' } },
     ...places.map(p => ({ src: `^/${p}/?$`, dest: `/${p}/index.html` })),
     { handle: 'filesystem' },
     { src: '/(.*)', status: 404, dest: '/404.html' },

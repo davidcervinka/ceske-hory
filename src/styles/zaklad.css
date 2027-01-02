@@ -1,0 +1,26 @@
+/* Společný základ: písma, barvy, obloha podle denní doby a drobnosti, které mají stejné stránka střediska (main.css) i úvodní (src/uvod/uvod.css). */
+@import '@fontsource-variable/anybody/standard.css';
+@import '@fontsource-variable/instrument-sans/standard.css';
+
+:root {
+  --ink: #17233a; --ink2: #52617a; --line: #dce3ec; --snow: #fff; --shade: #eef1f6;
+  --red: #e4312b; --blue: #2f6fed; --rain: #d43d78; --sun: #ffc83d; --good: #1e9e62;
+  --modra: #2563d9; --cervena: #de2f2a; --cerna: #15181f; --detska: #1e9e62;
+  --on: #17233a; --on2: #33425c; --halo: rgba(255, 255, 255, .55); --mist: rgba(208, 221, 235, .84);
+  --display: 'Anybody Variable', 'Arial Black', sans-serif; --text: 'Instrument Sans Variable', system-ui, sans-serif;
+  --gap: 28px; --panel: 372px; --sky: linear-gradient(#7fb0de, #dcebf6 62%, #fff);
+  color-scheme: light;
+}
+:root[data-tone='dark'] { --on: #fff; --on2: #dfe7f3; --halo: rgba(13, 22, 44, .5); --mist: rgba(17, 28, 58, .74); }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; } html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { font: 400 15px/1.45 var(--text); color: var(--ink); -webkit-tap-highlight-color: transparent; }
+:root[data-sky='sero'] { --sky: linear-gradient(#33456f, #a78ca6 55%, #f6c9a4); }
+:root[data-sky='noc'] { --sky: linear-gradient(#101b38, #243a66 70%, #3c5583); }
+h1, h2, h3, p, ul { margin: 0; padding: 0; } ul { list-style: none; }
+button, a.btn { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; box-shadow: 0 0 0 5px var(--ink); border-radius: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; top: -60px; left: 12px; z-index: 50; background: #fff; padding: 12px 16px; border-radius: 8px; color: var(--ink); } .skip:focus { top: 12px; }
+svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }

@@ -1,7 +1,7 @@
 import type { Stredisko } from './typy.ts';
 
 export const destne: Stredisko = {
-  slug: 'destne', path: '/', name: 'Deštné', region: 'v Orlických horách', at: 'v Deštném', from: 'z Deštného', mountains: 'Orlické hory',
+  slug: 'destne', path: '/destne', name: 'Deštné', region: 'v Orlických horách', at: 'v Deštném', from: 'z Deštného', mountains: 'Orlické hory',
   description: 'Živá 3D mapa Skicentra Deštné v Orlických horách: otevřené sjezdovky a lanovky, sníh a teplota z měření, předpověď po hodinách a šest webkamer.',
   web: { name: 'Skicentrum Deštné', host: 'destne.cz', url: 'https://destne.cz', news: 'https://destne.cz/aktuality' },
   center: { lat: 50.308, lon: 16.3715 }, size: 5120,

@@ -1,7 +1,7 @@
 // node scripts/og-sceny.mjs <středisko> [adresa dev serveru]  — vykreslí pozadí sdílecího obrázku do public/og/ (potřebuje běžící `pnpm dev`)
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-const slug = process.argv[2] ?? 'destne', base = `${process.argv[3] ?? 'http://localhost:5190'}/${slug === 'destne' ? '' : slug}`;
+const slug = process.argv[2] ?? 'destne', base = `${process.argv[3] ?? 'http://localhost:5190'}/${slug}`;
 const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 mkdirSync('public/og', { recursive: true });
 for (const [name, time, evening] of [['den', '2027-01-16T11:20:00+01:00', false], ['noc', '2027-01-16T19:00:00+01:00', true]]) {

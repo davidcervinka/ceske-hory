@@ -11,7 +11,7 @@ export type Mountains = (typeof MOUNTAINS)[number];
 
 export interface Stredisko {
   slug: Slug;
-  /** adresa na webu: '/', '/ricky', '/spindl', '/jested', '/jizerky', '/klinovec' */
+  /** adresa na webu, vždycky '/' a slug: '/destne', '/ricky'. Kořen webu je úvodní stránka s přehledem. */
   path: string;
   /** „Deštné“, „v Orlických horách“, „v Deštném“, „z Deštného“ */
   name: string; region: string; at: string; from: string;

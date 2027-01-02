@@ -10,8 +10,8 @@ import { byPath, isSlug, STREDISKA, type Slug } from '../src/strediska/index.ts'
 const WEB = /^(https:|http:\/\/www\.kbstopa\.cz\/)/;
 const read = <T>(slug: Slug, f: string) => JSON.parse(readFileSync(`public/data/${slug}/${f}`, 'utf8')) as T;
 describe('adresy', () => {
-  it('kořen a neznámá adresa vedou na Deštné', () => { for (const p of ['/', '/neni', '/index.html']) expect(byPath(p).slug).toBe('destne'); expect(byPath('/ricky/').slug).toBe('ricky'); expect(byPath('/spindl').slug).toBe('spindl'); });
-  it('stránka 404 nabízí všechna střediska', () => { const html = readFileSync('public/404.html', 'utf8'); for (const r of Object.values(STREDISKA)) expect(html).toContain(`<a href="${r.path}">${r.name}</a>`); });
+  it('každé středisko má adresu podle slugu, kořen žádnému nepatří', () => { for (const r of Object.values(STREDISKA)) expect(r.path).toBe(`/${r.slug}`); expect(byPath('/destne').slug).toBe('destne'); expect(byPath('/ricky/').slug).toBe('ricky'); expect(byPath('/spindl').slug).toBe('spindl'); expect(byPath('/neni').slug).toBe('destne'); });
+  it('stránka 404 nabízí všechna střediska', () => { const html = readFileSync('public/404.html', 'utf8'); for (const r of Object.values(STREDISKA)) expect(html).toContain(`<a href="${r.path}">${r.name}</a>`); expect(html).toContain('<a href="/">'); });
   it('slug z cizího vstupu', () => { expect(isSlug('ricky')).toBe(true); for (const x of ['constructor', '__proto__', '', null, undefined]) expect(isSlug(x)).toBe(false); });
 });
 describe.each(Object.keys(STREDISKA) as Slug[])('%s', (slug) => {

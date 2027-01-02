@@ -12,10 +12,11 @@ import type { Forecast, Nordic, StationReading, Status } from '../src/shared/typ
 import type { Slug, Stredisko } from '../src/strediska/typy.ts';
 import { prague, toMinutes } from './cas.ts';
 
-const W = 1200, H = 630, INK = '#17233A', SOFT = '#52617A', LINE = '#DCE3EC';
-type Style = Record<string, string | number>;
-interface Node { type: string; props: Record<string, unknown> }
-const el = (style: Style, ...children: (Node | string | null)[]): Node => ({ type: 'div', props: { style: { display: 'flex', ...style }, children: children.filter((c) => c !== null) } });
+export const W = 1200, H = 630, INK = '#17233A';
+const SOFT = '#52617A', LINE = '#DCE3EC';
+export type Style = Record<string, string | number>;
+export interface Node { type: string; props: Record<string, unknown> }
+export const el = (style: Style, ...children: (Node | string | null)[]): Node => ({ type: 'div', props: { style: { display: 'flex', ...style }, children: children.filter((c) => c !== null) } });
 
 /** Cesty jsou vypsané doslova, aby je sbalily i nástroje hostingu. */
 const FONTS = [
@@ -64,7 +65,7 @@ const SCENES: Record<Slug, { day: URL; night: URL }> = {
   hreben: { day: new URL('../public/og/hreben-den.jpg', import.meta.url), night: new URL('../public/og/hreben-noc.jpg', import.meta.url) },
   moninec: { day: new URL('../public/og/moninec-den.jpg', import.meta.url), night: new URL('../public/og/moninec-noc.jpg', import.meta.url) },
 };
-const DISPLAY = 'Anybody, Anybody Ext', TEXT = 'Instrument, Instrument Ext';
+export const DISPLAY = 'Anybody, Anybody Ext', TEXT = 'Instrument, Instrument Ext';
 let fonts: Promise<{ name: string; weight: 500 | 600 | 800; style: 'normal'; data: Buffer }[]> | undefined;
 const loadFonts = () => (fonts ??= Promise.all(FONTS.map(async (f) => ({ name: f.name, weight: f.weight, style: 'normal' as const, data: await readFile(f.url) }))));
 
@@ -125,7 +126,7 @@ function sky(now: number, at: { lat: number; lon: number }): { bg: string; dark:
 }
 /** Jednoduchá silueta hřebene, dokud není k dispozici vyrenderovaná scéna */
 const ridge = (dark: boolean): string => `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="300" viewBox="0 0 ${W} 300"><path d="M0 190L150 150 300 165 480 95 640 60 760 40 900 72 1040 110 1200 90V300H0z" fill="${dark ? '#54709A' : '#8FB2CD'}"/><path d="M0 240L180 215 330 180 520 130 700 118 860 160 1010 205 1200 185V300H0z" fill="${dark ? '#2A4168' : '#4E7597'}"/><path d="M560 300C600 235 640 180 690 119L740 128C725 190 735 245 760 300zM800 300C805 250 810 205 838 154L868 163C865 215 880 255 905 300z" fill="${dark ? '#B9CBE0' : '#FFFFFF'}"/></svg>`).toString('base64')}`;
-const jpeg = (u: URL): Promise<string | null> => readFile(u).then((b) => `data:image/jpeg;base64,${b.toString('base64')}`, () => null);
+export const jpeg = (u: URL): Promise<string | null> => readFile(u).then((b) => `data:image/jpeg;base64,${b.toString('base64')}`, () => null);
 
 /** Výška sněhu na otevřených sjezdovkách, když ji areál zveřejňuje: „35–75 cm“ */
 export function pisteSnow(s: Status): string | null {
@@ -162,13 +163,20 @@ export function shown(s: Status, r: Stredisko, onPistes: boolean): { warmth: boo
   return { warmth: false, stations: deep.length > 1 ? deep : [...deep, ...near.filter((x) => x.snowCm === null && x.owner !== 'areal' && x.temp !== null)] };
 }
 
+export const img = (src: string, style: Style): Node => ({ type: 'img', props: { src, style: { position: 'absolute', ...style }, width: style.width, height: style.height } });
+/** strom z el() → JPEG 1200 × 630 */
+export async function draw(tree: Node): Promise<Buffer> {
+  const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width: W, height: H, fonts: await loadFonts() });
+  // JPEG, protože WhatsApp náhled nad 600 KB nezobrazí a PNG s fotkou hory má přes 700
+  const out = new Resvg(svg, { fitTo: { mode: 'width', value: W }, font: { loadSystemFonts: false } }).render();
+  return Buffer.from(encode({ data: out.pixels, width: out.width, height: out.height }, 86).data);
+}
 export async function renderOg(s: Status, r: Stredisko, now = Date.now(), f: Forecast | null = null, n: Nordic | null = null): Promise<Buffer> {
   const { bg, dark, sun } = sky(now, r.center), scene = await jpeg(dark ? SCENES[r.slug].night : SCENES[r.slug].day), onPistes = pisteSnow(s), ink = dark ? '#FFFFFF' : INK;
   const { title, sub } = r.trailsOnly ? trailHeadline(n, r, now) : headline(s, now, f), by = `${r.trailsOnly ? 'Stopy' : 'Provoz'} podle ${r.web.host}`, { warmth, stations } = shown(s, r, !!onPistes), measured = measuredAt(stations);
   // bez jediné stanice zbývá předpověď teploty pro tuhle hodinu
   const guess = onPistes || stations.length || !f ? [] : (['nahore', 'dole'] as const).flatMap((l) => { const x = f.levels[l].hours.find((q) => q.t <= now && now < q.t + 3600_000); return x ? [column(l === 'nahore' ? 'Nahoře' : 'Dole', temp(x.temp), `${r.levels[l].elevation} m, předpověď`, true)] : []; });
   const when = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', weekday: 'long', day: 'numeric', month: 'long' }).format(now);
-  const img = (src: string, style: Style): Node => ({ type: 'img', props: { src, style: { position: 'absolute', ...style }, width: style.width, height: style.height } });
   const tree = el({ width: W, height: H, position: 'relative', flexDirection: 'column', justifyContent: 'space-between', backgroundImage: bg, fontFamily: TEXT },
     !scene && sun ? el({ position: 'absolute', left: sun.x - 62, top: sun.y - 62, width: 124, height: 124, borderRadius: 62, background: '#FFC83D' }) : null,
     scene ? img(scene, { left: 0, top: 0, width: W, height: H, objectFit: 'cover' }) : img(ridge(dark), { left: 0, top: 185, width: W, height: 300 }),
@@ -185,8 +193,5 @@ export async function renderOg(s: Status, r: Stredisko, now = Date.now(), f: For
       el({ justifyContent: 'space-between', fontSize: 22, fontWeight: 500, color: SOFT, marginTop: 16 },
         el({}, measured ? `Měření ${stations.some((x) => x.owner === 'areal') ? 'ČHMÚ a areálu' : 'ČHMÚ'} ${measured}. ${by}` : by),
         el({}, `${when}, ${prague(now).hhmm.replace(/^0/, '')}`))));
-  const svg = await satori(tree as unknown as Parameters<typeof satori>[0], { width: W, height: H, fonts: await loadFonts() });
-  // JPEG, protože WhatsApp náhled nad 600 KB nezobrazí a PNG s fotkou hory má přes 700
-  const out = new Resvg(svg, { fitTo: { mode: 'width', value: W }, font: { loadSystemFonts: false } }).render();
-  return Buffer.from(encode({ data: out.pixels, width: out.width, height: out.height }, 86).data);
+  return draw(tree);
 }
