@@ -70,7 +70,7 @@ describe('známý seznam', () => {
     const key = (a: { id: string; code: string; name: string; difficulty?: string }[]) => a.map((x) => [x.id, x.code, x.name, x.difficulty].join('|')).sort();
     expect(key(net.pistes)).toEqual(key(CATALOG.pistes));
     expect(key(net.lifts)).toEqual(key(CATALOG.lifts.filter((x) => x.code !== 'A13')));
-    expect(net.cameras).toEqual([]);
+    expect(net.cameras.map((c: { id: string }) => c.id).sort()).toEqual(pec.cameras.map((c) => c.id).sort());
   });
   it('sjezdovce s neznámou obtížností nechá barvu ze seznamu, novou bez obtížnosti nekreslí', () => {
     const a = toPistes([{ ...find(slopes(), '4a'), difficulty: 'freeride' }, { ...find(slopes(), '4a'), designation: '99a', difficulty: 'freeride' }], T);
@@ -188,8 +188,8 @@ describe('načtení', () => {
     expect(all(r).every((x) => x.open === null)).toBe(true); expect(r.resort.plan).toEqual([]);
     expect(r.sources[0]).toMatchObject({ ok: false, dataAt: AT, error: expect.stringContaining('2026-12-30 21:35') });
   });
-  it('kamery jen jako odkazy na stránky areálu', () => {
+  it('kamery uvádějí jako zdroj stránky areálu', () => {
     expect(pec.cameras).toHaveLength(5);
-    expect(pec.cameras.every((c) => !c.allowed && c.snapshot === null && /^https:\/\/www\.skiresort\.cz\/skiarealy\/[\w/-]+$/.test(c.pageUrl))).toBe(true);
+    expect(pec.cameras.every((c) => /^https:\/\/www\.skiresort\.cz\/skiarealy\/[\w/-]+$/.test(c.pageUrl))).toBe(true);
   });
 });

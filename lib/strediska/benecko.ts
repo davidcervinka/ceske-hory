@@ -10,6 +10,7 @@ import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { still } from './kamera.ts';
 import { eveningOn, parseEvening, state as word, type Evening } from './herlikovice.ts';
 import { pragueStamp } from './jizerky.ts';
 import { merge } from './spindl.ts';
@@ -173,7 +174,8 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Kamery běží přes holidayinfo.cz; svolení ukazovat snímky nemáme, proto jen odkaz na stránku areálu, kde jsou všechny. */
-const cam = (id: string, name: string, place: string): CameraDef => ({ id, name, place, pageUrl: `${BENECKO}/zima/webkamery/`, snapshot: null, allowed: false });
+const kam = (n: number) => still(`${BENECKO}/wp-content/uploads/webcams-mirror/kam_${n}.jpg`);
+const cam = (id: string, name: string, place: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place, pageUrl: `${BENECKO}/zima/webkamery/`, snapshot: null, allowed: false, ...x });
 
 export const benecko: Areal = {
   load,
@@ -183,5 +185,5 @@ export const benecko: Areal = {
     { id: 'snih', name: 'Hanapetrova paseka', elevation: 875, wsi: '0-203-0-10101019002', rainWsi: null },
     { id: 'snih', name: 'Vrchlabí', elevation: 482, wsi: '0-203-0-11637', rainWsi: null },
   ],
-  cameras: [cam('kejnos', 'Lanovka Kejnos', 'Skiareál Benecko'), cam('kejnos-2', 'Lanovka Kejnos, druhý záběr', 'Skiareál Benecko'), cam('family-arena', 'Family aréna', 'Skiareál Benecko'), cam('havrland', 'Havrland, vleky Béďa a Pepek', 'Skiareál Benecko')],
+  cameras: [cam('kejnos', 'Lanovka Kejnos', 'Skiareál Benecko'), cam('kejnos-2', 'Lanovka Kejnos, druhý záběr', 'Skiareál Benecko', kam(69)), cam('family-arena', 'Family aréna', 'Skiareál Benecko', kam(68)), cam('havrland', 'Havrland, vleky Béďa a Pepek', 'Skiareál Benecko', kam(66)), cam('hsk', 'Vlek HSK', 'Skiareál Benecko', kam(67))],
 };

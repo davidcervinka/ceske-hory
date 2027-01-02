@@ -7,6 +7,7 @@ import { cached, getText } from '../cache.ts';
 import { prague } from '../cas.ts';
 import { text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { live } from './kamera.ts';
 import { parseDays } from './kouty.ts';
 import { merge } from './spindl.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
@@ -167,7 +168,8 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Kamery jsou na jedné stránce areálu; svolení ukazovat snímky nemáme, proto jen odkazy. */
-const cam = (id: string, name: string, place = 'Horský resort Buková hora'): CameraDef => ({ id, name, place, pageUrl: `${BUKOVKA}/cz/novinky/kamery`, snapshot: null, allowed: false });
+const smart = (id: string) => live(`https://player.smartcams.cz/default.aspx?id=${id}`);
+const cam = (id: string, name: string, place = 'Horský resort Buková hora', x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place, pageUrl: `${BUKOVKA}/cz/novinky/kamery`, snapshot: null, allowed: false, ...x });
 
 export const bukovaHora: Areal = {
   load,
@@ -180,7 +182,7 @@ export const bukovaHora: Areal = {
     { id: 'snih', name: 'Štíty', elevation: 432, wsi: '0-203-0-41002039001', rainWsi: null },
   ],
   cameras: [
-    cam('cervena-voda', 'Červená Voda'), cam('cenkovice', 'Čenkovice'), cam('cervena-voda-bukova-hora', 'Červená Voda – Buková hora'),
-    cam('svitavska-dole', 'Svitavská, nástup', CENK), cam('svitavska-nahore', 'Svitavská, výstup', CENK), cam('trebovska-nahore', 'Třebovská, výstup', CENK),
+    cam('cervena-voda', 'Červená Voda'), cam('cenkovice', 'Čenkovice', CENK, smart('fab98b31-1af7-482d-aab8-b44624fd670a')), cam('cervena-voda-bukova-hora', 'Červená Voda – Buková hora', VODA, smart('18ff9a2b-b6da-4498-805a-9c4c81a263be')),
+    cam('svitavska-dole', 'Svitavská, nástup', CENK, smart('a382bb38-e446-49f4-8751-36d2a1f22917')), cam('svitavska-nahore', 'Svitavská, výstup', CENK, smart('35b633e0-78f8-492a-9f84-f1d8677477f8')), cam('trebovska-nahore', 'Třebovská, výstup', CENK, smart('ed4413ef-7f0d-4ec4-97c7-0aaffa7decb9')),
   ],
 };

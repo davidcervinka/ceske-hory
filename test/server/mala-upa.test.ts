@@ -78,7 +78,7 @@ describe('načtení', () => {
     serve(H.replace('dot-ico green-dot-ico">\nOtevřeno od 08:30 do 16:00', 'dot-ico">\nZavřeno')); const r = await malaUpa.load(at('10:00'));
     expect(all(r).every((x) => x.open === null)).toBe(true); expect(r.sources[0]).toMatchObject({ ok: false, error: expect.stringContaining('mimo provoz') });
   });
-  it('kamery jsou jen odkazy na web areálu', () => { expect(malaUpa.cameras).toHaveLength(4); expect(malaUpa.cameras.every((c) => !c.allowed && c.snapshot === null && c.pageUrl === 'https://www.skimu.cz/webkamery')).toBe(true); });
+  it('kamery uvádějí jako zdroj web areálu', () => { expect(malaUpa.cameras).toHaveLength(4); expect(malaUpa.cameras.every((c) => c.pageUrl === 'https://www.skimu.cz/webkamery')).toBe(true); });
 });
 
 describe('mapa', () => {

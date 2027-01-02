@@ -9,6 +9,7 @@ import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { decode, text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { still } from './kamera.ts';
 import { merge } from './spindl.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
 
@@ -232,7 +233,8 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Všechny kamery jsou na jedné stránce areálu; svolení ukazovat snímky zatím nemáme, proto jen odkazy. */
-const cam = (id: string, name: string, place: string): CameraDef => ({ id, name, place, pageUrl: `${MORAVA}/web-kamery`, snapshot: null, allowed: false });
+const SNIMKY = 'https://kamery.services.dolnimorava.cz/kamery/';
+const cam = (id: string, name: string, place: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place, pageUrl: `${MORAVA}/web-kamery`, snapshot: null, allowed: false, ...x });
 const SLAMENKA = 'Areál u Slaměnky', VISTA = 'Areál u hotelu Vista';
 
 export const dolniMorava: Areal = {
@@ -243,8 +245,8 @@ export const dolniMorava: Areal = {
     { id: 'stred', name: 'Slaměnka', elevation: 1105, wsi: '0-203-0-41001001001', rainWsi: '0-203-0-41001001001' },
   ],
   cameras: [
-    cam('sky-bridge', 'Sky Bridge 721', SLAMENKA), cam('sjezdovka-slamnik', 'Sjezdovka Slamník', SLAMENKA), cam('stezka-v-oblacich', 'Stezka v oblacích', SLAMENKA), cam('chata-slamenka', 'Chata Slaměnka a vrchol Slamník', SLAMENKA), cam('sneznik-a', 'Sjezdovka Sněžník A a Vyhlídková', SLAMENKA),
-    cam('sjezdovka-b-dojezd', 'Sjezdovka B, dojezd', VISTA), cam('sjezdovka-b', 'Sjezdovka B', VISTA), cam('sjezdovka-b-stred', 'Sjezdovka B, střed', VISTA), cam('mamutikuv-skipark', 'Mamutíkův skipark', VISTA),
+    cam('sky-bridge', 'Sky Bridge 721', SLAMENKA), cam('sjezdovka-slamnik', 'Sjezdovka Slamník', SLAMENKA), cam('stezka-v-oblacich', 'Stezka v oblacích', SLAMENKA, still(`${SNIMKY}vez.jpg`)), cam('chata-slamenka', 'Chata Slaměnka a vrchol Slamník', SLAMENKA, still(`${SNIMKY}slamnik.jpg`)), cam('sneznik-a', 'Sjezdovka Sněžník A a Vyhlídková', SLAMENKA, still(`${SNIMKY}Skalka1.jpg`)),
+    cam('sjezdovka-b-dojezd', 'Sjezdovka B, dojezd', VISTA), cam('sjezdovka-b', 'Sjezdovka B', VISTA, still(`${SNIMKY}Sjezdb.jpg`)), cam('sjezdovka-b-stred', 'Sjezdovka B, střed', VISTA, still(`${SNIMKY}Sjezdbsit.jpg`)), cam('mamutikuv-skipark', 'Mamutíkův skipark', VISTA, still(`${SNIMKY}detskypark.jpg`)),
     cam('slon', 'Sjezdovky Velký a Malý Slon', 'Areál U Slona'),
   ],
 };

@@ -128,6 +128,6 @@ describe('nastavení a mapa', () => {
     const pick = (a: { id: string; code: string }[]) => a.map(({ id, code }) => `${id} ${code}`).sort(); expect(pick(n.pistes)).toEqual(pick(CATALOG.pistes)); expect(pick(n.lifts)).toEqual(pick(CATALOG.lifts));
     expect(n.pistes.map((p) => [p.id, p.name, p.difficulty])).toEqual(CATALOG.pistes.map((p) => [p.id, p.name, p.difficulty]));
   });
-  it('kamery jsou jen odkazy', () => { for (const c of bukovaHora.cameras) expect(c).toMatchObject({ allowed: false, snapshot: null, pageUrl: 'https://www.skibukovka.cz/cz/novinky/kamery' }); for (const c of n.cameras) expect(bukovaHora.cameras.map((x) => x.id)).toContain(c.id); });
+  it('kamery uvádějí jako zdroj web areálu', () => { for (const c of bukovaHora.cameras) expect(c).toMatchObject({ pageUrl: 'https://www.skibukovka.cz/cz/novinky/kamery' }); for (const c of n.cameras) expect(bukovaHora.cameras.map((x) => x.id)).toContain(c.id); });
   it('popis se vejde do vyhledávače', () => expect(nastaveni.description.length).toBeLessThanOrEqual(160));
 });

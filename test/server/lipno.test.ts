@@ -133,5 +133,5 @@ describe('načtení', () => {
     expect(all(r)).toHaveLength(24); expect(all(r).every((x) => x.open === null)).toBe(true); expect(r.resort).toMatchObject({ hoursDay: DAY, hoursEvening: null, message: null });
     expect(r.sources[0]).toMatchObject({ ok: false, fetchedAt: null, dataAt: null, error: expect.stringContaining('503') });
   });
-  it('kamery jsou jen odkazy na web areálu', () => { expect(lipno.cameras.every((c) => !c.allowed && c.snapshot === null && c.pageUrl.startsWith('https://www.lipno.info/webkamery-na-lipne/'))).toBe(true); });
+  it('kamery uvádějí jako zdroj web areálu', () => { expect(lipno.cameras.every((c) => c.pageUrl.startsWith('https://www.lipno.info/webkamery-na-lipne/'))).toBe(true); });
 });

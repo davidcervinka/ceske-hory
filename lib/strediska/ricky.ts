@@ -134,7 +134,7 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Kamery provozuje ttnet.cz, panorama holidayinfo.cz. Svolení ukazovat snímky zatím nemáme, proto jen odkazy. */
-const ttnet = (id: string, name: string): CameraDef => ({ id, name, place: 'Ski centrum Říčky', pageUrl: `https://kamery.ttnet.cz/index.php?kamera=${id}`, snapshot: () => `https://kamery.ttnet.cz/img3/${id}.jpg`, allowed: false });
+const ttnet = (id: string, name: string): CameraDef => ({ id, name, place: 'Ski centrum Říčky', pageUrl: `https://kamery.ttnet.cz/index.php?kamera=${id}`, snapshot: () => `https://kamery.ttnet.cz/img3/${id}.jpg`, allowed: true });
 
 export const ricky: Areal = {
   load,

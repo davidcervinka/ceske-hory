@@ -50,5 +50,16 @@ describe.each(Object.keys(STREDISKA) as Slug[])('%s', (slug) => {
     for (const x of [...r.tours.items, ...r.tours.rules]) expect(x.url).toMatch(/^https:/); expect(areal.avalanche, 'bez lavinové předpovědi skialp neukazujeme').toMatch(/^https:/);
   });
   it('ví, pro které území platí výstrahy ČHMÚ', () => (r.polsko ? expect(areal.orp).toBeNull() : expect(areal.orp).toMatch(/^[1-8]\d{3}$/)));
-  it('kamery bez svolení nemají snímek ani video', () => { for (const c of areal.cameras) { expect(c.pageUrl).toMatch(WEB); if (!c.allowed) expect(c.fogAt).toBeUndefined(); } if (slug !== 'destne') expect(areal.cameras.some((c) => c.allowed)).toBe(false); });
+  it('kamery: buď je umíme ukázat, nebo na ně jen odkazujeme', () => {
+    for (const c of areal.cameras) {
+      const src = [c.snapshot?.(400), c.snapshot?.(1920), c.player].filter((x) => x != null); expect(c.pageUrl).toMatch(WEB);
+      if (!c.allowed) { expect(src, c.id).toEqual([]); expect(c.youtube).toBeUndefined(); expect(c.fogAt).toBeUndefined(); continue; }
+      expect(src.length > 0 || !!c.youtube, `${c.id} nemá odkud brát obraz`).toBe(true); if (c.player) expect(c.player).toMatch(/^https:/);
+      // obrázky z exports.holidayinfo.cz mají v adrese klíč vydaný areálu; bez souhlasu firmy Sitour na ně jen odkazujeme
+      for (const x of src) expect(x, c.id).not.toMatch(/holidayinfo|[?&]dc=/);
+      if (c.fogAt !== undefined) expect(slug, 'mlhu čteme jen z kamer v Deštném').toBe('destne');
+    }
+    expect(new Set(areal.cameras.map((c) => c.id)).size).toBe(areal.cameras.length);
+  });
+  it('kamery na mapě zná i server', () => { const net = read<Network>(slug, 'sit.json'); for (const c of net.cameras) expect(areal.cameras.find((x) => x.id === c.id), c.id).toBeDefined(); expect(new Set(net.cameras.map((c) => c.id)).size).toBe(net.cameras.length); });
 });

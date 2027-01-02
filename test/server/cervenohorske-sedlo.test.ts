@@ -119,6 +119,6 @@ describe('nastavení a mapa', () => {
     const pick = (a: { id: string; code: string; name: string }[]) => a.map(({ id, code, name }) => ({ id, code, name })); expect(pick(n.pistes)).toEqual(pick(CATALOG.pistes)); expect(pick(n.lifts)).toEqual(pick(CATALOG.lifts));
     expect(n.pistes.map((p) => p.difficulty)).toEqual(CATALOG.pistes.map((p) => p.difficulty)); expect([...new Set(n.lamps.flatMap((x) => x.lights))]).toEqual(['sjezdovka:3']); expect(CATALOG.pistes.filter((p) => p.lit).map((p) => p.id)).toEqual(['sjezdovka:3']);
   });
-  it('kamery jsou jen odkazy', () => { for (const c of cervenohorskeSedlo.cameras) expect(c).toMatchObject({ allowed: false, snapshot: null, pageUrl: 'https://cervenohorskesedlo.eu/webkamery/' }); for (const c of n.cameras) expect(cervenohorskeSedlo.cameras.map((x) => x.id)).toContain(c.id); });
+  it('kamery uvádějí jako zdroj web areálu', () => { for (const c of cervenohorskeSedlo.cameras) expect(c).toMatchObject({ pageUrl: 'https://cervenohorskesedlo.eu/webkamery/' }); for (const c of n.cameras) expect(cervenohorskeSedlo.cameras.map((x) => x.id)).toContain(c.id); });
   it('popis se vejde do vyhledávače', () => expect(misto.description.length).toBeLessThanOrEqual(160));
 });

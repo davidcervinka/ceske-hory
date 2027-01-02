@@ -10,6 +10,7 @@ import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { decode, text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { tube } from './kamera.ts';
 import { pragueStamp } from './jizerky.ts';
 import { parseDays } from './kouty.ts';
 import { merge } from './spindl.ts';
@@ -196,7 +197,8 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Kamery jsou na úvodní stránce areálu, část běží přes holidayinfo.cz a část přes YouTube; svolení ukazovat snímky nemáme, proto jen odkazy. */
-const cam = (id: string, name: string): CameraDef => ({ id, name, place: 'Ski Centrum Bublava', pageUrl: `${WEB}#webcamery`, snapshot: null, allowed: false });
+const yt = (name: string) => tube(WEB, new RegExp(`data-webcam-url="[^"]*/embed/([\\w-]{11})[^"]*"\\s+data-webcam-name="${name}"`));
+const cam = (id: string, name: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place: 'Ski Centrum Bublava', pageUrl: `${WEB}#webcamery`, snapshot: null, allowed: false, ...x });
 
 export const bublava: Areal = {
   load,
@@ -206,5 +208,5 @@ export const bublava: Areal = {
     { id: 'snih', name: 'Přebuz', elevation: 904, wsi: '0-203-0-11301106001', rainWsi: null },
     { id: 'snih', name: 'Jelení', elevation: 860, wsi: '0-203-0-11301156001', rainWsi: null },
   ],
-  cameras: [cam('ski-bublava', 'SKI-Bublava'), cam('bublava-sitour', 'Bublava-Sitour'), cam('nastupni', 'Nástupní stanice'), cam('vystupni', 'Výstupní stanice')],
+  cameras: [cam('ski-bublava', 'SKI-Bublava', yt('SKI-Bublava')), cam('bublava-sitour', 'Bublava-Sitour', yt('Bublava-Sitour')), cam('nastupni', 'Nástupní stanice'), cam('vystupni', 'Výstupní stanice', yt('Výstupní stanice'))],
 };

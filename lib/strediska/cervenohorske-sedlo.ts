@@ -8,6 +8,7 @@ import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { still } from './kamera.ts';
 import { parseDays } from './kouty.ts';
 import { merge } from './spindl.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
@@ -164,7 +165,9 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Kamery jsou na jedné stránce areálu; svolení ukazovat snímky nemáme, proto jen odkazy. */
-const cam = (id: string, name: string, place: string): CameraDef => ({ id, name, place, pageUrl: `${SEDLO}/webkamery/`, snapshot: null, allowed: false });
+/** snímek i přehrávač, jak je areál vkládá na svůj web */
+const wcl = (n: number) => ({ ...still(`https://www.webcamlive.cz/camera_image.php?idCamera=${n}&width=800`), player: `https://media.webcamlive.cz/webcamlive/play.html?autoplay=false&mute=true&id=cam${n}` });
+const cam = (id: string, name: string, place: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place, pageUrl: `${SEDLO}/webkamery/`, snapshot: null, allowed: false, ...x });
 
 export const cervenohorskeSedlo: Areal = {
   load,
@@ -175,5 +178,5 @@ export const cervenohorskeSedlo: Areal = {
     // přímo na sedle, ale jen sníh a déšť; teplotu tu ČHMÚ neměří, platí předpověď. Číslo na webu areálu nemá čas ani původ, proto ho nebereme.
     { id: 'snih', name: 'Červenohorské sedlo', elevation: 1010, wsi: '0-203-0-20404066002', rainWsi: null },
   ],
-  cameras: [cam('severni-svahy', 'Severní svahy', SEVER), cam('zluta', 'Žlutá sjezdovka', SEVER), cam('sedacka', 'Sedačka, nástup', SEVER)],
+  cameras: [cam('severni-svahy', 'Severní svahy', SEVER, wcl(559)), cam('zluta', 'Žlutá sjezdovka', SEVER, wcl(815)), cam('sedacka', 'Sedačka, nástup', SEVER)],
 };

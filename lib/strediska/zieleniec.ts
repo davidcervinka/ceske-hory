@@ -11,6 +11,7 @@ import type { Difficulty, Hours, LiftInfo, PisteInfo, SourceInfo, StationReading
 import { cached, getText } from '../cache.ts';
 import { prague, toMinutes } from '../cas.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { live } from './kamera.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
 
 export const STAV = 'https://winterpol.eu/trasy-i-wyciagi-zieleniec', RAPORT = 'https://winterpol.eu/skiraport/raportzieleniec.php';
@@ -116,7 +117,8 @@ async function load(now: number): Promise<ResortData> {
   };
 }
 
-const cam = (id: string, name: string, place: string, pageUrl: string): CameraDef => ({ id, name, place, pageUrl, snapshot: null, allowed: false });
+const webcamera = (c: string) => live(`https://player.webcamera.pl/${c}`);
+const cam = (id: string, name: string, place: string, pageUrl: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place, pageUrl, snapshot: null, allowed: false, ...x });
 export const zieleniec: Areal = {
   load,
   orp: null,   // výstrahy ČHMÚ v Polsku neplatí
@@ -127,5 +129,9 @@ export const zieleniec: Areal = {
     { id: 'snih', name: 'Deštné', elevation: 656, wsi: '0-203-0-11674', rainWsi: null },
   ],
   // svolení ukazovat obraz nemáme
-  cameras: [cam('winterpol', 'Kamery Winterpol', 'Winterpol', 'https://winterpol.eu/kamery-internetowe-zieleniec'), cam('gryglowka', 'Kamery Gryglówka', 'Gryglówka', 'https://gryglowka.pl/kamery-on-line/'), cam('arena', 'Kamery celé arény', 'Zieleniec Sport Arena', 'https://zieleniec.pl/kamery-online')],
+  cameras: [
+    ...([['w3-dole', 'W3, dolní stanice', 'zieleniec_cam_b059be'], ['w3-dole-2', 'W3, dolní stanice, druhý záběr', 'zieleniec_cam_79fa00'], ['w3-nahore', 'W3, horní stanice', 'skywind_cam_809945?new'], ['pasy', 'Lyžařská škola T&T, pásy', 'zieleniec_cam_8471bc'], ['w5', 'W5, od horní stanice', 'zieleniec_cam_e77d95'], ['w3-w4', 'Svah W3 a W4', 'zieleniec_cam_5a376f']] as const).map(([id, name, c]) => cam(id, name, 'Winterpol', 'https://winterpol.eu/kamery-internetowe-zieleniec', webcamera(c))),
+    ...([['g1-nahore', 'G1, pohled shora', 'd7a597'], ['g1-dole', 'G1, dolní stanice', 'b3fb22'], ['g1-dole-2', 'G1, dolní stanice, druhý záběr', 'a7853c'], ['g5-nahore', 'G5, horní stanice', 'b6a37f?new'], ['g5-dole', 'G5 Grapa a G4, dolní stanice', 'ea967d?new']] as const).map(([id, name, c]) => cam(id, name, 'Gryglówka', 'https://gryglowka.pl/kamery-on-line/', webcamera(`gryglowka_cam_${c}`))),
+    cam('arena', 'Kamery celé arény', 'Zieleniec Sport Arena', 'https://zieleniec.pl/kamery-online'),
+  ],
 };

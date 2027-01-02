@@ -60,7 +60,7 @@ Další česká střediska budou přibývat. [Jak přidat další](#další-stř
 - **Mlha podle kamer:** kde na snímcích zmizí obrysy, zahalí se i mapa.
 - **Běžky** (Orlické hory): kdy kudy projela rolba, kde rolby právě jsou a poslední zprávy z hor.
 - **Jizerská magistrála:** poslední zpráva o úpravě, odkud a kudy je upraveno a na co si dát pozor.
-- **Webkamery** tam, kde s nimi areál souhlasí, jinde odkaz na jeho web.
+- **Webkamery** přímo v mapě: snímky se obnovují každou minutu, živá videa se pustí po klepnutí. Kde obraz ukázat neumíme nebo nesmíme, je odkaz na web areálu.
 - **Sdílení:** odkaz na konkrétní den a hodinu a obrázek do zpráv.
 - **Bez signálu:** kdo už na stránce jednou byl, otevře si ji na svahu i offline s posledním známým stavem.
 
@@ -141,11 +141,12 @@ Postup:
 
 1. Zapište soubory a přidejte středisko do obou `index.ts`.
 2. Mapa: `STREDISKO=<slug> bash scripts/fetch.sh` stáhne podklady, `STREDISKO=<slug> python3 scripts/bake.py` z nich vyrobí `public/data/<slug>/`.
-3. Pozadí náhledu odkazu: při běžícím `pnpm dev` spusťte `node scripts/og-sceny.mjs <slug>`.
-4. Dopište středisko do `public/404.html`, do tabulky nahoře a do `.github/ISSUE_TEMPLATE/chyba.yml`. Na úvodní stránku se přidá samo.
-5. `pnpm test` ověří, že nastavení sedí s mapou.
+3. Kamery: odkud se bere obraz, je v `lib/strediska/<slug>.ts` (pomůcky v `lib/strediska/kamera.ts`). Místo na mapě určí `_sit.py`, nebo řádek ve `scripts/kamery.mjs` a `node scripts/kamery.mjs`.
+4. Pozadí náhledu odkazu: při běžícím `pnpm dev` spusťte `node scripts/og-sceny.mjs <slug>`.
+5. Dopište středisko do `public/404.html`, do tabulky nahoře a do `.github/ISSUE_TEMPLATE/chyba.yml`. Na úvodní stránku se přidá samo.
+6. `pnpm test` ověří, že nastavení sedí s mapou.
 
-Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z kamer ukazujeme, jen když s tím areál souhlasí (`allowed: true`). Kdo zná svoje hory a ví, odkud brát spolehlivá data, ať se ozve v Issues.
+Dvě podmínky: provoz se musí číst z veřejné stránky areálu a kamery ukazujeme, jen když s tím areál souhlasí (`allowed: true`). Snímky z `exports.holidayinfo.cz` patří firmě Sitour a adresa obsahuje klíč areálu, proto na ně zatím jen odkazujeme. Kdo zná svoje hory a ví, odkud brát spolehlivá data, ať se ozve v Issues.
 
 ## Odkud jsou data
 

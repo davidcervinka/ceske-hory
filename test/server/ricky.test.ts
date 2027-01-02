@@ -90,9 +90,9 @@ describe('mapa a nastavení', () => {
     expect(pick(net.pistes)).toEqual(pick(CATALOG.pistes)); expect(pick(net.lifts)).toEqual(pick(CATALOG.lifts));
     expect(net.pistes.map((p) => p.difficulty)).toEqual(CATALOG.pistes.map((p) => p.difficulty));
   });
-  it('kamery z mapy zná i server a žádná se neukazuje bez svolení', () => {
+  it('kamery z mapy zná i server a odkazem zbývá jen panorama', () => {
     for (const c of net.cameras) expect(ricky.cameras.find((x) => x.id === c.id)?.name).toBe(c.name);
-    expect(ricky.cameras.some((c) => c.allowed)).toBe(false);
+    expect(ricky.cameras.filter((c) => !c.allowed).map((c) => c.id)).toEqual(['panorama']);
   });
   it('střed desky sedí s terénem a popis se vejde do náhledu', () => {
     const s = nastaveni, t = read('teren.json');

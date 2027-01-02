@@ -207,7 +207,7 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Kamery jsou na jedné stránce areálu; svolení ukazovat snímky nemáme, proto jen odkazy. */
-const cam = (id: string, name: string, place = 'Triangl'): CameraDef => ({ id, name, place, pageUrl: `${KUNCICE}/webkamery`, snapshot: null, allowed: false });
+const cam = (id: string, name: string, n: number, place = 'Triangl'): CameraDef => ({ id, name, place, pageUrl: `${KUNCICE}/webkamery`, snapshot: (w) => `${KUNCICE}/storage/webcams/${n}${w <= 400 ? '-thumb' : ''}.webp`, allowed: true });
 
 export const kuncice: Areal = {
   load,
@@ -218,5 +218,5 @@ export const kuncice: Areal = {
     // sníh v údolí pro mapu; 8 km jihovýchodně
     { id: 'snih', name: 'Františkov', elevation: 548, wsi: '0-203-0-41001034001', rainWsi: null },
   ],
-  cameras: [cam('triangl-dole', 'Dolní stanice lanovky Triangl'), cam('triangl-nahore', 'Horní stanice lanovky Triangl'), cam('triangl-parkoviste', 'Parkoviště u Trianglu'), cam('hajovna', 'Areál Hájovna', 'Hájovna'), cam('skola', 'Lyžařská škola', 'Hájovna')],
+  cameras: [cam('triangl-dole', 'Dolní stanice lanovky Triangl', 2), cam('triangl-nahore', 'Horní stanice lanovky Triangl', 1), cam('triangl-parkoviste', 'Parkoviště u Trianglu', 3), cam('hajovna', 'Areál Hájovna', 4, 'Hájovna'), cam('skola', 'Lyžařská škola', 6, 'Hájovna')],
 };

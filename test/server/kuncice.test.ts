@@ -137,6 +137,6 @@ describe('mapa a kamery', () => {
     const lift = (id: string) => n.lifts.find((x) => x.id === id)!.line, near = (a: [number, number], b: [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     for (const x of n.pistes) { const l = lift(/^[12]$/.test(x.code) ? 'vlek:h' : 'vlek:t'), pts = x.lines.flat(); expect(Math.min(...pts.map((q) => near(q, l[0]!))), `${x.code} dole`).toBeLessThan(40); expect(Math.min(...pts.map((q) => near(q, l.at(-1)!))), `${x.code} nahoře`).toBeLessThan(60); }
   });
-  it('kamery jsou jen odkazy a na mapě stojí jen ty, u kterých areál říká kde', () => { for (const c of kuncice.cameras) expect(c).toMatchObject({ allowed: false, snapshot: null, pageUrl: 'https://skikuncice.cz/webkamery' }); for (const c of n.cameras) expect(kuncice.cameras.map((x) => x.id)).toContain(c.id); expect(n.cameras.some((c) => c.id === 'skola')).toBe(false); });
+  it('kamery uvádějí jako zdroj web areálu a na mapě stojí jen ty, u kterých víme kde', () => { for (const c of kuncice.cameras) expect(c).toMatchObject({ pageUrl: 'https://skikuncice.cz/webkamery' }); for (const c of n.cameras) expect(kuncice.cameras.map((x) => x.id)).toContain(c.id); expect(n.cameras.some((c) => c.id === 'skola')).toBe(false); });
   it('stanice z hřebene neplatí za sjezdovky', () => expect(kuncice.stations.map((s) => s.id)).toEqual(['vrchol', 'snih']));
 });

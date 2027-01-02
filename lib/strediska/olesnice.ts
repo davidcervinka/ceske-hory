@@ -12,6 +12,7 @@ import { cached, get, getText, tidy } from '../cache.ts';
 import { prague } from '../cas.ts';
 import { text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { live } from './kamera.ts';
 import { word } from './kralicak.ts';
 import { parseDays, parseSpan } from './zdobnice.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
@@ -106,5 +107,5 @@ export const olesnice: Areal = {
     { id: 'snih', name: 'Deštné', elevation: 656, wsi: '0-203-0-11674', rainWsi: null },
   ],
   // areál je nijak nepopisuje a svolení ukazovat obraz nemáme
-  cameras: ['1', '2'].map((n): CameraDef => ({ id: `kamera-${n}`, name: `Webkamera ${n}`, place: 'Skiareál Olešnice', pageUrl: KAMERY, snapshot: null, allowed: false })),
+  cameras: (['SkiOlesnice2', 'SkiOlesnice'] as const).map((dir, i): CameraDef => ({ id: `kamera-${i + 1}`, name: `Webkamera ${i + 1}`, place: 'Skiareál Olešnice', pageUrl: KAMERY, snapshot: null, ...live(`https://rtmp-live.cz:8443/cameras/${dir}/cam01.html`), allowed: true })),
 };

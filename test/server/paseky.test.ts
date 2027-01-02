@@ -135,7 +135,7 @@ describe('načtení', () => {
   it('záhlaví „mimo provoz“ a otevřené tabulky si odporují: nevíme', async () => {
     serve({ S: swap('picto-switch-on', 'picto-switch-off') }); const r = await paseky.load(T); expect(all(r).every((x) => x.open === null)).toBe(true); expect(r.sources[0]).toMatchObject({ ok: false, error: expect.stringContaining('mimo provoz') });
   });
-  it('kamery jsou jen odkazy na web areálu', () => { expect(paseky.cameras.every((c) => !c.allowed && c.snapshot === null && c.pageUrl === 'https://www.skipaseky.cz/cs/ski-areal/kamery')).toBe(true); });
+  it('kamery uvádějí jako zdroj web areálu', () => { expect(paseky.cameras.every((c) => c.pageUrl === 'https://www.skipaseky.cz/cs/ski-areal/kamery')).toBe(true); });
 });
 
 describe('provoz podle hodin', () => {

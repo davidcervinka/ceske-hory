@@ -7,6 +7,7 @@ import type { Difficulty, Hours, LiftInfo, PisteInfo, SourceInfo } from '../../s
 import { cached, getText } from '../cache.ts';
 import { text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { still } from './kamera.ts';
 import { message } from './rokytnice.ts';
 import { merge } from './spindl.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
@@ -98,7 +99,7 @@ async function load(): Promise<ResortData> {
 }
 
 /** Snímky má areál zčásti ze systému Holidayinfo a svolení je ukazovat nemáme, proto jen odkazy. Teploty pod nimi nemají čas měření, takže je nepřebíráme. */
-const cam = (id: string, name: string): CameraDef => ({ id, name, place: 'Skiareál Malá Úpa', pageUrl: `${SKIMU}/webkamery`, snapshot: null, allowed: false });
+const cam = (id: string, name: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place: 'Skiareál Malá Úpa', pageUrl: `${SKIMU}/webkamery`, snapshot: null, allowed: false, ...x });
 
 export const malaUpa: Areal = {
   load,
@@ -110,5 +111,5 @@ export const malaUpa: Areal = {
     // 9 km jihozápadně nad Pecí
     { id: 'snih', name: 'Richtrovy boudy', elevation: 1222, wsi: '0-203-0-10102002001', rainWsi: null },
   ],
-  cameras: [cam('pomezky-dole', 'Pomezky, dolní stanice'), cam('pomezky-nahore', 'Pomezky, horní stanice'), cam('kostel-400', 'U Kostela, sjezdovka 400'), cam('kostel-nahore', 'U Kostela, horní stanice')],
+  cameras: [cam('pomezky-dole', 'Pomezky, dolní stanice', still(`${SKIMU}/cameras/3092.jpg`)), cam('pomezky-nahore', 'Pomezky, horní stanice', still(`${SKIMU}/cameras/pomezkytop.jpg`)), cam('kostel-400', 'U Kostela, sjezdovka 400', still(`${SKIMU}/cameras/3093.jpg`)), cam('kostel-nahore', 'U Kostela, horní stanice')],
 };

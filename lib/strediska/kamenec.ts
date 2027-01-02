@@ -9,6 +9,7 @@ import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { decode, text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { live, still } from './kamera.ts';
 import { pragueStamp } from './jizerky.ts';
 import { merge } from './spindl.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
@@ -162,12 +163,12 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Všechny tři kamery jsou na jedné stránce areálu; svolení ukazovat snímky nemáme, proto jen odkazy. */
-const cam = (id: string, name: string): CameraDef => ({ id, name, place: 'Skiareál Kamenec', pageUrl: `${KAMENEC}/kamery`, snapshot: null, allowed: false });
+const cam = (id: string, name: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place: 'Skiareál Kamenec', pageUrl: `${KAMENEC}/kamery`, snapshot: null, allowed: false, ...x });
 
 export const kamenec: Areal = {
   load,
   orp: '5104',   // Jilemnice, ověřeno bodovým dotazem do ČÚZK u obou stanic vleku
   // Teplotu měří areál sám nahoře i dole. ČHMÚ má poblíž jen srážkoměrnou stanici, z ní bereme přírodní sníh; leží necelé dva kilometry od areálu a skoro stejně vysoko jako vršek.
   stations: [{ id: 'snih', name: 'Vysoké nad Jizerou', elevation: 695, wsi: '0-203-0-10501078001', rainWsi: null }],
-  cameras: [cam('panorama', 'Panorama od horní stanice'), cam('vrch', 'Webkamera na vrchu Kamenec'), cam('pohled', 'Pohled z Kamence')],
+  cameras: [cam('panorama', 'Panorama od horní stanice', live('https://cams-1.netair.net/jablonec-nad-jizerou-kamenec-1/embed.html')), cam('vrch', 'Webkamera na vrchu Kamenec', still('https://www.hydronet.cz/kokrhac/now.jpg')), cam('pohled', 'Pohled z Kamence', still('https://www.hydronet.cz/jablonecek/now.jpg'))],
 };

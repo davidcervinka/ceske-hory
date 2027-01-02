@@ -9,6 +9,7 @@ import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { live } from './kamera.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
 
 export const LIPNO = 'https://www.lipno.info', TRATE = `${LIPNO}/zazitky/sjezdovky-na-lipne.html`, LANOVKY = `${LIPNO}/zazitky/lanove-drahy.html`;
@@ -185,7 +186,7 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Kamery běží přes holidayinfo.cz; svolení ukazovat snímky nemáme, proto jen odkazy. */
-const cam = (id: string, name: string, page: string): CameraDef => ({ id, name, place: 'Skiareál Lipno', pageUrl: `${LIPNO}/webkamery-na-lipne/${page}.html`, snapshot: null, allowed: false });
+const cam = (id: string, name: string, page: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place: 'Skiareál Lipno', pageUrl: `${LIPNO}/webkamery-na-lipne/${page}.html`, snapshot: null, allowed: false, ...x });
 
 export const lipno: Areal = {
   load,
@@ -194,6 +195,6 @@ export const lipno: Areal = {
   stations: [{ id: 'snih', name: 'Vyšší Brod', elevation: 559, wsi: '0-203-0-11549', rainWsi: null }],
   cameras: [
     cam('express-nahore', 'Výstup lanovky Lipno Express', '10-vystup-lanovky-lipno-express'), cam('yetti', 'Restaurant U Yettiho', '14-restaurant-u-yettiho'), cam('stezka', 'Stezka korunami stromů', '5-stezka-korunami-stromu'),
-    cam('areal', 'Areál Lipno', '15-areal-lipno'), cam('kralovstvi-lesa', 'Království lesa', '13-kralovstvi-lesa'),
+    cam('areal', 'Areál Lipno', '15-areal-lipno'), cam('kralovstvi-lesa', 'Království lesa', '13-kralovstvi-lesa', live('https://g0.ipcamlive.com/player/player.php?alias=5afd345fa07a3')),
   ],
 };

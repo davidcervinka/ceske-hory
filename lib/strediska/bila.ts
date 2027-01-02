@@ -10,6 +10,7 @@ import { prague, toMinutes } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { still } from './kamera.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
 
 export const BILA = 'https://www.skibila.cz', STAV = `${BILA}/zima/aktualni-stav/`, UPRAVENO = `${BILA}/wp-json/wp/v2/pages/134?_fields=modified_gmt`;
@@ -220,7 +221,9 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Všechny kamery jsou na jedné stránce a běží přes holidayinfo.cz; svolení ukazovat snímky nemáme, proto jen odkazy. */
-const cam = (id: string, name: string): CameraDef => ({ id, name, place: 'Ski areál Bílá', pageUrl: `${BILA}/online-kamery/`, snapshot: null, allowed: false });
+/** Dvojka (Jižní) a čtyřka (vrchol) 2. 1. 2027 nefungovaly: jedna ukazovala starý noční snímek, druhá jen oznámení. Zůstávají proto odkazem. */
+const shot = (n: number) => still(`${BILA}/wp-content/themes/custom/cams/kamery_${n}_odkaz_na_aktualizovany_obrazek.jpg`);
+const cam = (id: string, name: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place: 'Ski areál Bílá', pageUrl: `${BILA}/online-kamery/`, snapshot: null, allowed: false, ...x });
 
 export const bila: Areal = {
   load,
@@ -231,5 +234,5 @@ export const bila: Areal = {
     // přímo v Bílé žádná stanice není; Polaň leží 2,5 km východně v bočním údolí, o 73 m výš než dolní stanice
     { id: 'dole', name: 'Polaň', elevation: 613, wsi: '0-203-0-20301006002', rainWsi: null },
   ],
-  cameras: [cam('panorama', 'Bílá panorama'), cam('dolni-stanice', 'Spodní stanice lanové dráhy'), cam('jizni', 'Jižní sjezdovka a parkoviště'), cam('skola', 'Škola Sun Ski'), cam('vrchol', 'Vrchol hory Zbojnická')],
+  cameras: [cam('panorama', 'Bílá panorama', shot(0)), cam('dolni-stanice', 'Spodní stanice lanové dráhy', shot(1)), cam('jizni', 'Jižní sjezdovka a parkoviště'), cam('skola', 'Škola Sun Ski', shot(3)), cam('vrchol', 'Vrchol hory Zbojnická')],
 };

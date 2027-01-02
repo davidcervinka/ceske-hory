@@ -125,5 +125,5 @@ describe('načtení', () => {
     expect(r.sources[0]).toMatchObject({ ok: false, fetchedAt: null, dataAt: null, error: expect.stringContaining('503') });
   });
   it('sdílecí obrázek se vykreslí', async () => { serve(); const jpg = await renderOg(status(await spicak.load(NOW), NOW), misto, NOW); expect([...jpg.subarray(0, 2)]).toEqual([0xff, 0xd8]); });
-  it('kamery jsou jen odkazy a výšky sedí se stanicemi', () => { expect(spicak.cameras.every((c) => !c.allowed && c.snapshot === null && c.fogAt === undefined)).toBe(true); expect(misto.levels.nahore.elevation).toBe(1200); expect(misto.levels.dole.elevation).toBe(864); });
+  it('podle kamer mlhu nepoznáváme a výšky sedí se stanicemi', () => { expect(spicak.cameras.every((c) => c.fogAt === undefined)).toBe(true); expect(misto.levels.nahore.elevation).toBe(1200); expect(misto.levels.dole.elevation).toBe(864); });
 });

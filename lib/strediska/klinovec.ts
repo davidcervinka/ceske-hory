@@ -8,6 +8,7 @@ import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { live } from './kamera.ts';
 import { merge } from './spindl.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
 
@@ -206,7 +207,8 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Kamery jsou na jedné stránce areálu; svolení ukazovat snímky nemáme, proto jen odkazy. */
-const cam = (id: string, name: string, place: string): CameraDef => ({ id, name, place, pageUrl: `${KLINOVEC}/zive-vysilani-webkamer/`, snapshot: null, allowed: false });
+const CRONY = 'https://stream.mycrony.cz/webcam/';
+const cam = (id: string, name: string, place: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place, pageUrl: `${KLINOVEC}/zive-vysilani-webkamer/`, snapshot: null, allowed: false, ...x });
 
 export const klinovec: Areal = {
   load,
@@ -215,7 +217,7 @@ export const klinovec: Areal = {
   // sníh Klínovec neměří a nejbližší stanice, která ho měří, je přes dvanáct kilometrů daleko a o 400 metrů níž
   stations: [{ id: 'vrchol', name: 'Klínovec', elevation: 1236, wsi: '0-203-0-11420', rainWsi: '0-203-0-11420' }],
   cameras: [
-    cam('vrchol', 'Vrchol', SEVER), cam('damska', 'Dámská', SEVER), cam('premostena', 'Přemostěná', SEVER), cam('miniareal', 'Miniareál', SEVER),
-    cam('jachymovska', 'Jáchymovská, střed sjezdovky', JIH), cam('hugo', 'Dětský park u Huga', JIH),
+    cam('vrchol', 'Vrchol', SEVER), cam('damska', 'Dámská', SEVER), cam('premostena', 'Přemostěná', SEVER, live(`${CRONY}premostena.m3u8`)), cam('miniareal', 'Miniareál', SEVER, live(`${CRONY}miniareal.m3u8`)),
+    cam('jachymovska', 'Jáchymovská, střed sjezdovky', JIH, live(`${CRONY}klinovec_ptz4_jach.m3u8`)), cam('hugo', 'Dětský park u Huga', JIH, live(`${CRONY}hugopark.m3u8`)),
   ],
 };

@@ -8,6 +8,7 @@ import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { text as plain } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { still } from './kamera.ts';
 import { pragueStamp } from './jizerky.ts';
 import { merge } from './spindl.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
@@ -219,7 +220,9 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Kamery běží přes holidayinfo.cz; svolení ukazovat snímky nemáme, proto jen odkazy. */
-const cam = (id: string, name: string, place: string): CameraDef => ({ id, name, place, pageUrl: `${HERLIKOVICE}/zima/webkamery/`, snapshot: null, allowed: false });
+/** výřez ze snímku, který areál drží na svém webu a průběžně ho přepisuje */
+const shot = (hash: string) => still(`${HERLIKOVICE}/media/thumbs/cache/${hash}_gallery_1-1.jpg`);
+const cam = (id: string, name: string, place: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place, pageUrl: `${HERLIKOVICE}/zima/webkamery/`, snapshot: null, allowed: false, ...x });
 
 export const herlikovice: Areal = {
   load,
@@ -229,5 +232,5 @@ export const herlikovice: Areal = {
     { id: 'snih', name: 'Hanapetrova paseka', elevation: 875, wsi: '0-203-0-10101019002', rainWsi: null },
     { id: 'snih', name: 'Vrchlabí', elevation: 482, wsi: '0-203-0-11637', rainWsi: null },
   ],
-  cameras: [cam('zaly-nahore', 'Žalý, horní stanice', HERL), cam('zaly-dole', 'Žalý, dolní stanice', HERL), cam('bubakov-nahore', 'Bubákov, horní stanice', BUB), cam('bubakov-dole', 'Bubákov, dolní stanice', BUB)],
+  cameras: [cam('zaly-nahore', 'Žalý, horní stanice', HERL, shot('558aa764da06615ab7cfbbc3e3fb909b')), cam('zaly-dole', 'Žalý, dolní stanice', HERL, shot('6c9e5850ec98dd27e0b662929def36ef')), cam('bubakov-nahore', 'Bubákov, horní stanice', BUB, shot('ec5837d088f4b653ce8f59146a9638b1')), cam('bubakov-dole', 'Bubákov, dolní stanice', BUB, shot('a1610d733b9e8e9e99802093618f0573'))],
 };

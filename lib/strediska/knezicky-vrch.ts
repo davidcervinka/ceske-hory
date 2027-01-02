@@ -9,6 +9,7 @@ import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { text as plain } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { live, tube } from './kamera.ts';
 import { sentences } from './herlikovice.ts';
 import { merge } from './spindl.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
@@ -131,7 +132,7 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Obě kamery jsou přímo na stránce se stavem; svolení ukazovat obraz nemáme, proto jen odkaz. Kde stojí, říká mapa areálu jen u první. */
-const cam = (id: string, name: string): CameraDef => ({ id, name, place: 'Kněžický vrch', pageUrl: STAV, snapshot: null, allowed: false });
+const cam = (id: string, name: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place: 'Kněžický vrch', pageUrl: STAV, snapshot: null, allowed: false, ...x });
 
 export const knezickyVrch: Areal = {
   load,
@@ -142,5 +143,5 @@ export const knezickyVrch: Areal = {
     // jen přírodní sníh pro mapu: stojí 6 km daleko a výš než celý areál
     { id: 'snih', name: 'Hanapetrova paseka', elevation: 875, wsi: '0-203-0-10101019002', rainWsi: null },
   ],
-  cameras: [cam('expres', 'Lanovka Kněžický Expres'), cam('sjezdovka', 'Sjezdovka Kněžický vrch')],
+  cameras: [cam('expres', 'Lanovka Kněžický Expres', tube(STAV, /youtube\.com\/embed\/([\w-]{11})/)), cam('sjezdovka', 'Sjezdovka Kněžický vrch', live('https://str.comanet.cz/Vrchlabi-sjezdovka2/'))],
 };

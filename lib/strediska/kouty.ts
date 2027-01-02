@@ -5,6 +5,7 @@ import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { still } from './kamera.ts';
 import { pragueStamp } from './jizerky.ts';
 import { merge } from './spindl.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
@@ -182,7 +183,7 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Kamery jsou na jedné stránce areálu; svolení ukazovat snímky nemáme, proto jen odkazy. */
-const cam = (id: string, name: string): CameraDef => ({ id, name, place: 'Skiareál Kouty', pageUrl: `${KOUTY}/webkamery/`, snapshot: null, allowed: false });
+const cam = (id: string, name: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place: 'Skiareál Kouty', pageUrl: `${KOUTY}/webkamery/`, snapshot: null, allowed: false, ...x });
 
 export const kouty: Areal = {
   load,
@@ -195,5 +196,5 @@ export const kouty: Areal = {
     // ČHMÚ ji vede jako „Dlouhé stráně, Kouty nad Desnou“; vrchol téhož jména má ale 1353 m, u 765 m by to mátlo
     { id: 'snih', name: 'Kouty nad Desnou', elevation: 765, wsi: '0-203-0-41001061001', rainWsi: null },
   ],
-  cameras: [cam('medvedi-hora', 'Medvědí hora'), cam('lanovka', 'Přístup k lanovce'), cam('pohodova', 'Pohodová'), cam('k-snowparku', 'K Snowparku'), cam('namesti', 'Náměstí Kouty'), cam('balanc-park', 'Balanc park')],
+  cameras: [cam('medvedi-hora', 'Medvědí hora'), cam('lanovka', 'Přístup k lanovce'), cam('pohodova', 'Pohodová', still(`${KOUTY}/kamery/kamera5/000.jpg`)), cam('k-snowparku', 'K Snowparku', still(`${KOUTY}/kamery/kamera3/000.jpg`)), cam('namesti', 'Náměstí Kouty, Balanc park', still(`${KOUTY}/kamery/kamera4/000.jpg`))],
 };

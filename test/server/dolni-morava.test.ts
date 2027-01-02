@@ -137,7 +137,7 @@ describe('načtení', () => {
     serve(H); const r = await dolniMorava.load(Date.parse('2027-11-20T11:00:00+01:00'));
     expect(r.sources[0]).toMatchObject({ ok: false, error: expect.stringContaining('2026/2027') }); expect([...r.resort.pistes, ...r.resort.lifts].every((x) => x.open === null)).toBe(true); expect(r.resort.message).toBeNull();
   });
-  it('kamery jsou jen odkazy na stránku areálu', () => {
-    expect(dolniMorava.cameras).toHaveLength(10); expect(dolniMorava.cameras.every((c) => !c.allowed && c.snapshot === null && c.pageUrl === 'https://www.dolnimorava.cz/web-kamery')).toBe(true);
+  it('kamery uvádějí jako zdroj stránku areálu', () => {
+    expect(dolniMorava.cameras).toHaveLength(10); expect(dolniMorava.cameras.every((c) => c.pageUrl === 'https://www.dolnimorava.cz/web-kamery')).toBe(true);
   });
 });

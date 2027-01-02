@@ -10,6 +10,7 @@ import { prague } from '../cas.ts';
 import { shorten } from '../destne.ts';
 import { text } from '../html.ts';
 import { at, attempt, err, val } from '../pokus.ts';
+import { still } from './kamera.ts';
 import type { Areal, CameraDef, ResortData } from './typy.ts';
 import { merge } from './spindl.ts';
 
@@ -189,7 +190,8 @@ async function load(now: number): Promise<ResortData> {
 }
 
 /** Svolení ukazovat snímky nemáme, proto jen odkazy. */
-const cam = (id: string, name: string, place: string): CameraDef => ({ id, name, place, pageUrl: `${LA}webcam.asp`, snapshot: null, allowed: false });
+const za = (n: number) => still(`https://www.lazadov.cz/cam/za${n}/image.jpg`);
+const cam = (id: string, name: string, place: string, x: Partial<CameraDef> = {}): CameraDef => ({ id, name, place, pageUrl: `${LA}webcam.asp`, snapshot: null, allowed: false, ...x });
 
 export const zadov: Areal = {
   load,
@@ -201,7 +203,7 @@ export const zadov: Areal = {
     { id: 'snih', name: 'Horská Kvilda', elevation: 1052, wsi: '0-203-0-11494', rainWsi: null },
   ],
   cameras: [
-    cam('kobyla', 'Kobyla', KOBYLA), cam('kobyla-nahore', 'Kobyla, horní stanice', KOBYLA), cam('pucalka', 'Sjezdovka Pucalka', KOBYLA), cam('mustek', 'Pohled z můstku', KOBYLA),
-    cam('churanov-nahore', 'Churáňov, horní stanice', CHURANOV), cam('skola', 'Lyžařská škola', 'Zadov'),
+    cam('kobyla', 'Kobyla', KOBYLA, za(1)), cam('kobyla-nahore', 'Kobyla, horní stanice', KOBYLA, za(5)), cam('pucalka', 'Sjezdovka Pucalka', KOBYLA, za(2)), cam('mustek', 'Pohled z můstku', KOBYLA, za(8)),
+    cam('churanov-nahore', 'Churáňov, horní stanice', CHURANOV, za(3)), cam('skola', 'Lyžařská škola', 'Zadov', za(4)),
   ],
 };

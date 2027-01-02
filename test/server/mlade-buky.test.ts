@@ -69,7 +69,7 @@ describe('výluka', () => {
 describe('seznam', () => {
   it('známý seznam má stejná id, názvy a barvy jako mapa i jako data areálu', () => {
     const net = JSON.parse(readFileSync(new URL('../../public/data/mlade-buky/sit.json', import.meta.url), 'utf8')) as Network, key = (a: { id: string; code: string; name: string; difficulty?: string }[]) => a.map((x) => [x.id, x.code, x.name, x.difficulty].join('|')).sort();
-    expect(key(net.pistes)).toEqual(key(CATALOG.pistes)); expect(key(net.lifts)).toEqual(key(CATALOG.lifts)); expect(net.cameras).toEqual([]);
+    expect(key(net.pistes)).toEqual(key(CATALOG.pistes)); expect(key(net.lifts)).toEqual(key(CATALOG.lifts)); expect(net.cameras.map((c: { id: string }) => c.id)).toEqual(mladeBuky.cameras.map((c) => c.id));
     const x = parseProvoz(P), bare = (a: { id: string; name: string; lengthM: number | null }[]) => a.map((i) => [i.id, i.name, i.lengthM]); expect(bare(x.pistes)).toEqual(bare(CATALOG.pistes)); expect(bare(x.lifts)).toEqual(bare(CATALOG.lifts));
     // co večer svítí, vyplývá z rozpisu večerního lyžování
     expect([...x.pistes, ...x.lifts].filter((i) => i.lit).map((i) => i.id)).toEqual(['sjezdovka:1', 'sjezdovka:2', 'sjezdovka:3', 'vlek:a', 'vlek:b']); expect([...CATALOG.pistes, ...CATALOG.lifts].filter((i) => i.lit)).toHaveLength(5);

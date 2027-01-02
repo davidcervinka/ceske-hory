@@ -125,10 +125,10 @@ describe('známý seznam', () => {
     const n = JSON.parse(readFileSync(new URL('../../public/data/harrachov/sit.json', import.meta.url), 'utf8')) as Network;
     expect(n.pistes.map((x) => [x.id, x.code, x.name, x.difficulty])).toEqual(CATALOG.pistes.map((x) => [x.id, x.code, x.name, x.difficulty]));
     expect(n.lifts.map((x) => [x.id, x.code, x.name])).toEqual(CATALOG.lifts.map((x) => [x.id, x.code, x.name]));
-    expect(n.cameras.map((x) => x.id)).toEqual(harrachov.cameras.map((x) => x.id));
+    expect(n.cameras.map((x) => x.id).sort()).toEqual(harrachov.cameras.map((x) => x.id).sort());
     expect(new Set(n.lamps.flatMap((x) => x.lights))).toEqual(new Set(['sjezdovka:5']));
   });
-  it('kamery jsou jen odkazy', () => { for (const c of harrachov.cameras) { expect(c.allowed).toBe(false); expect(c.snapshot).toBeNull(); expect(c.pageUrl).toBe(`${HARRACHOV}/lanovky-a-vleky/`); } });
+  it('kamery uvádějí jako zdroj web areálu', () => { for (const c of harrachov.cameras) expect(c.pageUrl).toBe(`${HARRACHOV}/lanovky-a-vleky/`); });
 });
 
 describe('načtení', () => {
