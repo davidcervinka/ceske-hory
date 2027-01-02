@@ -75,7 +75,7 @@ function open(p: PlaceBrief, d: DayBrief) {
 function week(p: PlaceBrief) {
   const best = p.best?.dates ?? [], say = best.map(d => (d === today() ? 'dnes' : weekdayShort(d))).join(', ');
   return [
-    best.length > 0 && h('span', { class: 'ph' }, star(), h('span', { class: 'sr' }, `${p.best!.short}: `), say),
+    best.length > 0 && h('span', { class: 'ph' }, star(), 'nejlíp ', h('b', {}, say)),
     h('span', { class: 'strip dt', 'aria-hidden': 'true' }, p.days.map(d => h('i', { class: `${d.runs === 'nevime' || d.runs === 'nejede' ? '' : `l-${d.level}`}${d.date === day() ? ' now' : ''}`, title: `${capital(onDay(d.date, now()))}: ${d.title}` }, weekdayShort(d.date), best.includes(d.date) && star()))),
   ];
 }
