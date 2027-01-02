@@ -46,9 +46,9 @@ const shared = async (site: string): Promise<Cached<Wind[]>> => {
   const { value, error } = await cached('vystrahy:cdn', 5 * 60_000, async () => { const r = await get(`https://${site}/api/vystrahy`, WHOLE); if (!r.ok) throw new Error('výstrahy ČHMÚ se teď nedaří načíst'); return await r.json() as { fetchedAt: number; wind: Wind[] }; });
   return { value: value.wind, fetchedAt: value.fetchedAt, ...(error ? { error } : {}) };
 };
-export function windSoon(site = process.env.VERCEL && process.env.VERCEL_PROJECT_PRODUCTION_URL): Promise<Cached<Wind[]>> {
+export function windSoon(site = process.env.VERCEL && process.env.VERCEL_PROJECT_PRODUCTION_URL, patience = PATIENCE): Promise<Cached<Wind[]>> {
   const work = site ? shared(site) : loadWind(); finishLater(work);
-  let t: ReturnType<typeof setTimeout> | undefined; const late = new Promise<never>((_, no) => { t = setTimeout(() => no(new Error('výstrahy ČHMÚ se ještě stahují')), PATIENCE); });
+  let t: ReturnType<typeof setTimeout> | undefined; const late = new Promise<never>((_, no) => { t = setTimeout(() => no(new Error('výstrahy ČHMÚ se ještě stahují')), patience); });
   return Promise.race([work, late]).finally(() => clearTimeout(t));
 }
 export const windFor = (all: Wind[], orp: string, now: number): WindWarning[] => all.filter((w) => w.orp.includes(orp) && (w.to === null || w.to > now)).map(({ orp: _, ...w }) => w);

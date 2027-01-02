@@ -3,7 +3,7 @@ import type { Nordic, Status } from '../../src/shared/types.ts';
 import type { DayBrief, PlaceBrief } from '../../src/shared/prehled.ts';
 import { addDays, pragueTime } from '../../src/logic/format.ts';
 import { bestDays } from '../../src/logic/nejlepsi.ts';
-import { answer, compare, firstDay, knowsTrails, placeBrief, totals, within } from '../../src/logic/prehled.ts';
+import { answer, compare, firstDay, knowsTrails, listOf, placeBrief, totals, within } from '../../src/logic/prehled.ts';
 import { dayVerdict } from '../../src/logic/verdict.ts';
 import { STREDISKA } from '../../src/strediska/index.ts';
 import type { Slug } from '../../src/strediska/typy.ts';
@@ -44,19 +44,24 @@ const order = (x: PlaceBrief[], sort?: Parameters<typeof compare>[3]) => [...x].
 describe('pořadí', () => {
   const shut = place('spicak', { runs: 'nejede', level: 'zavreno', pistes: 0 }), dunno = place('kralicak', { runs: 'nevime', level: 'neznamo', pistes: null }), ok = place('ricky', { level: 'jdeto', pistes: 9 }), good = place('bila', { pistes: 3 }), better = place('pec', { pistes: 8 });
   it('jezdí se, nevíme, stojí; uvnitř podle hodnocení a pak podle sjezdovek', () => expect(order([shut, dunno, ok, good, better])).toEqual(['pec', 'bila', 'ricky', 'kralicak', 'spicak']));
+  it('velký areál ve vichřici nepředběhne menší v klidu, při podobném počasí ale vede', () => {
+    const big = (rank: number) => place('zieleniec', { level: 'jdeto', pistes: 36, rank }), small = place('jizerky', { level: 'jdeto', pistes: 13, rank: 2.8 }); expect(order([big(2.1), small])).toEqual(['jizerky', 'zieleniec']); expect(order([small, big(2.7)])).toEqual(['zieleniec', 'jizerky']);
+  });
   it('podle sjezdovek', () => expect(order([good, dunno, ok, better, shut], 'sjezdovky')).toEqual(['ricky', 'pec', 'bila', 'kralicak', 'spicak']));
   it('podle sněhu: na sjezdovkách, jinak v přírodě, a co stojí, zůstává dole', () => expect(order([place('bila', {}, { snow: { pistes: [20, 40], nature: { cm: 90, elevation: 1000 } } }), place('pec', {}, { snow: { pistes: null, nature: { cm: 60, elevation: 1000 } } }), ok, place('spicak', { runs: 'nejede', level: 'zavreno' }, { snow: { pistes: null, nature: { cm: 150, elevation: 1000 } } })], 'snih')).toEqual(['pec', 'bila', 'ricky', 'spicak']));
   it('středisko, které chybí úplně, je nevíme', () => expect(compare(undefined, shut, D)).toBeLessThan(0));
 });
 describe('odpověď pod nadpisem', () => {
-  const name = (p: PlaceBrief) => STREDISKA[p.slug].name, all = [place('pec', { pistes: 8 }), place('bila', {}), place('ricky', { level: 'jdeto' }), place('kralicak', { runs: 'nevime', level: 'neznamo', pistes: null })];
+  const all = [place('pec', { pistes: 8 }), place('bila', {}), place('ricky', { level: 'jdeto' }), place('kralicak', { runs: 'nevime', level: 'neznamo', pistes: null })], slugs = (x: PlaceBrief[]) => x.map((p) => p.slug);
   it('čísla počítá ze seznamu středisek, co chybí, je neznámé', () => { expect(totals(6, all, D)).toEqual({ all: 6, running: 3, unknown: 3, good: 2, windy: 0, evening: 0 }); });
-  it('věty', () => {
-    expect(answer(6, all, D, T, name)).toEqual(['Jezdí se ve 3 ze 6 středisek, u 3 stav neznáme.', `Nejlíp vychází ${STREDISKA.pec.name}, ${STREDISKA.bila.name} a ${STREDISKA.ricky.name}.`]);
-    expect(answer(4, [], D, T, name)).toEqual(['Provoz se teď nedaří zjistit.']);
-    expect(answer(1, [place('pec', { windy: true })], D, T, name).at(-1)).toBe('Na většině míst fouká nebo má foukat, lanovky můžou stát.');
+  it('kde se jezdí a kde to vychází nejlíp', () => {
+    const a = answer(6, all, D, T); expect(a.where).toBe('Jezdí se ve 3 ze 6 středisek, u 3 stav neznáme.'); expect(slugs(a.top)).toEqual(['pec', 'bila']); expect(a.wind).toBeNull();
+    expect(slugs(answer(6, all.slice(2), D, T).top)).toEqual(['ricky']);   // dobře není nikde, tak aspoň kde to jde
+    expect(answer(4, [], D, T)).toEqual({ where: 'Provoz se teď nedaří zjistit.', top: [], wind: null });
+    expect(answer(1, [place('pec', { windy: true })], D, T).wind).toBe('Na většině míst fouká nebo má foukat, lanovky můžou stát.');
+    expect(listOf(['Bílá', 'Lipno', 'Zadov']).join('')).toBe('Bílá, Lipno a Zadov'); expect(listOf(['Bílá'])).toEqual(['Bílá']);
   });
-  it('zavřená střediska nezmiňuje', () => { for (const x of answer(2, [place('pec', {}), place('spicak', { runs: 'nejede', level: 'zavreno', pistes: 0 })], D, T, name)) expect(x).not.toMatch(/nejezd|zavřen|mimo provoz/i); });
+  it('zavřená střediska nezmiňuje', () => { const a = answer(2, [place('pec', {}), place('spicak', { runs: 'nejede', level: 'zavreno', pistes: 0 })], D, T); expect(a.where).toBe('Jezdí se v 1 ze 2 středisek.'); expect(slugs(a.top)).toEqual(['pec']); });
   it('předložka', () => expect([1, 2, 5, 12, 15, 20, 31, 34].map(within)).toEqual(['v 1', 've 2', 'v 5', 've 12', 'v 15', 've 20', 've 31', 've 34']));
 });
 describe('den po otevření stránky', () => {

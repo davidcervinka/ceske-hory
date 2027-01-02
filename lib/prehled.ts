@@ -18,7 +18,8 @@ export const LIMIT = 16_000;
 /** celý přehled musí odejít dřív, než funkci na Vercelu dojde 30 s */
 export const PATIENCE = 24_000;
 
-const slot = pool(WIDTH);
+/** Open-Meteo odmítne (429) zhruba osmý souběžný dotaz */
+const slot = pool(WIDTH), sky = pool(4);
 function within<T>(ms: number, work: Promise<T>): Promise<T> {
   let t: ReturnType<typeof setTimeout> | undefined; const late = new Promise<never>((_, no) => { t = setTimeout(() => no(new Error('středisko se nenačetlo včas')), ms); });
   finishLater(work); return Promise.race([work, late]).finally(() => clearTimeout(t));
@@ -31,16 +32,18 @@ async function forecastOf(slug: Slug, site = process.env.VERCEL && process.env.V
   if (!site) return loadForecast(slug);
   return (await cached(`predpoved:cdn:${slug}`, 30 * MIN, async () => { const r = await get(`https://${site}/api/predpoved${slug === 'destne' ? '' : `?misto=${slug}`}`, 12_000); if (!r.ok) throw new Error(`předpověď: ${r.status}`); return await r.json() as Forecast; })).value;
 }
-async function build(slug: Slug): Promise<PlaceBrief> {
+async function build(slug: Slug): Promise<Ready> {
   const r = STREDISKA[slug], now = Date.now();
-  const [s, f, n] = await Promise.all([loadStatus(slug, now, { brief: true }), forecastOf(slug).catch(() => null), knowsTrails(r) ? loadTrails(slug) : null]);
-  return placeBrief(r, now, s, f, n);
+  const [s, f, n] = await Promise.all([loadStatus(slug, now, { brief: true }), sky(() => forecastOf(slug)).catch(() => null), knowsTrails(r) ? loadTrails(slug) : null]);
+  const brief = placeBrief(r, now, s, f, n); return { at: now, brief, whole: brief.at !== null && !!f && s.sources.every((x) => x.ok || x.id !== 'vystrahy') };
 }
-const ready = new Map<Slug, { at: number; brief: PlaceBrief }>();
+/** whole = nic podstatného nechybí: web areálu odpověděl a předpověď i výstrahy máme */
+interface Ready { at: number; brief: PlaceBrief; whole: boolean }
+const ready = new Map<Slug, Ready>();
 async function place(slug: Slug): Promise<PlaceBrief> {
-  // kde web areálu neodpověděl, zkusíme to brzy znovu, ne až za pět minut
-  const { value, fetchedAt } = await cached(`prehled:${slug}`, ready.get(slug)?.brief.at === null ? 45_000 : 5 * MIN, () => slot(() => within(LIMIT, build(slug))));
-  ready.set(slug, { at: fetchedAt, brief: value }); return value;
+  // kde něco chybělo, zkusíme to brzy znovu, ne až za pět minut
+  const { value } = await cached(`prehled:${slug}`, ready.get(slug)?.whole === false ? 45_000 : 5 * MIN, () => slot(() => within(LIMIT, build(slug))));
+  ready.set(slug, value); return value.brief;
 }
 const shape = (now: number, got: Map<Slug, PlaceBrief>): Overview => ({ generatedAt: now, places: SLUGS.flatMap((s) => got.get(s) ?? []), missing: SLUGS.filter((s) => !got.has(s)) });
 

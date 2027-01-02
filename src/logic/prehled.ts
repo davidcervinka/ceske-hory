@@ -62,30 +62,35 @@ export const dayOf = (p: PlaceBrief | undefined, date: string): DayBrief | undef
 /** centimetry pro řazení: na sjezdovkách, a kde je areál nepíše, v přírodě */
 export const snowCm = (p: PlaceBrief | undefined): number => p?.snow.pistes?.[1] ?? p?.snow.nature?.cm ?? -1;
 export type Sort = 'podminky' | 'sjezdovky' | 'snih';
-/** Nejdřív kde se jezdí, pak kde to nevíme, nakonec co stojí. Uvnitř rozhoduje hodnocení dne a při shodě počet sjezdovek v provozu. */
+/** Při stejném hodnocení rozhoduje počasí a velikost dohromady: dvakrát víc sjezdovek v provozu váží jako čtvrt bodu počasí. Velký areál ve vichřici tak nepředběhne menší, kde tolik nefouká. */
+const merit = (d: DayBrief) => (d.rank ?? 1.5) + Math.log2(1 + (d.pistes ?? 3)) / 4;
+/** Nejdřív kde se jezdí, pak kde to nevíme, nakonec co stojí. Uvnitř hodnocení dne, pak počasí s počtem sjezdovek. */
 export function compare(a: PlaceBrief | undefined, b: PlaceBrief | undefined, date: string, sort: Sort = 'podminky'): number {
   const x = dayOf(a, date), y = dayOf(b, date), group = (d: DayBrief | undefined) => (d ? GROUP[d.runs] : 1), first = group(x) - group(y); if (first) return first;
-  const level = (x ? ORDER[x.level] : 4) - (y ? ORDER[y.level] : 4), pistes = (y?.pistes ?? -1) - (x?.pistes ?? -1), rank = (y?.rank ?? -99) - (x?.rank ?? -99);
-  return sort === 'sjezdovky' ? pistes || level || rank : sort === 'snih' ? snowCm(b) - snowCm(a) || level || pistes : level || pistes || rank;
+  const level = (x ? ORDER[x.level] : 4) - (y ? ORDER[y.level] : 4) || (y ? merit(y) : 0) - (x ? merit(x) : 0), pistes = (y?.pistes ?? -1) - (x?.pistes ?? -1);
+  return sort === 'sjezdovky' ? pistes || level : sort === 'snih' ? snowCm(b) - snowCm(a) || level : level;
 }
 /** „ve 31“, ale „v 15“: dvě až čtyři, dvanáct až čtrnáct a všechno od dvaceti do čtyřiceti devíti */
 export const within = (n: number) => `${[2, 3, 4, 12, 13, 14].includes(n) || (n >= 20 && n < 50) ? 've' : 'v'} ${n}`;
-const list = (x: string[]) => x.join(', ').replace(/, ([^,]*)$/, ' a $1');
+/** „Bílá, Lipno a Zadov“ */
+export const listOf = <T>(x: T[]): (T | string)[] => x.flatMap((y, i) => (i === 0 ? [y] : [i === x.length - 1 ? ' a ' : ', ', y]));
 export interface Totals { all: number; running: number; unknown: number; good: number; windy: number; evening: number }
 /** všechna čísla vycházejí ze seznamu středisek; o kterém nemáme data, to je „nevíme“ */
 export function totals(all: number, places: PlaceBrief[], date: string): Totals {
   const d = places.map((p) => dayOf(p, date)).filter((x) => x !== undefined), on = d.filter((x) => x.runs === 'jede' || x.runs === 'asi');
   return { all, running: on.length, unknown: all - d.length + d.filter((x) => x.runs === 'nevime').length, good: on.filter((x) => x.level === 'skvele' || x.level === 'dobre').length, windy: on.filter((x) => x.windy).length, evening: on.filter((x) => x.evening).length };
 }
+export interface Answer { where: string; /** kam ten den, nejvýš tři; když někde vychází dobře, tak jen tam */ top: PlaceBrief[]; wind: string | null }
 /** Odpověď pod nadpisem: kde všude se jezdí, kde to vychází nejlíp a jestli na většině míst nehrozí vítr. Co stojí, neříkáme; u kolika to nevíme, ano. */
-export function answer(all: number, places: PlaceBrief[], date: string, now: number, name: (p: PlaceBrief) => string): string[] {
-  const t = totals(all, places, date), today = date === dayKey(now), guess = places.some((p) => dayOf(p, date)?.runs === 'asi'); if (!t.running) return [t.unknown === all ? 'Provoz se teď nedaří zjistit.' : 'Provoz na tenhle den zatím neznáme.'];
-  const top = places.filter((p) => { const d = dayOf(p, date); return d && (d.runs === 'jede' || d.runs === 'asi'); }).sort((a, b) => compare(a, b, date)).slice(0, 3);
-  return [
-    `${today ? 'Jezdí se' : guess ? 'Nejspíš se jezdí' : 'Má se jezdit'} ${within(t.running)} ${outOf(t.running, all).slice(`${t.running} `.length)} ${plural(all, 'střediska', 'středisek', 'středisek')}${t.unknown ? `, u ${t.unknown} ${today ? 'stav neznáme' : 'provoz zatím neznáme'}` : ''}.`,
-    `Nejlíp vychází ${list(top.map(name))}.`,
-    ...(t.windy > t.running / 2 ? [`Na většině míst ${today ? 'fouká nebo má foukat' : 'má foukat'}, lanovky můžou stát.`] : []),
-  ];
+export function answer(all: number, places: PlaceBrief[], date: string, now: number): Answer {
+  const t = totals(all, places, date), today = date === dayKey(now), guess = places.some((p) => dayOf(p, date)?.runs === 'asi');
+  if (!t.running) return { where: t.unknown === all ? 'Provoz se teď nedaří zjistit.' : t.unknown ? 'Provoz na tenhle den zatím neznáme.' : `${today ? 'Dnes' : 'Ten den'} podle areálů nejezdí žádné středisko.`, top: [], wind: null };
+  const on = places.filter((p) => { const d = dayOf(p, date); return d && GROUP[d.runs] === 0; }).sort((a, b) => compare(a, b, date)), good = on.filter((p) => ORDER[dayOf(p, date)!.level] <= ORDER.dobre);
+  const rest = t.unknown ? `, u ${t.unknown} ${today ? 'stav neznáme' : 'provoz zatím neznáme'}` : '';
+  return {
+    where: `${today ? 'Jezdí se' : guess ? 'Nejspíš se jezdí' : 'Má se jezdit'} ${within(t.running)} ${outOf(t.running, all).slice(`${t.running} `.length)} ${plural(all, 'střediska', 'středisek', 'středisek')}${rest}.`,
+    top: (good.length ? good : on).slice(0, 3), wind: t.windy > t.running / 2 ? `Na většině míst ${today ? 'fouká nebo má foukat' : 'má foukat'}, lanovky můžou stát.` : null,
+  };
 }
 /** Den, který ukázat po otevření: když už se skoro nikde nejezdí, jde o zítřek. */
 export function firstDay(o: Overview, now: number): string {

@@ -17,11 +17,11 @@ export function honest(resort: Status['resort'], sources: SourceInfo[], web: { h
   return { ...resort, unknown: { why: 'Stav sjezdovek se z webu areálu teď nepodařilo načíst.', more: 'Než vyrazíte, podívejte se přímo na', link: { name: web.host, url: web.url } } };
 }
 
-/** brief = jen provoz, měření a výstrahy pro přehled středisek: snímky z kamer (mlhu) a laviny si vynechá */
+/** brief = jen provoz, měření a výstrahy pro přehled středisek: snímky z kamer (mlhu) a laviny si vynechá, zato si na výstrahy počká, ať vítr nechybí v hodnocení, které se pak drží deset minut */
 export async function loadStatus(slug: Slug, now = Date.now(), { brief = false } = {}): Promise<Status> {
   const areal = AREALY[slug];
   const page = brief ? undefined : areal.avalanche;
-  const [r, chmu, snow, wind] = await Promise.all([areal.load(now), loadStations(areal.stations, now), page ? attempt(cached(`laviny:${page}`, 20 * 60_000, () => loadAvalanche(page))) : null, areal.orp ? attempt(windSoon()) : null]);
+  const [r, chmu, snow, wind] = await Promise.all([areal.load(now), loadStations(areal.stations, now), page ? attempt(cached(`laviny:${page}`, 20 * 60_000, () => loadAvalanche(page))) : null, areal.orp ? attempt(brief ? windSoon(undefined, 12_000) : windSoon()) : null]);
   const bulletin = snow && val(snow), avalanche = bulletin && isValid(bulletin, now) ? bulletin : null, late = snow && (err(snow) ?? (avalanche ? undefined : 'předpověď je starší než 30 hodin'));
   // vlastní čidla areálu doplní místa, kde ČHMÚ nemá stanici nebo teď mlčí
   const stations = chmu.stations.filter((s) => s.at !== null || !r.stations?.some((o) => o.id === s.id));
