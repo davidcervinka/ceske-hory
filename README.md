@@ -27,6 +27,7 @@ Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovk
 | **Ještěd** nad Libercem | [horyzive.cz/jested](https://horyzive.cz/jested) |
 | **Jizerské hory** (Tanvaldský Špičák, Severák, Jizerská magistrála) | [horyzive.cz/jizerky](https://horyzive.cz/jizerky) |
 | **Klínovec** v Krušných horách | [horyzive.cz/klinovec](https://horyzive.cz/klinovec) |
+| **Cínovec a Fláje** v Krušných horách, jen běžky: Cínovec, Nové Město, Dlouhá Louka, Fláje | [horyzive.cz/cinovec](https://horyzive.cz/cinovec) |
 | **Plešivec** v Krušných horách | [horyzive.cz/plesivec](https://horyzive.cz/plesivec) |
 | **Bublava** a Stříbrná v Krušných horách | [horyzive.cz/bublava](https://horyzive.cz/bublava) |
 | **Lipno** na Šumavě | [horyzive.cz/lipno](https://horyzive.cz/lipno) |
@@ -182,6 +183,7 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Areál Kraličák](https://www.mujkralicak.cz) | provozní doba, seznam sjezdovek (jen když je čerstvý) |
 | [Nahoru Resort Monínec](https://moninec.nhr.cz/cs/provoz-lanovky-zima) | otevřené vleky, výška sněhu, provozní doba, večerní lyžování |
 | [Jizerská, o. p. s.](https://www.jizerskaops.cz/zimni-info/aktualni-uprava-stop/) | zprávy o úpravě Jizerské magistrály |
+| [Krušnohorský klub](http://www.kbstopa.cz/) | den poslední úpravy okruhů u Dlouhé Louky a Flájí, stav tratí |
 | [ČHMÚ](https://opendata.chmi.cz) | naměřená teplota, sníh a vítr, výstrahy před větrem |
 | [Horská služba](https://www.horskasluzba.cz/cz/pocasi-na-horach/lavinova-predpoved/krkonose) | stupeň lavinového nebezpečí v Krkonoších (CC BY-SA 4.0) |
 | [Správa KRNAP](https://www.krnap.cz/navstevnici/zimni-aktivity/skialpy/trasy-pro-skialpinisty/popis-tras/) a [krkonose.eu](https://www.krkonose.eu) | skialpové trasy ve Špindlu |

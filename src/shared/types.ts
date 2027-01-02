@@ -90,8 +90,13 @@ export interface Status {
   avalanche?: Avalanche | null;
   /** platné a ohlášené výstrahy ČHMÚ před větrem pro tohle místo */
   wind?: WindWarning[];
+  /** zkušenost místních, odkud vítr areálu nevadí a odkud je nejhorší; kde ji neznáme, chybí */
+  windLocal?: WindLocal;
   sources: SourceInfo[];
 }
+/** výseč směrů, odkud vítr vane, ve stupních po směru hodinových ručiček; say = celá věta do důvodů dne */
+export interface WindSector { from: number; to: number; say: string }
+export interface WindLocal { calm: WindSector; worst?: WindSector }
 export interface WindWarning {
   from: number;
   /** null = platí do odvolání */
@@ -230,10 +235,16 @@ export interface NordicNews { id: string; text: string; at: number; source: 'bez
 export interface GroomReport {
   title: string; url: string; at: number;
   /** nástupní místa, ze kterých je upraveno; prázdné = zpráva je nevypisuje */
-  from: string[]; routes: { name: string; via: string }[];
+  from: string[]; routes: { name: string; via: string; at?: number; km?: number }[];
   /** upozornění, třeba na vytátá místa */
   notes: string[];
   older: { title: string; url: string; at: number }[];
+  /** zpráva zná jen den úpravy, u každého okruhu zvlášť (routes[].at); hodinu pak nikde nepíšeme */
+  byDay?: true;
+  /** co provozovatel k danému dni uvádí o stavu tratí */
+  state?: { at: number; snow: string | null; note: string | null };
+  /** den, kdy provozovatel napsal vzkaz v title */
+  said?: number;
 }
 export interface Nordic {
   generatedAt: number;

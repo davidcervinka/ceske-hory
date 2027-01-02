@@ -101,7 +101,7 @@ export class Rig {
     const x = clamp(s.x, -this.g.half, this.g.half), z = clamp(s.z, -this.g.half, this.g.half), t = this.controls.target.set(x, this.g.at(x, z) + s.lift, z), a = s.az * RAD, p = s.pitch * RAD;
     this.camera.position.set(t.x + Math.sin(a) * Math.cos(p) * s.dist, t.y + Math.sin(p) * s.dist, t.z - Math.cos(a) * Math.cos(p) * s.dist); this.camera.lookAt(t);
   }
-  fitted(v: ViewId): Shot { const s = this.views[v] ?? Object.values(this.views)[0]; return v === 'celek' || v === 'trasy' ? this.whole(s) : { ...s, dist: Math.min(this.fit(s.dist), 12400 * this.k) }; }
+  fitted(v: ViewId): Shot { const s = this.views[v] ?? Object.values(this.views)[0]; return v === 'celek' || v === 'trasy' ? this.whole(s) : { ...s, dist: Math.min(this.fit(s.dist), Math.max(12400 * this.k, s.dist)) }; }
   /** celá deska i s hranami do volné plochy displeje */
   private whole(s: Shot): Shot {
     const H = this.g.half, pts: [number, number, number][] = [];

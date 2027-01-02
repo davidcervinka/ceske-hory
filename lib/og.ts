@@ -4,7 +4,7 @@ import { encode } from 'jpeg-js';
 import satori from 'satori';
 import { getPosition } from 'suncalc';
 import { addDays, capital, dayKey, onDay } from '../src/logic/format.ts';
-import { nordicLead, spotsLine } from '../src/logic/nordic.ts';
+import { nordicLead, spotsLine, stateLine, wordLead } from '../src/logic/nordic.ts';
 import { bestDays } from '../src/logic/nejlepsi.ts';
 import { blind, nextSkiDay, runs, type Plan } from '../src/logic/state.ts';
 import { rateDay } from '../src/logic/verdict.ts';
@@ -60,6 +60,7 @@ const SCENES: Record<Slug, { day: URL; night: URL }> = {
   kralicak: { day: new URL('../public/og/kralicak-den.jpg', import.meta.url), night: new URL('../public/og/kralicak-noc.jpg', import.meta.url) },
   olesnice: { day: new URL('../public/og/olesnice-den.jpg', import.meta.url), night: new URL('../public/og/olesnice-noc.jpg', import.meta.url) },
   zieleniec: { day: new URL('../public/og/zieleniec-den.jpg', import.meta.url), night: new URL('../public/og/zieleniec-noc.jpg', import.meta.url) },
+  cinovec: { day: new URL('../public/og/cinovec-den.jpg', import.meta.url), night: new URL('../public/og/cinovec-noc.jpg', import.meta.url) },
   hreben: { day: new URL('../public/og/hreben-den.jpg', import.meta.url), night: new URL('../public/og/hreben-noc.jpg', import.meta.url) },
   moninec: { day: new URL('../public/og/moninec-den.jpg', import.meta.url), night: new URL('../public/og/moninec-noc.jpg', import.meta.url) },
 };
@@ -108,6 +109,9 @@ export function headline(s: Status, now: number, f: Forecast | null = null): { t
 
 /** Stránka jen pro běžky: kdy jela rolba. Bez dat to přizná. */
 export function trailHeadline(n: Nordic | null, r: Stredisko, now: number): { title: string; sub: string | null } {
+  const by = r.nordic?.report, word = n?.report;
+  if (by && word) { const l = wordLead(word, now, by); return { title: l.title, sub: stateLine(word) ?? l.reasons[0] ?? null }; }
+  if (by && !by.live) return { title: 'Běžecké trasy na mapě', sub: by.say ?? null };
   return n ? { title: nordicLead(n, null, now).title, sub: spotsLine(n.sections, r.nordic?.spots ?? [], now)?.replace(' jela rolba naposledy', '') ?? null } : { title: 'Kdy tudy jela rolba', sub: 'Stav stop se teď nepodařilo načíst' };
 }
 

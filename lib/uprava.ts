@@ -1,9 +1,11 @@
 /** Jizerská magistrála: denní zprávy o úpravě stop z jizerskaops.cz. Polohy roleb web strojově nedává, víme jen odkud, kudy a kdy. */
 import type { GroomReport } from '../src/shared/types.ts';
 import { pragueTime } from '../src/logic/format.ts';
-import { getText } from './cache.ts';
+import type { Slug } from '../src/strediska/typy.ts';
+import { type Cached, cached, getText } from './cache.ts';
 import { shorten } from './destne.ts';
 import { decode, text } from './html.ts';
+import { fetchKbs } from './kbstopa.ts';
 
 export const OPS = 'https://www.jizerskaops.cz', LIST = `${OPS}/zimni-info/aktualni-uprava-stop/`;
 type Item = GroomReport['older'][number];
@@ -51,3 +53,6 @@ export async function fetchReport(now = Date.now(), wait = 3000): Promise<GroomR
   if (last?.url !== top!.url || now - last.at > 60 * 60_000) { await sleep(wait); last = { url: top!.url, at: now, body: parseReport(await getText(top!.url)) }; }
   return { title: top!.title, url: top!.url, ...last.body, older: rest.slice(0, 4) };
 }
+/** kdo čte zprávu o úpravě kterého místa; patří sem každé středisko, které má v nordic.report live */
+export const READERS: Partial<Record<Slug, () => Promise<GroomReport>>> = { jizerky: () => fetchReport(), cinovec: () => fetchKbs() };
+export const loadReport = (slug: Slug): Promise<Cached<GroomReport>> => cached(`bezky:uprava:${slug}`, 900_000, READERS[slug] ?? (() => Promise.reject(new Error('Zprávy o úpravě tu číst neumíme.'))));

@@ -6,7 +6,7 @@ body:
     id: stredisko
     attributes:
       label: Středisko
-      options: [Deštné, Hřeben (běžky), Říčky, Zdobnice, Olešnice, Zieleniec, Buková hora, Špindlerův Mlýn, Černá hora – Pec, Rokytnice, Paseky, Kamenec, Herlíkovice, Kněžický vrch, Benecko, Mladé Buky, Malá Úpa, Harrachov, Ještěd, Jizerské hory, Klínovec, Plešivec, Bublava, Lipno, Monínec, Špičák, Zadov, Dolní Morava, Kouty, Kunčice, Kraličák, Praděd, Červenohorské sedlo, Karlov, Bílá, Všechna]
+      options: [Deštné, Hřeben (běžky), Říčky, Zdobnice, Olešnice, Zieleniec, Buková hora, Špindlerův Mlýn, Černá hora – Pec, Rokytnice, Paseky, Kamenec, Herlíkovice, Kněžický vrch, Benecko, Mladé Buky, Malá Úpa, Harrachov, Ještěd, Jizerské hory, Klínovec, Cínovec a Fláje (běžky), Plešivec, Bublava, Lipno, Monínec, Špičák, Zadov, Dolní Morava, Kouty, Kunčice, Kraličák, Praděd, Červenohorské sedlo, Karlov, Bílá, Všechna]
     validations:
       required: true
   - type: textarea

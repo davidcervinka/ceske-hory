@@ -33,7 +33,7 @@ Velká deska (Jizerské hory, 16 km) má ve `scripts/strediska/<slug>.py` navíc
 
 ## API
 Každý soubor v `lib/api/` exportuje `GET(request: Request): Promise<Response>`. Ve vývoji ho obslouží Vite, v provozu `server.ts`, na Vercelu jedna společná funkce `lib/vercel.ts`.
-- /api/stav → Status (cache 5 min) · /api/predpoved → Forecast (30 min) · /api/kamery → CameraInfo[] · /api/kamera?id=0&w=640 → JPEG (cache 25 s, hlavička X-Snapshot-At) · /api/bezky → Nordic (1 min; pro Jizerské hory jen `report`, poslední zpráva o úpravě, 15 min) · /api/rolby → Groomer[] (15 s) · /api/og → JPEG 1200×630 pro náhledy odkazu · /api/vystrahy → výstrahy ČHMÚ před větrem pro celé Česko (20 min; na Vercelu si je odtud bere /api/stav, aby nestahoval celý soubor).
+- /api/stav → Status (cache 5 min) · /api/predpoved → Forecast (30 min) · /api/kamery → CameraInfo[] · /api/kamera?id=0&w=640 → JPEG (cache 25 s, hlavička X-Snapshot-At) · /api/bezky → Nordic (1 min; pro Jizerské hory a Cínovec jen `report`, poslední zpráva o úpravě, 15 min) · /api/rolby → Groomer[] (15 s) · /api/og → JPEG 1200×630 pro náhledy odkazu · /api/vystrahy → výstrahy ČHMÚ před větrem pro celé Česko (20 min; na Vercelu si je odtud bere /api/stav, aby nestahoval celý soubor).
 - Podpora stale-while-revalidate: při chybě zdroje vrátit poslední dobrá data a ok:false se stářím.
 
 Když mají části střediska různou provozní dobu (Severák otevírá později než Špičák), je `hoursDay` od prvního otevření do posledního zavření a odlišné tratě a vleky nesou vlastní `hours`. `summed` znamená, že zprávu skládáme z údajů my a do uvozovek nepatří.

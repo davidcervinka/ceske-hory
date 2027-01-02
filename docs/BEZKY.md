@@ -13,6 +13,12 @@
 - Čáry na mapě jsou z OpenStreetMap (`public/data/jizerky/bezky.json`), stejně jako u Špindlu a Ještědu.
 - V nastavení střediska to zapíná `nordic.report.live`.
 
+## Východní Krušné hory
+- **kbstopa.cz**: na úvodní stránce vede Krušnohorský klub u každého okruhu kolem Dlouhé Louky a Flájí délku a den poslední úpravy, k tomu stav tratí a vzkaz na tabuli. `lib/kbstopa.ts` to čte jednou za 15 minut. robots.txt zakazuje jen `/admin/`. Web nemá https, proto má v testech výjimku.
+- Klub píše den, ne hodinu, a polohu rolby neuvádí. Na mapě proto žádná čára nevypadá čerstvě upravená a stránka píše jen dny. Stav a vzkaz ukazujeme nejvýš tři dny a vzkaz doslova, protože často mluví o tom, co se teprve chystá.
+- Mezi Novým Městem a Cínovcem upravuje jiný spolek a píše o tom jen na Facebooku. Ten strojově číst nesmíme, stránka to přizná a dá odkaz.
+- Čáry jsou z OpenStreetMap (`scripts/strediska/cinovec_sit.py`), asi polovina upravovaných leží v Německu.
+
 ## Vlastní napojení na Facebook
 1. V Apify založte úlohu (Task) z `apify/facebook-posts-scraper` s adresou `https://www.facebook.com/bezky.destne`, 3 příspěvky na běh.
 2. Naplánujte ji (Schedule), třeba `5 6-21 * * *` v pásmu Europe/Prague.
