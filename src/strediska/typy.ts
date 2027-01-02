@@ -1,5 +1,5 @@
 /** Nastavení jednoho střediska, společné pro web i server. Jen data, žádné výpočty a žádné importy z three ani node. */
-import type { LevelId } from '../shared/types.ts';
+import type { LevelId, WindLocal } from '../shared/types.ts';
 
 export type Slug = 'destne' | 'ricky' | 'spindl' | 'jested' | 'jizerky' | 'rokytnice' | 'herlikovice' | 'klinovec' | 'dolni-morava' | 'pec' | 'kouty' | 'lipno' | 'praded' | 'plesivec' | 'cervenohorske-sedlo' | 'harrachov' | 'zadov' | 'bila' | 'karlov' | 'spicak' | 'paseky' | 'mala-upa' | 'benecko' | 'mlade-buky' | 'kuncice' | 'kamenec' | 'bublava' | 'bukova-hora' | 'knezicky-vrch' | 'zdobnice' | 'olesnice' | 'kralicak' | 'moninec' | 'hreben';
 /** záběr kamery: x, z = kam se díváme (m od středu desky), lift = výška cíle nad terénem, dist = odstup, az = odkud (0 = ze severu, kladně k východu), pitch = sklon ve stupních */
@@ -31,6 +31,8 @@ export interface Stredisko {
   summit: { name: string; at: string };
   /** běžná zimní pokrývka pro kreslení, když stanice mlčí */
   usualSnow: { elevation: number; cm: number }[];
+  /** odkud vítr areálu nevadí a odkud je nejhorší; jen když to víme od místních */
+  windLocal?: WindLocal;
   /** areál nevyrábí technický sníh; O datech pak netvrdí, že je ho na sjezdovkách „díky zasněžování“ víc */
   naturalSnow?: true;
   /** pohledy v horní liště v pořadí, první je výchozí; 'areal' a 'celek' jsou povinné */

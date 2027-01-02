@@ -90,8 +90,13 @@ export interface Status {
   avalanche?: Avalanche | null;
   /** platné a ohlášené výstrahy ČHMÚ před větrem pro tohle místo */
   wind?: WindWarning[];
+  /** zkušenost místních, odkud vítr areálu nevadí a odkud je nejhorší; kde ji neznáme, chybí */
+  windLocal?: WindLocal;
   sources: SourceInfo[];
 }
+/** výseč směrů, odkud vítr vane, ve stupních po směru hodinových ručiček; say = celá věta do důvodů dne */
+export interface WindSector { from: number; to: number; say: string }
+export interface WindLocal { calm: WindSector; worst?: WindSector }
 export interface WindWarning {
   from: number;
   /** null = platí do odvolání */

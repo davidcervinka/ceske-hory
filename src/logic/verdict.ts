@@ -1,5 +1,5 @@
 /** Verdikt dne: průhledná pravidla nad plánem areálu, měřením a předpovědí. Nic neslibuje, co v datech není. */
-import type { Forecast, HourPoint, Status, WindWarning } from '../shared/types.ts';
+import type { Forecast, HourPoint, Status, WindSector, WindWarning } from '../shared/types.ts';
 import { HOUR, addDays, atHour, capital, clock, cm, dayKey, degrees, kmh, mm, num1, onDay, outOf, plural, pragueTime, temp, time } from './format.ts';
 import { blind, eveningFor, fogNow, liftsUnknown, nextSkiDay, operationAt, planFor, runs, snowSum, split, stateAt } from './state.ts';
 
@@ -52,6 +52,7 @@ const penalty = (x: DayFacts['hours'][number]) => {
 };
 /** Výstraha platí v daném čase; bez uvedeného konce s ní počítáme ještě den. */
 const covers = (w: WindWarning, from: number, to: number, now: number) => w.from < to && (w.to ?? Math.max(w.from, now) + 24 * HOUR) > from;
+const within = (dir: number, s: WindSector) => dir >= s.from && dir <= s.to;
 /** nejdelší souvislý kus, kde je znatelně líp než ve zbytku dne */
 export function bestWindow(hours: DayFacts['hours'], from: number, to: number): Verdict['window'] {
   const p = hours.map(penalty), lim = Math.min(...p) + 0.6;
@@ -125,9 +126,12 @@ export function rateDay(date: string, now: number, status: Status | null, foreca
   // výstraha má přednost: model v exponovaných místech vítr podceňuje
   const warn = [...warnings].sort((a, b) => Number(a.outlook) - Number(b.outlook) || (b.gustKmh ?? 0) - (a.gustKmh ?? 0))[0], windy = !!warn || f.gust >= 60, strong = Math.max(f.gust, warn?.gustKmh ?? 0) >= 80;
   if (windy) hit(strong ? 2 : 1, 'vitr');
+  // odkud fouká, když fouká: areál krytý z téhle strany (nebo naopak) zná zkušenost místních; hodnocení dne nemění
+  const gusty = f.hours.filter(x => x.top.gust >= 60 || x.warned), local = status?.windLocal, calm = !!local && gusty.length > 0 && gusty.every(x => within(x.top.dir, local.calm));
+  const worst = !!local?.worst && gusty.some(x => within(x.top.dir, local.worst!)), side = calm ? ` ${local.calm.say}` : worst ? ` ${local!.worst!.say}` : '', over = f.gust >= 60 && (!warn || f.gust > (warn.gustKmh ?? 0) + 5);
   // vítr patří dopředu, zobrazí se jen první čtyři důvody; u výstrahy jen když předpověď čeká víc než ona
-  if (f.gust >= 60 && (!warn || f.gust > (warn.gustKmh ?? 0) + 5)) reasons.unshift(`Nahoře nárazy až ${kmh(f.gust)}${warn ? '' : ', lanovky můžou stát'}.`);
-  if (warn) reasons.unshift(`ČHMÚ ${warn.outlook ? 'předběžně ' : ''}varuje před větrem${warn.from > start ? ` od ${time(warn.from)}` : ''}${warn.to && warn.to < end ? ` do ${time(warn.to)}` : ''}${warn.gustKmh ? `, nárazy kolem ${kmh(warn.gustKmh)}` : ''}. Lanovky můžou stát.`);
+  if (over) reasons.unshift(`Nahoře nárazy až ${kmh(f.gust)}${warn || calm ? '' : ', lanovky můžou stát'}.${side}`);
+  if (warn) reasons.unshift(`ČHMÚ ${warn.outlook ? 'předběžně ' : ''}varuje před větrem${warn.from > start ? ` od ${time(warn.from)}` : ''}${warn.to && warn.to < end ? ` do ${time(warn.to)}` : ''}${warn.gustKmh ? `, nárazy kolem ${kmh(warn.gustKmh)}` : ''}.${calm ? '' : ' Lanovky můžou stát.'}${over ? '' : side}`);
   if (f.fog) { score -= 0.4; reasons.push(FOG); }
   else if (f.sun) { score += 0.5; reasons.push('Má být převážně jasno.'); }
 
