@@ -74,6 +74,17 @@ export function parseHours(html: string): Hours {
 
 /** dny jako getUTCDay: 0 = neděle */
 const DNY = ['ne', 'po', 'ut', 'st', 'ct', 'pa', 'so'], bare = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+/**
+ * Důležité oznámení, které areál dává nahoru na každou stránku („POZOR: Z důvodu výpadku el. energie je skiareál dočasně mimo provoz. …“); null = žádné. Čteme jen první větu.
+ * closed = týká se celého areálu. Soubory se stavem ho neznají: 2. 1. 2027 v nich při výpadku proudu dál jely čtyři vleky z osmi.
+ */
+export interface Alert { text: string; closed: boolean }
+export function parseAlert(html: string): Alert | null {
+  const box = html.match(/id="uws-importantMessages"[^>]*>([\s\S]*?)<\/a>/)?.[1]; if (!box) return null;
+  const all = text(plain(box)).replace(/^POZOR\s*[:!–-]*\s*/i, '').replace(/\bel\. energie/gi, 'elektrické energie'), one = all.match(/^.*?[.!](?=\s+\p{Lu}|$)/u)?.[0] ?? all; if (!one) return null;
+  const s = bare(one), part = /\b(?:vlek|lanov|sjezdov|trat|usek|funlin|skol|pujcov|restaur|parkov|vecer|kober|zalomen|lubak|sirot|sanc)/.test(s);
+  return { text: one, closed: !part && /\b(?:ski)? ?areal\b/.test(s) && /mimo provoz|zavren|prerusen|zastaven|nejezdi|neni v provozu/.test(s) };
+}
 export interface Rule { days: number[]; hours: Hours }
 /** „V provozu pravidelně ve STŘEDU, PÁTEK a SOBOTU v době 18:30 - 21:00“; jinému znění nevěříme a večer pak neslibujeme */
 export function parseRule(html: string): Rule {
@@ -157,20 +168,22 @@ export function message(snowCm: number | null, news: Notice | 'nic' | null, toda
   return [snowCm && `Areál hlásí ${snowCm} cm sněhu.`, n?.vague ? 'Večer se teď podle areálu nelyžuje.' : off.includes(today) ? 'Dnes večer se nelyžuje.' : off.includes(plus(today, 1)) && 'Zítra se večer nelyžuje.'].filter(Boolean).join(' ') || null;
 }
 async function load(now: number): Promise<ResortData> {
-  const [slopes, lifts, snow, hours, rule, news, map] = await Promise.all([
+  const [slopes, lifts, snow, page, rule, news, map] = await Promise.all([
     attempt(cached('spicak:sjezdovky', 5 * MIN, () => state('slopes.json', parseSlopes))), attempt(cached('spicak:vleky', 5 * MIN, () => state('lifts.json', parseLifts))),
     attempt(cached('spicak:snih', 30 * MIN, async () => ({ cm: parseSnow(await getText(`${DATA}/data.json`)) }))),
-    attempt(cached('spicak:hodiny', 60 * MIN, async () => parseHours(await getText(VLEKY)))), attempt(cached('spicak:vecer', 60 * MIN, async () => parseRule(await getText(VECER)))),
+    attempt(cached('spicak:stranka', 10 * MIN, async () => { const h = await getText(VLEKY); let hours: Hours | null = null; try { hours = parseHours(h); } catch { /* zůstanou obvyklé */ } return { hours, alert: parseAlert(h) }; })), attempt(cached('spicak:vecer', 60 * MIN, async () => parseRule(await getText(VECER)))),
     attempt(cached('spicak:novinky', 30 * MIN, loadNotice)), attempt(cached('spicak:mapa', 30 * MIN, async () => parseSensors(await getText(MAPA)))),
   ]);
   const today = prague(now).date, times = [val(slopes)?.savedAt, val(lifts)?.savedAt].filter((x): x is number => x != null), dataAt = times.length ? Math.min(...times) : null, stale = dataAt !== null && now - dataAt > STALE;
-  const live = <X extends { id: string; open: boolean | null }>(known: X[], s: State | null): X[] => known.map((x) => ({ ...x, open: stale ? null : (s?.open[x.id] ?? null) }));
+  // oznámení, že celý areál stojí, má přednost před soubory; starší než dvě hodiny už neplatí
+  const alert = now - (at(page) ?? 0) < 2 * HOUR ? (val(page)?.alert ?? null) : null, off = !!alert?.closed;
+  const live = <X extends { id: string; open: boolean | null }>(known: X[], s: State | null): X[] => known.map((x) => ({ ...x, open: off ? false : stale ? null : (s?.open[x.id] ?? null) }));
   const error = [err(slopes), err(lifts), stale && `lyzovani.spicak.cz neaktualizoval stav od ${prague(dataAt!).date} ${prague(dataAt!).hhmm}`].filter(Boolean).join('; '), fetched = [at(slopes), at(lifts)].filter((x): x is number => x !== null);
   const sources: SourceInfo[] = [{ id: 'areal', name: 'Šumavský Špičák', url: VLEKY, ok: !error, fetchedAt: fetched.length ? Math.min(...fetched) : null, dataAt, ...(error ? { error } : {}) }];
-  const r = val(rule), nights = evenings(r, val(news), today);
+  const r = val(rule), nights = evenings(r, val(news), today).filter((d) => !off || d !== today);
   return {
     resort: {
-      hoursDay: val(hours) ?? HOURS, hoursEvening: nights.length ? r!.hours : null, ...(nights.length && { eveningDays: nights }), message: message(stale ? null : (val(snow)?.cm ?? null), val(news), today), summed: true,
+      hoursDay: val(page)?.hours ?? HOURS, hoursEvening: nights.length ? r!.hours : null, ...(nights.length && { eveningDays: nights }), ...(off ? { message: alert!.text } : { message: message(stale ? null : (val(snow)?.cm ?? null), val(news), today), summed: true as const }),
       pistes: live(CATALOG.pistes, val(slopes)), lifts: live(CATALOG.lifts, val(lifts)),
       // plán po dnech ani konec sezony areál nezveřejňuje
       plan: [], seasonEnd: null,

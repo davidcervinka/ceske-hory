@@ -12,6 +12,8 @@ export const destne: Stredisko = {
   },
   summit: { name: 'Velká Deštná', at: 'na Velké Deštné' },
   usualSnow: [{ elevation: 656, cm: 20 }, { elevation: 1105, cm: 60 }],
+  // zkušenost místních z komentáře na Facebooku, 1. 1. 2027; druhý den seděla: nárazy přes 90 km/h od 227 do 255° a areál jezdil
+  windLocal: { calm: { from: 168, to: 258, say: 'Od jihu a jihozápadu ale vítr areál většinou netrápí.' }, worst: { from: 22, to: 68, say: 'Vítr od severovýchodu je pro areál nejhorší.' } },
   views: [
     { id: 'areal', name: 'Areál', shot: { x: -300, z: 1330, lift: 64, dist: 1960, az: -13, pitch: 16.5 } },
     { id: 'celek', name: 'Celek', shot: { x: 40, z: 120, lift: -90, dist: 8300, az: -31, pitch: 27 } },

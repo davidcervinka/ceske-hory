@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearCache } from '../../lib/cache.ts';
 import { renderOg } from '../../lib/og.ts';
-import { CATALOG, evenings, message, parseDates, parseHours, parseLifts, parseNews, parseNotice, parseRule, parseSensors, parseSlopes, parseSnow, spicak, toStations, type Notice } from '../../lib/strediska/spicak.ts';
+import { CATALOG, evenings, message, parseAlert, parseDates, parseHours, parseLifts, parseNews, parseNotice, parseRule, parseSensors, parseSlopes, parseSnow, spicak, toStations, type Notice } from '../../lib/strediska/spicak.ts';
 import { operationAt } from '../../src/logic/state.ts';
 import { spicak as misto } from '../../src/strediska/spicak.ts';
 import type { Network, Status } from '../../src/shared/types.ts';
@@ -106,6 +106,18 @@ describe('načtení', () => {
     serve({ D: 503, H: 503, V: 503, N: 503, M: 503 }); const r = await spicak.load(NOW); expect(r.sources[0]!.ok).toBe(true); expect(codes(r.resort.pistes)).toEqual(PISTES);
     expect(r.resort).toMatchObject({ hoursDay: { from: '08:30', to: '16:00' }, hoursEvening: null, message: null }); expect(r.resort.eveningDays).toBeUndefined(); expect(r.stations).toEqual([]);
     clearCache(); serve({ C: 503 }); expect((await spicak.load(NOW)).resort.hoursEvening).toBeNull();
+  });
+  // takhle to areál napsal 2. 1. 2027, soubory se stavem přitom dál hlásily čtyři jedoucí vleky
+  const box = (t: string) => `<div id="uws-importantMessages" class="desktop"> <div class="marquee"> <a href="#"><strong>POZOR</strong>: ${t}</a> </div></div>`, PROUD = 'Z důvodu výpadku el. energie je skiareál dočasně mimo provoz. O opětovném zahájení provozu budeme informovat. Děkujeme za pochopení.';
+  it('oznámení o celém areálu má přednost před soubory se stavem', async () => {
+    serve({ H: H + box(PROUD) }); const r = await spicak.load(NOW); expect(all(r).every((x) => x.open === false)).toBe(true); expect(r.resort.message).toBe('Z důvodu výpadku elektrické energie je skiareál dočasně mimo provoz.'); expect(r.resort.summed).toBeUndefined(); expect(r.resort.hoursDay).toEqual({ from: '08:30', to: '16:00' });
+    expect(r.resort.eveningDays).not.toContain('2026-12-30'); expect(r.resort.eveningDays).toContain('2027-01-01');
+    clearCache(); serve({ H: H + box('Lanovka je dnes mimo provoz.') }); expect(codes((await spicak.load(NOW)).resort.lifts)).toEqual(LIFTS);
+  });
+  it('oznámení o jedné trati, vleku, parkovišti ani cizí text areál nezavřou', () => {
+    expect(parseAlert(box(PROUD))?.closed).toBe(true); expect(parseAlert(box('Skiareál je dnes uzavřen kvůli větru.'))?.closed).toBe(true); expect(parseAlert(box('Areál je v provozu. Lanovka je mimo provoz.'))?.closed).toBe(false);
+    for (const t of ['Vlek Zalomený je mimo provoz.', 'Parkoviště u areálu je uzavřeno.', 'Sjezdovka Šance v areálu je zavřená.', 'Večerní lyžování v areálu je dnes přerušeno.', 'V areálu probíhá závod.']) expect(parseAlert(box(t))?.closed, t).toBe(false);
+    for (const t of [H, '', box('')]) expect(parseAlert(t)).toBeNull();
   });
   it('bez jednoho seznamu zůstane druhý', async () => { serve({ L: 503 }); const r = await spicak.load(NOW); expect(codes(r.resort.pistes)).toEqual(PISTES); expect(r.resort.lifts.every((x) => x.open === null)).toBe(true); expect(r.sources[0]!.ok).toBe(false); });
   it('když web neodpovídá, vrátí seznam s neznámým stavem', async () => {

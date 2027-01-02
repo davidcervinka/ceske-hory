@@ -25,7 +25,7 @@ export function openAbout() {
     R.trailsOnly && !R.nordic?.report && h('h3', null, 'Běžecké stopy'),
     R.trailsOnly && !R.nordic?.report && h('p', null, 'Průjezdy a polohu roleb bereme z webu ', a(R.web.url, R.web.host), '. U rozcestí ukazujeme poslední průjezd, který ten web zaznamenal do 120 metrů. Říká, kdy tudy rolba jela, ne jaká stopa je teď: zafoukat nebo zasněžit mohla až potom.'),
     !R.trailsOnly && h('h3', null, 'Jak vzniká hodnocení dne'),
-    !R.trailsOnly && h('p', null, 'Jsou to jednoduchá pravidla: kolik tratí jede, jestli prší, jak moc je nad nulou, jestli v noci přimrzlo, kolik napadlo a jestli nárazy větru nepřesáhnou 60 km/h nebo před větrem nevaruje ČHMÚ. Takový den mezi nejlepší nedáme, dokud je v týdnu klidnější. Hodnocení je vodítko, ne záruka. Nejlepší dny vybíráme podle stejných pravidel; předpověď na víc než tři dny dopředu se ještě může změnit.'),
+    !R.trailsOnly && h('p', null, `Jsou to jednoduchá pravidla: kolik tratí jede, jestli prší, jak moc je nad nulou, jestli v noci přimrzlo, kolik napadlo a jestli nárazy větru nepřesáhnou 60 km/h nebo před větrem nevaruje ČHMÚ. Takový den mezi nejlepší nedáme, dokud je v týdnu klidnější.${R.windLocal ? ' Odkud vítr areálu vadí a odkud ne, víme od místních.' : ''} Hodnocení je vodítko, ne záruka. Nejlepší dny vybíráme podle stejných pravidel; předpověď na víc než tři dny dopředu se ještě může změnit.`),
     h('h3', null, 'Ovládání mapy'),
     h('p', null, 'Tažením mapu otáčíte, kolečkem nebo tlačítky + a − přibližujete. Na klávesnici ji posouvají šipky, + a − fungují taky. Předpověď dole jde skrýt tlačítkem vpravo.'),
     h('h3', null, R.trailsOnly ? 'Na horách bez signálu' : 'Na svahu bez signálu'),
