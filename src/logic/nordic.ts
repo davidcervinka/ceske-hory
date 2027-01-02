@@ -73,10 +73,28 @@ export function reportLead(r: GroomReport, now: number, who: string): { title: s
   return { title: fresh ? `Úprava stop hlášená ${moment(r.at, now)}` : `Úprava stop naposledy hlášená ${dayMonth(dayKey(r.at))}`,
     reasons: [...(p.length ? [`${who}, hlásí úpravu z těchto míst: ${(more > 1 ? p.slice(0, 5) : p).join(', ')}${more > 1 ? ` a ${more < 5 ? 'další' : 'dalších'}\u00a0${more}` : ''}.`] : r.routes.length ? [`${who}, hlásí úpravu: ${r.routes.slice(0, 3).map((x) => x.name).join(', ')}.`] : []), ...(fresh ? r.notes.slice(0, 1) : [])] };
 }
+/** zimní sezona začíná v září; úprava z minulé zimy o dnešní stopě nic neříká */
+const winter = (now: number): number => { const [y, m] = dayKey(now).split('-').map(Number) as [number, number]; return Date.parse(`${m >= 9 ? y : y - 1}-09-01T00:00:00+02:00`); };
+/** den úpravy jednoho okruhu: „dnes“, „včera“, „18. 12.“, „tuto zimu ne“ */
+export function dayText(t: number, now: number): string {
+  if (t < winter(now)) return 'tuto zimu ne';
+  const d = dayKey(t), today = dayKey(now); return d === today ? 'dnes' : d === addDays(today, -1) ? 'včera' : dayMonth(d);
+}
+const list = (x: string[]) => x.join(', ').replace(/, ([^,]*)$/, ' a $1');
+/** „Klub k 2. 1. uvádí: sníh 10–20 cm, tratě zaváté“ */
+export const stateLine = (r: GroomReport): string | null => (r.state ? `Klub k ${dayMonth(dayKey(r.state.at))} uvádí: ${[r.state.snow && `sníh ${r.state.snow}`, r.state.note].filter(Boolean).join(', ')}` : null);
+/** Zpráva, která zná jen den úpravy u jednotlivých okruhů. where = „u Dlouhé Louky“; titulek nesmí vypadat, že platí pro celou mapu. */
+export function circuitsLead(r: GroomReport, now: number, who: string, where: string): { title: string; reasons: string[] } {
+  const when = dayText(r.at, now), none = r.at < winter(now), at = where.charAt(0).toLocaleUpperCase('cs') + where.slice(1), last = r.routes.filter((x) => x.at === r.at), state = stateLine(r);
+  return { title: none ? `${at} tuto zimu zatím neupraveno` : `${at} upraveno ${when}`,
+    reasons: [...(state ? [`${state}.`] : []), ...(none ? [] : [`${last.length > 1 ? 'Upravené okruhy' : 'Upravený okruh'}: ${list(last.map((x) => x.name))}, píše ${who}.`])] };
+}
+/** titulek podle toho, co zpráva umí */
+export const wordLead = (r: GroomReport, now: number, by: { name: string; where?: string }) => (r.byDay ? circuitsLead(r, now, by.name, by.where ?? '') : reportLead(r, now, by.name));
 /** Místa ze zprávy pro cedulky na mapě: „Jizerka, Mořina“ platí pro Jizerku i pro Mořinu. Stará zpráva už neplatí pro žádné. */
 export function reportedPlaces(r: GroomReport | null | undefined, now: number): (place: string) => boolean {
   const low = (s: string) => s.toLocaleLowerCase('cs').trim(), all = new Set<string>();
-  if (r && isFresh(r, now)) for (const x of [...r.from, ...r.routes.flatMap((y) => y.via.split(' – '))]) for (const y of [x, ...x.split(',')]) all.add(low(y));
+  if (r && isFresh(r, now)) for (const x of [...r.from, ...r.routes.filter((y) => y.at == null || now - y.at < 48 * HOUR).flatMap((y) => y.via.split(' – '))]) for (const y of [x, ...x.split(',')]) all.add(low(y));
   return (place) => all.has(low(place));
 }
 export const trailAge = (s: { closed: boolean; groomedAt: number | null; kind?: TrailKind }, now: number): TrailAge => (s.kind === 'trasa' || s.kind === 'volna' ? s.kind : s.closed ? 'zavreno' : s.groomedAt == null ? 'nevim' : now - s.groomedAt <= 24 * HOUR ? 'den' : now - s.groomedAt <= 72 * HOUR ? 'tri' : 'starsi');

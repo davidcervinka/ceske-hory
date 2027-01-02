@@ -5,10 +5,15 @@ import { cached, json } from '../cache.ts';
 import { renderOg } from '../og.ts';
 import { loadForecast } from '../predpoved.ts';
 import { loadStatus } from '../stav.ts';
+import { loadReport } from '../uprava.ts';
 import type { Slug } from '../../src/strediska/typy.ts';
 import { slugOf } from '../strediska/index.ts';
 /** stopy pro stránku, kde místo provozu mluvíme o rolbě */
-const trails = (slug: Slug): Promise<Nordic | null> => fetchSections(slug).then((x) => ({ ...x, generatedAt: Date.now(), groomers: [], news: [], sources: [] }), () => null);
+const none = { groomers: [], news: [], sources: [] };
+const trails = (slug: Slug): Promise<Nordic | null> => {
+  const by = STREDISKA[slug].nordic?.report; if (by && !by.live) return Promise.resolve(null);
+  return (by ? loadReport(slug).then((x) => ({ sections: [], summary: { totalKm: 0, km24h: 0, km72h: 0, lastGroomedAt: null }, report: x.value })) : fetchSections(slug)).then((x) => ({ ...x, ...none, generatedAt: Date.now() }), () => null);
+};
 export async function GET(request: Request): Promise<Response> {
   const slug = slugOf(request); if (!slug) return json({ error: 'Takové středisko neznáme.' }, 0, 404);
   try {

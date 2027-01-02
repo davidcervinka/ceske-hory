@@ -4,24 +4,25 @@ import { fetchGroomers, fetchNews, fetchSections, place } from '../bezky.ts';
 import { fetchPosts, PAGE } from '../facebook.ts';
 import { deska } from '../geo.ts';
 import { at, attempt, err, val } from '../pokus.ts';
-import { fetchReport } from '../uprava.ts';
+import { loadReport } from '../uprava.ts';
 import { slugOf } from '../strediska/index.ts';
 import type { Nordic } from '../../src/shared/types.ts';
+import type { Slug } from '../../src/strediska/typy.ts';
 
 const msg = (r: PromiseRejectedResult) => (r.reason instanceof Error ? r.reason.message : String(r.reason));
 
 /** Jen zpráva provozovatele o úpravě; trasy má stránka uložené v bezky.json. */
-async function word(report: { name: string; url: string }): Promise<Response> {
-  const t = await attempt(cached('bezky:uprava', 900_000, () => fetchReport())), r = val(t), error = err(t);
+async function word(slug: Slug, report: { name: string; url: string }): Promise<Response> {
+  const t = await attempt(loadReport(slug)), r = val(t), error = err(t);
   const body: Nordic = {
     generatedAt: Date.now(), sections: [], summary: { totalKm: 0, km24h: 0, km72h: 0, lastGroomedAt: null }, groomers: [], news: [], report: r,
-    sources: [{ id: 'uprava', name: report.name, url: report.url, ok: !!r && !error, fetchedAt: at(t), dataAt: r?.at ?? null, ...(error ? { error } : {}) }],
+    sources: [{ id: 'uprava', name: report.name, url: report.url, ok: !!r && !error, fetchedAt: at(t), dataAt: r && !r.byDay ? r.at : null, ...(error ? { error } : {}) }],
   };
   return json(body, 900);
 }
 /** Stopy, rolby a zprávy dohromady; každý zdroj může spadnout sám za sebe. */
 export async function GET(request: Request): Promise<Response> {
-  const slug = slugOf(request), nordic = slug && STREDISKA[slug].nordic; if (nordic && nordic.report?.live) return word(nordic.report);
+  const slug = slugOf(request), nordic = slug && STREDISKA[slug].nordic; if (nordic && nordic.report?.live) return word(slug, nordic.report);
   if (!nordic || nordic.report) return json({ error: 'Běžecké stopy tu nesledujeme.' }, 0, 404);
   const local = slug === 'destne';   // stránka Běžky Deštné píše jen o svém okolí
   const [sec, news, grm, fb] = await Promise.allSettled([

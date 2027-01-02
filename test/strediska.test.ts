@@ -3,8 +3,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Network, TerrainMeta, TourLine, TrackFile } from '../src/shared/types.ts';
 import { AREALY } from '../lib/strediska/index.ts';
+import { READERS } from '../lib/uprava.ts';
 import { byPath, isSlug, STREDISKA, type Slug } from '../src/strediska/index.ts';
 
+/** odkazy jen šifrované; web Krušnohorského klubu https nemá a jiný zdroj o jeho okruzích není */
+const WEB = /^(https:|http:\/\/www\.kbstopa\.cz\/)/;
 const read = <T>(slug: Slug, f: string) => JSON.parse(readFileSync(`public/data/${slug}/${f}`, 'utf8')) as T;
 describe('adresy', () => {
   it('kořen a neznámá adresa vedou na Deštné', () => { for (const p of ['/', '/neni', '/index.html']) expect(byPath(p).slug).toBe('destne'); expect(byPath('/ricky/').slug).toBe('ricky'); expect(byPath('/spindl').slug).toBe('spindl'); });
@@ -31,13 +34,14 @@ describe.each(Object.keys(STREDISKA) as Slug[])('%s', (slug) => {
   });
   const inside = (l: [number, number][]) => { expect(l.length).toBeGreaterThan(1); for (const [x, z] of l) { expect(Math.abs(x)).toBeLessThanOrEqual(half); expect(Math.abs(z)).toBeLessThanOrEqual(half); } };
   it('běžecké trasy bez živých dat mají čáry a odkaz na živý stav', () => {
-    if (!r.nordic?.report) return; expect(r.nordic.report.url).toMatch(/^https:/); for (const t of r.nordic.tips ?? []) expect(t.url).toMatch(/^https:/);
+    if (!r.nordic?.report) return; expect(r.nordic.report.url).toMatch(WEB); if (r.nordic.report.rest) expect(r.nordic.report.rest.url).toMatch(/^https:/); for (const t of r.nordic.tips ?? []) expect(t.url).toMatch(/^https:/);
     const f = read<TrackFile>(slug, 'bezky.json'); expect(f.tracks.length).toBeGreaterThan(0); f.tracks.forEach((t) => inside(t.line));
   });
   it('místa, kde hlásíme rolbu, leží na desce a tipy vedou na web nebo na jinou naši mapu', () => {
     for (const s of r.nordic?.spots ?? []) { expect(Math.abs(s.x)).toBeLessThan(half); expect(Math.abs(s.z)).toBeLessThan(half); }
     for (const t of r.nordic?.tips ?? []) if (t.url.startsWith('/')) expect(Object.values(STREDISKA).some((x) => x.path === t.url.split('?')[0] && x.nordic), t.url).toBe(true); else expect(t.url).toMatch(/^https:/);
-    if (r.trailsOnly) { const n = read<Network>(slug, 'sit.json'); expect(r.nordic && !r.nordic.report).toBe(true); expect([n.pistes, n.lifts]).toEqual([[], []]); }
+    if (r.trailsOnly) { const n = read<Network>(slug, 'sit.json'); expect(r.nordic).toBeTruthy(); expect([n.pistes, n.lifts]).toEqual([[], []]); }
+    if (r.nordic?.report?.live) expect(READERS[slug], 'zprávu o úpravě musí někdo číst').toBeTypeOf('function'); else expect(READERS[slug]).toBeUndefined();
   });
   it('obrázky pro sdílení existují', () => { for (const x of ['den', 'noc']) expect(existsSync(`public/og/${slug}-${x}.jpg`), x).toBe(true); });
   it('skialpové trasy: popis a čára patří k sobě', () => {
@@ -46,5 +50,5 @@ describe.each(Object.keys(STREDISKA) as Slug[])('%s', (slug) => {
     for (const x of [...r.tours.items, ...r.tours.rules]) expect(x.url).toMatch(/^https:/); expect(areal.avalanche, 'bez lavinové předpovědi skialp neukazujeme').toMatch(/^https:/);
   });
   it('ví, pro které území platí výstrahy ČHMÚ', () => expect(areal.orp).toMatch(/^[1-8]\d{3}$/));
-  it('kamery bez svolení nemají snímek ani video', () => { for (const c of areal.cameras) { expect(c.pageUrl).toMatch(/^https:/); if (!c.allowed) expect(c.fogAt).toBeUndefined(); } if (slug !== 'destne') expect(areal.cameras.some((c) => c.allowed)).toBe(false); });
+  it('kamery bez svolení nemají snímek ani video', () => { for (const c of areal.cameras) { expect(c.pageUrl).toMatch(WEB); if (!c.allowed) expect(c.fogAt).toBeUndefined(); } if (slug !== 'destne') expect(areal.cameras.some((c) => c.allowed)).toBe(false); });
 });

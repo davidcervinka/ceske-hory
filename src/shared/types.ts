@@ -230,10 +230,16 @@ export interface NordicNews { id: string; text: string; at: number; source: 'bez
 export interface GroomReport {
   title: string; url: string; at: number;
   /** nástupní místa, ze kterých je upraveno; prázdné = zpráva je nevypisuje */
-  from: string[]; routes: { name: string; via: string }[];
+  from: string[]; routes: { name: string; via: string; at?: number; km?: number }[];
   /** upozornění, třeba na vytátá místa */
   notes: string[];
   older: { title: string; url: string; at: number }[];
+  /** zpráva zná jen den úpravy, u každého okruhu zvlášť (routes[].at); hodinu pak nikde nepíšeme */
+  byDay?: true;
+  /** co provozovatel k danému dni uvádí o stavu tratí */
+  state?: { at: number; snow: string | null; note: string | null };
+  /** den, kdy provozovatel napsal vzkaz v title */
+  said?: number;
 }
 export interface Nordic {
   generatedAt: number;

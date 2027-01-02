@@ -31,4 +31,5 @@ export const hreben: Stredisko = {
     ],
   },
   sourceNote: '',
+  cameraNote: 'Přímo na hřebeni žádnou veřejnou kameru neznáme. Nejblíž jsou tyhle dvě, obě asi o 200 metrů níž:',
 };

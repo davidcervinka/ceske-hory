@@ -1,5 +1,5 @@
 import { ago, capital, clock, cm, dayKey, dayMonth, degrees1, nb, onDay, time, weekday, weekdayShort } from '../logic/format.ts';
-import { moment, nordicLead, reportLead, softNote, windLine } from '../logic/nordic.ts';
+import { moment, nordicLead, wordLead, softNote, windLine } from '../logic/nordic.ts';
 import { tourLead, trailsTitle } from '../logic/trasy.ts';
 import { fogNow, type LevelView } from '../logic/state.ts';
 import { $, fill, h, icon, rate } from './dom.ts';
@@ -35,9 +35,10 @@ export const atStation = (st: { name: string }) => (st.name === R.summit.name ? 
 export function headline(): { title: string; best: string | null; reasons: string[] } {
   if (S.layer === 'skialp') return { ...tourLead(S.status?.avalanche, now(), day(), fogNow(now(), S.status, S.forecast)), best: null };
   if (S.layer === 'bezky') { const st = S.status?.stations.find(s => s.id === 'vrchol') ?? null, fog = fogNow(now(), S.status, S.forecast), where = st ? capital(atStation(st)) : '', report = R.nordic?.report, word = S.word?.report;
-    if (report && word) { const l = reportLead(word, now(), report.name); return { title: l.title, reasons: [...l.reasons, fog, softNote(st, now(), where)].filter(x => x != null), best: null }; }
-    if (report) return { title: S.nordic ? trailsTitle(S.nordic) : 'Běžecké trasy se teď nedaří načíst', reasons: [fog, report.live ? `Kdy se upravovalo, píše ${report.name}` : report.say ?? `Kdy tudy naposledy jela rolba, ukazují ${report.name}.`, softNote(st, now(), where)].filter(x => x != null), best: null };
-    const l = nordicLead(S.nordic, st, now(), fog, where, R.nordic?.spots), wind = R.trailsOnly ? windLine(S.status?.wind, now()) : null;   // jinde o větru mluví vrstva Sjezdovky
+    const wind = R.trailsOnly ? windLine(S.status?.wind, now()) : null;   // jinde o větru mluví vrstva Sjezdovky
+    if (report && word) { const l = wordLead(word, now(), report); return { title: l.title, reasons: [wind, ...l.reasons, report.rest?.text, fog, softNote(st, now(), where)].filter(x => x != null), best: null }; }
+    if (report) return { title: S.nordic ? trailsTitle(S.nordic) : 'Běžecké trasy se teď nedaří načíst', reasons: [wind, fog, report.live ? `Kdy se upravovalo, píše ${report.name}` : report.say ?? `Kdy tudy naposledy jela rolba, ukazují ${report.name}.`, softNote(st, now(), where)].filter(x => x != null), best: null };
+    const l = nordicLead(S.nordic, st, now(), fog, where, R.nordic?.spots);
     return { title: l.title, reasons: [...(wind ? [wind] : []), ...l.reasons], best: null }; }
   const d = day(), v = verdict(d);
   const title = d === dayKey(now()) || v.title.toLowerCase().includes(onDay(d, now()).toLowerCase()) ? v.title : `${capital(weekday(d))} ${dayMonth(d)}: ${v.title}`;

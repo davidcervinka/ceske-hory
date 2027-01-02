@@ -176,6 +176,7 @@ h3 + .news { border-top: 0; padding-top: 4px; }
 .say:first-child { margin: 0 0 18px; } .say + h2 { margin-top: 18px; }
 .said { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #f26b0f; } .legend i.said, #legend .legend i.said { width: 10px; height: 10px; }
 .mista { list-style: none; margin: 6px 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: 14px; } .mista li { padding: 5px 10px; border-radius: 9px; background: #fdebdc; }
+.okruhy { list-style: none; margin: 6px 0 10px; padding: 0; font-size: 14.5px; } .okruhy li { display: grid; grid-template-columns: 1fr auto 104px; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); color: var(--ink2); } .okruhy b { font-weight: 600; color: var(--ink); } .okruhy span:last-child { text-align: right; } .okruhy .new span:last-child { color: #b34a00; font-weight: 650; } .vzkaz { font-size: 13px; line-height: 1.45; color: var(--ink2); margin: 4px 0 0; }
 .kudy { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 14px; } .kudy summary { padding: 13px 0; font-size: 15px; font-weight: 600; cursor: pointer; } .kudy p { margin: 0 0 12px; color: var(--ink2); line-height: 1.4; } .kudy b { color: var(--ink); font-weight: 600; }
 .nodata #temps { display: none; } #hero a { pointer-events: auto; color: inherit; }
 @media (min-width: 821px) and (min-height: 501px) and (max-width: 1400px) { .open .place summary span { display: none; } }
