@@ -15,6 +15,15 @@ Plochý tisk jako československý lyžařský plakát ze 70. let, ale s živou 
 - Barvy: inkoust #17233A, sníh #FFFFFF, linky #DCE3EC, druhotný text #52617A; červená #E4312B jen pro „teď“ a zavřeno; sníh = modrá #2F6FED, déšť = malinová #D43D78; slunce #FFC83D. Obtížnost: modrá #2563D9, červená #DE2F2A, černá #15181F, dětská #1E9E62.
 - Zakázáno: skleněné karty, neon na tmavé, fialové přechody, verzálkové nadpisky s prostrkáním, emoji, barevné proužky na kartách.
 
+## Úvodní stránka
+`/` je přehled všech středisek, každé středisko má vlastní adresu `/<slug>`. Jsou to dvě šablony: `uvod.html` a `index.html` (stránka střediska, v sestavení z ní vznikne `<slug>/index.html`; plugin `strediska` ve `vite.config.ts`).
+- Seznam, tečky v mapě a všechny počty vypíše do HTML při sestavení `src/uvod/html.ts` podle `src/strediska/`. Stránka tak dává smysl ještě před živými daty a nové středisko se v ní objeví samo. `src/uvod/main.ts` ji jen plní, řadí a filtruje; nesmí si natáhnout Three.js ani nastavení středisek.
+- Data dává `/api/prehled` (`lib/prehled.ts`): z běžných čteček složí o každém středisku krátký výtah (`src/logic/prehled.ts`). Hodnocení a věty jsou stejné jako na stránce střediska. Co se nenačte do 16 s, je v `missing` a stránka napíše, že stav neznáme. Všechno dohromady trvá napoprvé 8 až 15 s, CDN proto odpověď drží deset minut a den starou podává, než se složí nová. Stránka odpověď z jiného dne nevydává za dnešek a doptá se. Během prvního skládání bere průběžný stav z `?cast=1`.
+- Předpovědi si přehled na Vercelu bere z naší `/api/predpoved` v CDN, ne přímo z Open-Meteo, aby studený start nesahal na denní limit.
+- Pořadí: nejdřív kde se jezdí, pak kde to nevíme, nakonec co stojí. Uvnitř rozhoduje hodnocení dne, pak počasí a počet sjezdovek dohromady (`compare`).
+- Mapa je stínovaný reliéf z DMR 5G (`python3 scripts/cesko.py`), stejný skript kreslí i pozadí sdíleného obrázku `/api/og?stranka=uvod`. Výřez musí sedět s `VYREZ` v `src/uvod/mapa.ts`.
+- Do ledna 2027 bylo na `/` Deštné a `/destne` na něj přesměrovávalo. Odkaz na kořen s parametrem `vrstva`, `den`, `h` nebo `kamera` proto skript v hlavičce `uvod.html` pošle na `/destne`. Server sám z `/` na `/destne` nikdy nepřesměrovává: kdo by měl v prohlížeči uložené staré přesměrování, točil by se dokola. `/api/…` bez `misto` dál znamená Deštné.
+
 ## Souřadnice
 Deska 5120 × 5120 m, střed 50.3080 N 16.3715 E, UTM 33N (scripts/geo.py). Lokální metry: **x = východ, z = jih**, počátek = střed. y = (výška − hMin) × 1,6. Sjezdovky padají na SEVER, výchozí kamera se tedy dívá ze severu na jih (svah čelem k nám).
 
@@ -33,7 +42,7 @@ Velká deska (Jizerské hory, 16 km) má ve `scripts/strediska/<slug>.py` navíc
 
 ## API
 Každý soubor v `lib/api/` exportuje `GET(request: Request): Promise<Response>`. Ve vývoji ho obslouží Vite, v provozu `server.ts`, na Vercelu jedna společná funkce `lib/vercel.ts`.
-- /api/stav → Status (cache 5 min) · /api/predpoved → Forecast (30 min) · /api/kamery → CameraInfo[] · /api/kamera?id=0&w=640 → JPEG (cache 25 s, hlavička X-Snapshot-At) · /api/bezky → Nordic (1 min; pro Jizerské hory a Cínovec jen `report`, poslední zpráva o úpravě, 15 min) · /api/rolby → Groomer[] (15 s) · /api/og → JPEG 1200×630 pro náhledy odkazu · /api/vystrahy → výstrahy ČHMÚ před větrem pro celé Česko (20 min; na Vercelu si je odtud bere /api/stav, aby nestahoval celý soubor).
+- /api/stav → Status (cache 5 min) · /api/predpoved → Forecast (30 min) · /api/kamery → CameraInfo[] · /api/kamera?id=0&w=640 → JPEG (cache 25 s, hlavička X-Snapshot-At) · /api/bezky → Nordic (1 min; pro Jizerské hory a Cínovec jen `report`, poslední zpráva o úpravě, 15 min) · /api/rolby → Groomer[] (15 s) · /api/prehled → Overview (10 min) · /api/og → JPEG 1200×630 pro náhledy odkazu · /api/vystrahy → výstrahy ČHMÚ před větrem pro celé Česko (20 min; na Vercelu si je odtud bere /api/stav, aby nestahoval celý soubor).
 - Podpora stale-while-revalidate: při chybě zdroje vrátit poslední dobrá data a ok:false se stářím.
 
 Když mají části střediska různou provozní dobu (Severák otevírá později než Špičák), je `hoursDay` od prvního otevření do posledního zavření a odlišné tratě a vleky nesou vlastní `hours`. `summed` znamená, že zprávu skládáme z údajů my a do uvozovek nepatří.

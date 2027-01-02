@@ -6,7 +6,8 @@ Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovk
 
 | Středisko | Adresa |
 |---|---|
-| **Deštné** v Orlických horách | [horyzive.cz](https://horyzive.cz) |
+| **Přehled** všech středisek: kde se dnes jezdí a kam to vychází nejlíp | [horyzive.cz](https://horyzive.cz) |
+| **Deštné** v Orlických horách | [horyzive.cz/destne](https://horyzive.cz/destne) |
 | **Hřeben** Orlických hor, jen běžky: Šerlich, Velká Deštná, Jelenka, Homole | [horyzive.cz/hreben](https://horyzive.cz/hreben) |
 | **Říčky** v Orlických horách | [horyzive.cz/ricky](https://horyzive.cz/ricky) |
 | **Zdobnice** v Orlických horách | [horyzive.cz/zdobnice](https://horyzive.cz/zdobnice) |
@@ -51,6 +52,7 @@ Další česká střediska budou přibývat. [Jak přidat další](#další-stř
 
 ## Co umí
 
+- **Přehled na úvodní stránce:** kde se jezdí, kolik je otevřených sjezdovek a sněhu a který den vychází nejlíp, na mapě Česka i v seznamu.
 - **Hodnocení dne** jednou větou („V sobotu dobrý den na lyže“) a důvody pod ním.
 - **3D mapa areálu** ze skutečného výškopisu. Otevřené tratě svítí, zavřené jsou čárkované, podle výšky padá sníh nebo déšť a lanovky jezdí, jen když opravdu jezdí.
 - **Počasí po hodinách na 7 dní** pro horní a dolní stanici. Naměřené hodnoty jsou odlišené od předpovědi.
@@ -95,6 +97,7 @@ Všechno kromě příspěvků z Facebooku funguje bez jakéhokoli klíče. Kdo j
 | `lib/`, `lib/api/` | načítání a čištění dat, mezipaměť, obrázek pro náhled odkazu |
 | `src/scene/` | 3D scéna v Three.js: terén, les, vleky, počasí, rolby |
 | `src/ui/`, `src/logic/` | rozhraní, časová osa, pravidla pro hodnocení dne |
+| `uvod.html`, `src/uvod/` | úvodní stránka s přehledem středisek |
 | `src/strediska/`, `lib/strediska/` | nastavení středisek: místa, pohledy a texty; čtečky jejich webů, stanice a kamery |
 | `public/data/<středisko>/` | předpočítaný terén, stromy, domy a tratě |
 | `scripts/` | Python skripty, které `public/data/` vyrábějí z otevřených dat |
@@ -139,7 +142,8 @@ Postup:
 1. Zapište soubory a přidejte středisko do obou `index.ts`.
 2. Mapa: `STREDISKO=<slug> bash scripts/fetch.sh` stáhne podklady, `STREDISKO=<slug> python3 scripts/bake.py` z nich vyrobí `public/data/<slug>/`.
 3. Pozadí náhledu odkazu: při běžícím `pnpm dev` spusťte `node scripts/og-sceny.mjs <slug>`.
-4. `pnpm test` ověří, že nastavení sedí s mapou.
+4. Dopište středisko do `public/404.html`, do tabulky nahoře a do `.github/ISSUE_TEMPLATE/chyba.yml`. Na úvodní stránku se přidá samo.
+5. `pnpm test` ověří, že nastavení sedí s mapou.
 
 Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z kamer ukazujeme, jen když s tím areál souhlasí (`allowed: true`). Kdo zná svoje hory a ví, odkud brát spolehlivá data, ať se ozve v Issues.
 
