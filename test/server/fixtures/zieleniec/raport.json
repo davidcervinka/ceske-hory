@@ -1,0 +1,807 @@
+{
+  "updated_at": "2027-01-02T10:10:42.842Z",
+  "status": "open",
+  "global": {
+    "lifts_total": 31,
+    "lifts_open": 24,
+    "slopes_total": 47,
+    "slopes_open": 36,
+    "snow_depth_min": 30,
+    "snow_depth_max": 90,
+    "temperature_c": -1.3
+  },
+  "resorts": {
+    "antki": {
+      "name": "Antki",
+      "status": "closed",
+      "stats": {
+        "lifts_total": 0,
+        "lifts_open": 0,
+        "open_lifts_names": [],
+        "slopes_total": 0,
+        "slopes_open": 0,
+        "open_slopes_names": []
+      },
+      "lifts": []
+    },
+    "winterpol": {
+      "name": "Winterpol",
+      "status": "open",
+      "stats": {
+        "lifts_total": 6,
+        "lifts_open": 5,
+        "open_lifts_names": [
+          "Taśma duża",
+          "Taśma mała",
+          "Piątka",
+          "Czwórka",
+          "Winterpol Pomarańczowa Trójka"
+        ],
+        "slopes_total": 11,
+        "slopes_open": 9,
+        "open_slopes_names": [
+          "WT2",
+          "WT1",
+          "W5 Prawa",
+          "W5 Lewa",
+          "W4 Prawa",
+          "W4 Lewa",
+          "W3 Prawa",
+          "W3 Prawa 2",
+          "W3 Lewa"
+        ]
+      },
+      "lifts": [
+        {
+          "id": "689f4defd1dc493b629f3363",
+          "name": "Taśma duża",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a3859be5c85979b1d197ed",
+              "name": "WT2",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 90,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4ddb7bbdee5d16124b60",
+          "name": "Taśma mała",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a38581914c465f265cf172",
+              "name": "WT1",
+              "status": "open",
+              "snow_depth_from": 45,
+              "snow_depth_to": 70,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4dc3d70a74a596527452",
+          "name": "Szóstka",
+          "status": "closed",
+          "slopes": [
+            {
+              "id": "68a385695062e8ba00bd265e",
+              "name": "W6 Prawa",
+              "status": "closed",
+              "snow_depth_from": 40,
+              "snow_depth_to": 50,
+              "difficulty": "easy"
+            },
+            {
+              "id": "68a38551b9d490fb036ccc20",
+              "name": "W6 Lewa",
+              "status": "closed",
+              "snow_depth_from": 40,
+              "snow_depth_to": 50,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4dabd1dc493b629f2098",
+          "name": "Piątka",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a3853d8f19a90c55395615",
+              "name": "W5 Prawa",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 80,
+              "difficulty": "easy"
+            },
+            {
+              "id": "68a385279cac6d5737d927f4",
+              "name": "W5 Lewa",
+              "status": "open",
+              "snow_depth_from": 40,
+              "snow_depth_to": 50,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4d977e15d9325a76aae7",
+          "name": "Czwórka",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a3850aa82e9708d8acccb4",
+              "name": "W4 Prawa",
+              "status": "open",
+              "snow_depth_from": 30,
+              "snow_depth_to": 40,
+              "difficulty": "easy"
+            },
+            {
+              "id": "68a384eeb81173a15081e6a5",
+              "name": "W4 Lewa",
+              "status": "open",
+              "snow_depth_from": 50,
+              "snow_depth_to": 70,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4d7f1a09f322a529f227",
+          "name": "Winterpol Pomarańczowa Trójka",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a384c2b81173a15081d918",
+              "name": "W3 Prawa",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 80,
+              "difficulty": "easy"
+            },
+            {
+              "id": "68a384ad69177b0023469320",
+              "name": "W3 Prawa 2",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 90,
+              "difficulty": "easy"
+            },
+            {
+              "id": "68a38493aab1260dfa57e3f1",
+              "name": "W3 Lewa",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 80,
+              "difficulty": "easy"
+            }
+          ]
+        }
+      ]
+    },
+    "nartorama": {
+      "name": "Nartorama",
+      "status": "open",
+      "stats": {
+        "lifts_total": 6,
+        "lifts_open": 6,
+        "open_lifts_names": [
+          "Puchatek",
+          "Transit Nart.- Wint.",
+          "Patyczak 2",
+          "Patyczak 1",
+          "Skyway Express",
+          "Transit Masarykowa"
+        ],
+        "slopes_total": 10,
+        "slopes_open": 9,
+        "open_slopes_names": [
+          "N7 Lewa",
+          "N5",
+          "N4 Prawa",
+          "N3 Lewa",
+          "Z Masarykowej",
+          "Spacerowa",
+          "Serpentina",
+          "Alpina",
+          "Transit Masarykowa"
+        ]
+      },
+      "lifts": [
+        {
+          "id": "689f4d5321df485470d6c2a9",
+          "name": "Puchatek",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a3847e632f76eda6c54485",
+              "name": "N7 Lewa",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 90,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4d3c947deb2c686f0e53",
+          "name": "Transit Nart.- Wint.",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a384576e79f158845a8acd",
+              "name": "N5",
+              "status": "open",
+              "snow_depth_from": 40,
+              "snow_depth_to": 50,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4d2501f466595c695dd5",
+          "name": "Patyczak 2",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a3843b6e77ce2bca4ec817",
+              "name": "N4 Prawa",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 90,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4d0fcf13d3b88ce9faff",
+          "name": "Patyczak 1",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a3841fb2bee400f54cabd4",
+              "name": "N3 Lewa",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 90,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4cf72f8a522c5b3fb254",
+          "name": "Skyway Express",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a38409ce7a7f9ab1fef1ea",
+              "name": "Z Masarykowej",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 90,
+              "difficulty": "easy"
+            },
+            {
+              "id": "68a383ed858ef236135ec983",
+              "name": "Spacerowa",
+              "status": "open",
+              "snow_depth_from": 40,
+              "snow_depth_to": 50,
+              "difficulty": "easy"
+            },
+            {
+              "id": "68a383d72185581884ac763a",
+              "name": "Serpentina",
+              "status": "open",
+              "snow_depth_from": 40,
+              "snow_depth_to": 50,
+              "difficulty": "easy"
+            },
+            {
+              "id": "68a383be9fc4ee6628098a95",
+              "name": "Na krechę",
+              "status": "closed",
+              "snow_depth_from": 40,
+              "snow_depth_to": 50,
+              "difficulty": "easy"
+            },
+            {
+              "id": "68a383a8f07e745bc07b9607",
+              "name": "Alpina",
+              "status": "open",
+              "snow_depth_from": 50,
+              "snow_depth_to": 70,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4cdf73e76eea4016acc7",
+          "name": "Transit Masarykowa",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a38390bd19f24260780a98",
+              "name": "Transit Masarykowa",
+              "status": "open",
+              "snow_depth_from": 50,
+              "snow_depth_to": 60,
+              "difficulty": "easy"
+            }
+          ]
+        }
+      ]
+    },
+    "mieszko": {
+      "name": "Mieszko",
+      "status": "open",
+      "stats": {
+        "lifts_total": 5,
+        "lifts_open": 3,
+        "open_lifts_names": [
+          "Mieszko II",
+          "Mieszko I",
+          "Mieszko Czerwona"
+        ],
+        "slopes_total": 7,
+        "slopes_open": 5,
+        "open_slopes_names": [
+          "M3 Lewa",
+          "M2 Prawa",
+          "M1 Prawa",
+          "M1 Prawa 2",
+          "M1 Lewa"
+        ]
+      },
+      "lifts": [
+        {
+          "id": "689f4cc038b28a699516da51",
+          "name": "Mieszko S2",
+          "status": "closed",
+          "slopes": [
+            {
+              "id": "68a38371c5952b7ab395951b",
+              "name": "M5 Prawa",
+              "status": "closed",
+              "snow_depth_from": 40,
+              "snow_depth_to": 50,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4cad050a5f80a92e8ed3",
+          "name": "Mieszko S1",
+          "status": "closed",
+          "slopes": [
+            {
+              "id": "68a38356b2bee400f54c6868",
+              "name": "M4 Lewa",
+              "status": "closed",
+              "snow_depth_from": 40,
+              "snow_depth_to": 50,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4c99231b7bd095aa3f1a",
+          "name": "Mieszko II",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a3832582d6ab565f6c93f0",
+              "name": "M2 Prawa",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 90,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4c80854dd79eee3bb4c8",
+          "name": "Mieszko I",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a38340418e8ac56d33d0ef",
+              "name": "M3 Lewa",
+              "status": "open",
+              "snow_depth_from": 50,
+              "snow_depth_to": 80,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4c68b4e9d67987840f30",
+          "name": "Mieszko Czerwona",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a3830a6ac0e92b42a24021",
+              "name": "M1 Prawa",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 90,
+              "difficulty": "easy"
+            },
+            {
+              "id": "68a382f5fca7a71c9f85b8e1",
+              "name": "M1 Prawa 2",
+              "status": "open",
+              "snow_depth_from": 50,
+              "snow_depth_to": 60,
+              "difficulty": "easy"
+            },
+            {
+              "id": "68a382dd54ff5ee33a6c67fd",
+              "name": "M1 Lewa",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 90,
+              "difficulty": "easy"
+            }
+          ]
+        }
+      ]
+    },
+    "mcm": {
+      "name": "MCM",
+      "status": "open",
+      "stats": {
+        "lifts_total": 2,
+        "lifts_open": 2,
+        "open_lifts_names": [
+          "Antek II",
+          "Antek I"
+        ],
+        "slopes_total": 2,
+        "slopes_open": 1,
+        "open_slopes_names": [
+          "N10B"
+        ]
+      },
+      "lifts": [
+        {
+          "id": "689f4c4c854dd79eee3ba505",
+          "name": "Antek II",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a382c63c22109882737279",
+              "name": "N10B",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 90,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4bd77e15d9325a763119",
+          "name": "Antek I",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a3829cbf0af31ea47be325",
+              "name": "N10A",
+              "status": "closed",
+              "snow_depth_from": 40,
+              "snow_depth_to": 50,
+              "difficulty": "easy"
+            }
+          ]
+        }
+      ]
+    },
+    "gryglowka": {
+      "name": "Gryglówka",
+      "status": "open",
+      "stats": {
+        "lifts_total": 5,
+        "lifts_open": 4,
+        "open_lifts_names": [
+          "Kaja",
+          "Snieżka",
+          "Gryglówka",
+          "Dziesiątka"
+        ],
+        "slopes_total": 9,
+        "slopes_open": 7,
+        "open_slopes_names": [
+          "G3 Prawa",
+          "G2 Prawa",
+          "G1 Prawa",
+          "G1 Prawa 3",
+          "G1 Lewa",
+          "G10 Prawa",
+          "G10 Lewa"
+        ]
+      },
+      "lifts": [
+        {
+          "id": "689f4bbe554b108602fa892a",
+          "name": "Irenka",
+          "status": "closed",
+          "slopes": [
+            {
+              "id": "68a3826fc984d751bac9d6a6",
+              "name": "G4 Prawa",
+              "status": "closed",
+              "snow_depth_from": 40,
+              "snow_depth_to": 50,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4ba7b98ad0e901fea76d",
+          "name": "Kaja",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a382578d4ee1a39d8609b0",
+              "name": "G3 Prawa",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 90,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4b908d7d03dac9de505b",
+          "name": "Snieżka",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a3822ce9cbdc9a0cc83aef",
+              "name": "G2 Prawa",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 90,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4b731a09f322a5294a88",
+          "name": "Gryglówka",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a381ff3cdd14ae7579c868",
+              "name": "G1 Prawa",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 80,
+              "difficulty": "easy"
+            },
+            {
+              "id": "68a381e37b70e3a600a40606",
+              "name": "G1 Prawa 3",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 90,
+              "difficulty": "easy"
+            },
+            {
+              "id": "68a381bbd9777afa07d9131c",
+              "name": "G1 Prawa 2",
+              "status": "closed",
+              "snow_depth_from": 30,
+              "snow_depth_to": 40,
+              "difficulty": "easy"
+            },
+            {
+              "id": "68a381a1e9cbdc9a0cc819d9",
+              "name": "G1 Lewa",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 90,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4b50c8d06819f2c7cc06",
+          "name": "Dziesiątka",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a38164f0414c40e757a0fa",
+              "name": "G10 Prawa",
+              "status": "open",
+              "snow_depth_from": 40,
+              "snow_depth_to": 50,
+              "difficulty": "easy"
+            },
+            {
+              "id": "68a381456ef95a52906bc2c2",
+              "name": "G10 Lewa",
+              "status": "open",
+              "snow_depth_from": 40,
+              "snow_depth_to": 50,
+              "difficulty": "easy"
+            }
+          ]
+        }
+      ]
+    },
+    "diament": {
+      "name": "Diament",
+      "status": "open",
+      "stats": {
+        "lifts_total": 3,
+        "lifts_open": 1,
+        "open_lifts_names": [
+          "Diament 3"
+        ],
+        "slopes_total": 4,
+        "slopes_open": 2,
+        "open_slopes_names": [
+          "D3 Prawa",
+          "D3 Lewa"
+        ]
+      },
+      "lifts": [
+        {
+          "id": "689f4b33ff1f63fde75d2818",
+          "name": "Diament 3",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "68a381223bf8aad1d018a123",
+              "name": "D3 Prawa",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 90,
+              "difficulty": "easy"
+            },
+            {
+              "id": "68a38109c0fe74d919b98220",
+              "name": "D3 Lewa",
+              "status": "open",
+              "snow_depth_from": 40,
+              "snow_depth_to": 50,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4b1b3efabefec468d259",
+          "name": "Diament 2",
+          "status": "closed",
+          "slopes": [
+            {
+              "id": "68a380efc5d1c0ad5192bc6b",
+              "name": "D2 Lewa",
+              "status": "closed",
+              "snow_depth_from": 40,
+              "snow_depth_to": 50,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4af5ef16f9b3a36e1c69",
+          "name": "Diament 1",
+          "status": "closed",
+          "slopes": [
+            {
+              "id": "68a380d2fa9248fa97efdee0",
+              "name": "D1 Prawa",
+              "status": "closed",
+              "snow_depth_from": 40,
+              "snow_depth_to": 50,
+              "difficulty": "easy"
+            }
+          ]
+        }
+      ]
+    },
+    "cezbud": {
+      "name": "Cezbud",
+      "status": "closed",
+      "stats": {
+        "lifts_total": 1,
+        "lifts_open": 0,
+        "open_lifts_names": [],
+        "slopes_total": 1,
+        "slopes_open": 0,
+        "open_slopes_names": []
+      },
+      "lifts": [
+        {
+          "id": "689f4ae087246cb82fe36d90",
+          "name": "Taśma Cezbud",
+          "status": "closed",
+          "slopes": [
+            {
+              "id": "68a3809d383e808d24ad29c8",
+              "name": "NT",
+              "status": "closed",
+              "snow_depth_from": 40,
+              "snow_depth_to": 50,
+              "difficulty": "easy"
+            }
+          ]
+        }
+      ]
+    },
+    "bartus": {
+      "name": "Bartuś",
+      "status": "open",
+      "stats": {
+        "lifts_total": 3,
+        "lifts_open": 3,
+        "open_lifts_names": [
+          "Taśma Bartuś",
+          "Bartuś 2",
+          "Bartuś 1"
+        ],
+        "slopes_total": 3,
+        "slopes_open": 3,
+        "open_slopes_names": [
+          "BT Prawa",
+          "B2 Prawa",
+          "B1 Ośla łączka"
+        ]
+      },
+      "lifts": [
+        {
+          "id": "689f4acba71467c8ebeb7ba0",
+          "name": "Taśma Bartuś",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "689f4efd1a5ca28efb321e69",
+              "name": "BT Prawa",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 90,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "689f4a6b00b3124ebc218628",
+          "name": "Bartuś 2",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "689f4ee4425f2ae4d76482f0",
+              "name": "B2 Prawa",
+              "status": "open",
+              "snow_depth_from": 40,
+              "snow_depth_to": 50,
+              "difficulty": "easy"
+            }
+          ]
+        },
+        {
+          "id": "6891e439f0b791ba89a2f249",
+          "name": "Bartuś 1",
+          "status": "open",
+          "slopes": [
+            {
+              "id": "689f4eb52171e79953f97d4f",
+              "name": "B1 Ośla łączka",
+              "status": "open",
+              "snow_depth_from": 55,
+              "snow_depth_to": 90,
+              "difficulty": "easy"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

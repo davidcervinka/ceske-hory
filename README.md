@@ -11,6 +11,7 @@ Jak se dnes lyžuje: skutečná hora ve 3D, živé počasí, otevřené sjezdovk
 | **Říčky** v Orlických horách | [horyzive.cz/ricky](https://horyzive.cz/ricky) |
 | **Zdobnice** v Orlických horách | [horyzive.cz/zdobnice](https://horyzive.cz/zdobnice) |
 | **Olešnice** v Orlických horách | [horyzive.cz/olesnice](https://horyzive.cz/olesnice) |
+| **Zieleniec** v polských Orlických horách | [horyzive.cz/zieleniec](https://horyzive.cz/zieleniec) |
 | **Buková hora** v Orlických horách (Červená Voda, Čenkovice) | [horyzive.cz/bukova-hora](https://horyzive.cz/bukova-hora) |
 | **Špindlerův Mlýn** v Krkonoších | [horyzive.cz/spindl](https://horyzive.cz/spindl) |
 | **Černá hora – Pec** v Krkonoších (Janské Lázně, Pec, Velká Úpa, Černý Důl) | [horyzive.cz/pec](https://horyzive.cz/pec) |
@@ -177,6 +178,7 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Skiareál Vrchlabí – Kněžický vrch](https://www.skivrchlabi-knezice.cz/skiareal/) | otevřené sjezdovky a lanovky, výška sněhu, provozní doba |
 | [Ski centrum Zdobnice](https://www.skizdobnice.cz) | otevřené sjezdovky a vleky, výška sněhu, provozní doba, večerní lyžování |
 | [Skiareál Olešnice](https://www.skiolesnice.cz) | jestli je areál v provozu, provozní doba, večerní lyžování |
+| [Zieleniec Sport Arena přes winterpol.eu](https://winterpol.eu/trasy-i-wyciagi-zieleniec) | otevřené sjezdovky a vleky celé arény, výška sněhu, teplota |
 | [Areál Kraličák](https://www.mujkralicak.cz) | provozní doba, seznam sjezdovek (jen když je čerstvý) |
 | [Nahoru Resort Monínec](https://moninec.nhr.cz/cs/provoz-lanovky-zima) | otevřené vleky, výška sněhu, provozní doba, večerní lyžování |
 | [Jizerská, o. p. s.](https://www.jizerskaops.cz/zimni-info/aktualni-uprava-stop/) | zprávy o úpravě Jizerské magistrály |
@@ -187,10 +189,11 @@ Dvě podmínky: provoz se musí číst z veřejné stránky areálu a snímky z 
 | [Běžky v Orlických horách](https://bezkyorlickehory.cz) | průjezdy a poloha roleb, zprávy |
 | [Běžky Deštné](https://www.facebook.com/bezky.destne) | příspěvky na Facebooku |
 | [ČÚZK](https://ags.cuzk.gov.cz) | výškopis DMR 5G a DMP 1G (CC BY 4.0) |
+| [GUGiK](https://www.geoportal.gov.pl) | výškopis NMT a NMPT polské strany hřebene u Zielence (bezplatné, k libovolnému užití) |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | lesy, domy, cesty, tratě (ODbL) |
 
 ## Licence
 
 Kód je pod licencí [MIT](LICENSE): můžete ho používat a upravovat, jen zachovejte uvedení autora.
 
-Na podklady se MIT nevztahuje. Data v `public/data/` vycházejí z OpenStreetMap (ODbL) a ČÚZK (CC BY 4.0). Skialpové trasy ve Špindlu vycházejí z popisu a záznamů GPS Správy KRNAP a krkonose.eu, lavinová předpověď je od Horské služby (CC BY-SA 4.0). Písma Anybody a Instrument Sans mají licenci SIL OFL, její texty jsou v `lib/fonts/`. Snímky z webkamer, zprávy a příspěvky patří jejich autorům; stránka je jen zobrazuje s odkazem na zdroj a v repozitáři nejsou.
+Na podklady se MIT nevztahuje. Data v `public/data/` vycházejí z OpenStreetMap (ODbL) a ČÚZK (CC BY 4.0), u Zielence i z polského GUGiK (k libovolnému užití). Skialpové trasy ve Špindlu vycházejí z popisu a záznamů GPS Správy KRNAP a krkonose.eu, lavinová předpověď je od Horské služby (CC BY-SA 4.0). Písma Anybody a Instrument Sans mají licenci SIL OFL, její texty jsou v `lib/fonts/`. Snímky z webkamer, zprávy a příspěvky patří jejich autorům; stránka je jen zobrazuje s odkazem na zdroj a v repozitáři nejsou.

@@ -20,7 +20,7 @@ export function honest(resort: Status['resort'], sources: SourceInfo[], web: { h
 export async function loadStatus(slug: Slug, now = Date.now()): Promise<Status> {
   const areal = AREALY[slug];
   const page = areal.avalanche;
-  const [r, chmu, snow, wind] = await Promise.all([areal.load(now), loadStations(areal.stations, now), page ? attempt(cached(`laviny:${page}`, 20 * 60_000, () => loadAvalanche(page))) : null, attempt(windSoon())]);
+  const [r, chmu, snow, wind] = await Promise.all([areal.load(now), loadStations(areal.stations, now), page ? attempt(cached(`laviny:${page}`, 20 * 60_000, () => loadAvalanche(page))) : null, areal.orp ? attempt(windSoon()) : null]);
   const bulletin = snow && val(snow), avalanche = bulletin && isValid(bulletin, now) ? bulletin : null, late = snow && (err(snow) ?? (avalanche ? undefined : 'předpověď je starší než 30 hodin'));
   // vlastní čidla areálu doplní místa, kde ČHMÚ nemá stanici nebo teď mlčí
   const stations = chmu.stations.filter((s) => s.at !== null || !r.stations?.some((o) => o.id === s.id));
@@ -29,9 +29,9 @@ export async function loadStatus(slug: Slug, now = Date.now()): Promise<Status> 
   const cams = areal.cameras.filter((c) => c.allowed && c.snapshot && c.fogAt !== undefined);
   const fog = await fogFrom(cams.map((c) => ({ id: c.id, elevation: c.fogAt!, load: () => loadSnapshot(slug, c.id, 400) })), wet.length ? Math.max(...wet) : null, now);
   return {
-    generatedAt: now, resort: honest(r.resort, r.sources, STREDISKA[slug].web), serlich: r.serlich ?? null, stations, fog, wind: windFor(val(wind) ?? [], areal.orp, now), ...(page ? { avalanche } : {}),
+    generatedAt: now, resort: honest(r.resort, r.sources, STREDISKA[slug].web), serlich: r.serlich ?? null, stations, fog, wind: wind && areal.orp ? windFor(val(wind) ?? [], areal.orp, now) : [], ...(page ? { avalanche } : {}),
     sources: [...r.sources, ...(areal.stations.length ? [{ id: 'chmu' as const, name: 'ČHMÚ, automatické stanice', url: 'https://opendata.chmi.cz', ok: chmu.ok, fetchedAt: chmu.fetchedAt, dataAt: chmu.dataAt, ...(chmu.error ? { error: chmu.error } : {}) }] : []),
       ...(snow && page ? [{ id: 'horska' as const, name: 'Horská služba, lavinová předpověď', url: page, ok: !!avalanche, fetchedAt: at(snow), dataAt: bulletin?.issuedAt ?? null, ...(late ? { error: late } : {}) }] : []),
-      { id: 'vystrahy' as const, name: 'ČHMÚ, výstrahy', url: 'https://vystrahy-cr.chmi.cz/', ok: !err(wind), fetchedAt: at(wind), dataAt: at(wind), ...(err(wind) ? { error: err(wind)! } : {}) }],
+      ...(wind ? [{ id: 'vystrahy' as const, name: 'ČHMÚ, výstrahy', url: 'https://vystrahy-cr.chmi.cz/', ok: !err(wind), fetchedAt: at(wind), dataAt: at(wind), ...(err(wind) ? { error: err(wind)! } : {}) }] : [])],
   };
 }

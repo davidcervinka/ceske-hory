@@ -35,7 +35,9 @@ def _mosaic(svc):
     a=np.zeros((N,N),np.float32); h=N//2
     for i in(0,1):
         for j in(0,1):
-            t=np.array(Image.open(f'{RAW}/{svc}-{i}{j}.tif')); a[(1-j)*h:(2-j)*h,i*h:(i+1)*h]=t
+            f=f'{RAW}/{svc}-{i}{j}.tif'
+            if os.path.getsize(f)<9999: continue                   # celá dlaždice za hranicí: server pošle jen hlavičku
+            a[(1-j)*h:(2-j)*h,i*h:(i+1)*h]=np.array(Image.open(f))
     ok=ndi.binary_opening((a>M.VYSKY[0])&(a<M.VYSKY[1]),np.ones((5,5)))       # v ploše bez dat jsou náhodná čísla, některá vypadají jako výška
     lab,n=ndi.label(ok); ok=lab==1+np.argmax(ndi.sum(ok,lab,range(1,n+1))); a[~ok]=np.nan
     return a
@@ -58,7 +60,9 @@ def rasters():
     """(dtm, canopy, known) – výška terénu, výška porostu/budov nad ním, maska platných dat ČÚZK"""
     cache=f'{RAW}/rastry.npz'
     if os.path.exists(cache): d=np.load(cache); return d['dtm'],d['can'],d['known']
-    dtm=_mosaic('dmr5g'); dsm=_mosaic('dmp1g'); known=~np.isnan(dtm)
+    dtm=_mosaic('dmr5g'); dsm=_mosaic('dmp1g')
+    if getattr(M,'POLSKO',False): from gugik import doplnit; dtm,dsm=doplnit(dtm,dsm)      # za hranicí výšky polského GUGiK, stejně podrobné
+    known=~np.isnan(dtm)
     if not M.TERRARIUM:                                         # celá deska v Česku: jen drobné díry doplnit od nejbližšího souseda
         if (~known).any(): print('děr v DMR5G: %.3f %%'%((~known).mean()*100)); i=ndi.distance_transform_edt(~known,return_indices=True)[1]; dtm=dtm[i[0],i[1]]
         can=np.clip(np.nan_to_num(dsm-dtm),0,45).astype(np.float32); known=np.ones_like(known); np.savez(cache,dtm=dtm,can=can,known=known); return dtm,can,known

@@ -35,7 +35,7 @@ const RATE: Record<string, [string, string, string]> = {
 };
 export const rate = (level: string) => { const [bg, fg, d] = RATE[level]; return svg(`<circle cx="12" cy="12" r="11" fill="${bg}"/><path d="${d}" stroke="${fg}"/>`, 'rate'); };
 /** číslo sjezdovky / písmeno vleku; zavřené je přeškrtnuté */
-export const mark = (x: { code: string; kind: string; open: boolean | null }) => h('span', { class: `mark ${x.kind}${x.open === false ? ' off' : x.open === null ? ' un' : ''}`, 'aria-hidden': 'true' }, x.code);
+export const mark = (x: { code: string; kind: string; open: boolean | null }) => h('span', { class: `mark ${x.kind}${x.open === false ? ' off' : x.open === null ? ' un' : ''}${/[A-Z]{2}\d|.{4}/.test(x.code) ? ' wide' : ''}`, 'aria-hidden': 'true' }, x.code);
 
 let toastTimer = 0;
 export function toast(msg: string) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = window.setTimeout(() => t.classList.remove('on'), 2600); }

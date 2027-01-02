@@ -59,6 +59,7 @@ const SCENES: Record<Slug, { day: URL; night: URL }> = {
   zdobnice: { day: new URL('../public/og/zdobnice-den.jpg', import.meta.url), night: new URL('../public/og/zdobnice-noc.jpg', import.meta.url) },
   kralicak: { day: new URL('../public/og/kralicak-den.jpg', import.meta.url), night: new URL('../public/og/kralicak-noc.jpg', import.meta.url) },
   olesnice: { day: new URL('../public/og/olesnice-den.jpg', import.meta.url), night: new URL('../public/og/olesnice-noc.jpg', import.meta.url) },
+  zieleniec: { day: new URL('../public/og/zieleniec-den.jpg', import.meta.url), night: new URL('../public/og/zieleniec-noc.jpg', import.meta.url) },
   hreben: { day: new URL('../public/og/hreben-den.jpg', import.meta.url), night: new URL('../public/og/hreben-noc.jpg', import.meta.url) },
   moninec: { day: new URL('../public/og/moninec-den.jpg', import.meta.url), night: new URL('../public/og/moninec-noc.jpg', import.meta.url) },
 };

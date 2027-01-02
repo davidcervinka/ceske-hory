@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stáhne vstupní data: DMR 5G + DMP 1G (ČÚZK) a OpenStreetMap. Běží paralelně.
+# Stáhne vstupní data: DMR 5G + DMP 1G (ČÚZK) a OpenStreetMap, u střediska s POLSKO=True i výšky a ortofoto GUGiK. Běží paralelně.
 # Použití: STREDISKO=ricky bash scripts/fetch.sh
 set -e; export STREDISKO="${STREDISKO:-destne}"; mkdir -p "$(dirname "$0")/../data-raw/$STREDISKO"; cd "$(dirname "$0")/../data-raw/$STREDISKO"
 read N X0 Y0 S LA0 LO0 LA1 LO1 < <(python3 -c "
@@ -24,4 +24,4 @@ print(*(f'{x}/{y}' for x in geo.M.TERRARIUM[0] for y in geo.M.TERRARIUM[1]) if g
 python3 -c "
 import sys; sys.path.insert(0,'../../scripts'); import geo
 for f,u in getattr(geo.M,'STRANKY',{}).items(): print(f,u)" | while read f u; do [ -s "$f" ] || curl -sfL -m 20 -A 'Mozilla/5.0 (compatible; ceske-hory/1.0)' -o "$f" "$u"; done
-wait; ls -la
+wait; python3 ../../scripts/gugik.py; ls -la

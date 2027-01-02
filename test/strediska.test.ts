@@ -45,6 +45,6 @@ describe.each(Object.keys(STREDISKA) as Slug[])('%s', (slug) => {
     for (const t of tours) { t.lines.forEach(inside); inside([t.label, t.label]); expect(t.id).toBe(`skialp:${t.code}`); expect(t.lengthKm).toBeGreaterThan(1); expect(t.topM).toBeLessThan(1603); }
     for (const x of [...r.tours.items, ...r.tours.rules]) expect(x.url).toMatch(/^https:/); expect(areal.avalanche, 'bez lavinové předpovědi skialp neukazujeme').toMatch(/^https:/);
   });
-  it('ví, pro které území platí výstrahy ČHMÚ', () => expect(areal.orp).toMatch(/^[1-8]\d{3}$/));
+  it('ví, pro které území platí výstrahy ČHMÚ', () => (r.polsko ? expect(areal.orp).toBeNull() : expect(areal.orp).toMatch(/^[1-8]\d{3}$/)));
   it('kamery bez svolení nemají snímek ani video', () => { for (const c of areal.cameras) { expect(c.pageUrl).toMatch(/^https:/); if (!c.allowed) expect(c.fogAt).toBeUndefined(); } if (slug !== 'destne') expect(areal.cameras.some((c) => c.allowed)).toBe(false); });
 });
